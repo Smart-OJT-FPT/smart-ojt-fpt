@@ -1,0 +1,306 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Net.Mail;
+using System.Text;
+using CloudinaryDotNet;
+using CloudinaryDotNet.Actions;
+using Google.Apis.Auth;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
+using SmartOjt.BLL.Common;
+using SmartOjt.BLL.Interfaces;
+
+namespace SmartOjt.BLL.Integrations;
+
+public class GoogleAuthVerifier : IGoogleAuthVerifier
+{
+    private readonly IConfiguration _config;
+
+    public GoogleAuthVerifier(IConfiguration config) => _config = config;
+
+    public async Task<GoogleUserPayload> VerifyIdTokenAsync(string idToken, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(idToken))
+            throw new BusinessException(401, ErrorCodes.AuthInvalidGoogleToken, "Google ID Token không hợp lệ.");
+
+        try
+        {
+            var clientId = _config["Google:ClientId"];
+            var settings = string.IsNullOrWhiteSpace(clientId)
+                ? new GoogleJsonWebSignature.ValidationSettings()
+                : new GoogleJsonWebSignature.ValidationSettings { Audience = new[] { clientId } };
+
+            var payload = await GoogleJsonWebSignature.ValidateAsync(idToken, settings);
+            if (!payload.EmailVerified || string.IsNullOrWhiteSpace(payload.Email))
+                throw new BusinessException(401, ErrorCodes.AuthInvalidGoogleToken, "Email Google chưa được xác thực.");
+
+            return new GoogleUserPayload(payload.Subject, payload.Email.Trim(), payload.Name ?? payload.Email, payload.EmailVerified);
+        }
+        catch (BusinessException)
+        {
+            throw;
+        }
+        catch (Exception)
+        {
+            throw new BusinessException(401, ErrorCodes.AuthInvalidGoogleToken, "Google ID Token không hợp lệ hoặc đã hết hạn.");
+        }
+    }
+}
+
+public class CloudinaryStorage : IFileStorage
+{
+    private readonly IConfiguration _config;
+
+    public CloudinaryStorage(IConfiguration config) => _config = config;
+
+    private Cloudinary CreateClient()
+    {
+        var url = _config["Cloudinary:Url"];
+        if (!string.IsNullOrWhiteSpace(url))
+            return new Cloudinary(url) { Api = { Secure = true } };
+
+        var cloudName = _config["Cloudinary:CloudName"];
+        var apiKey = _config["Cloudinary:ApiKey"];
+        var apiSecret = _config["Cloudinary:ApiSecret"];
+        if (!string.IsNullOrWhiteSpace(cloudName) && !string.IsNullOrWhiteSpace(apiKey) && !string.IsNullOrWhiteSpace(apiSecret))
+            return new Cloudinary(new Account(cloudName, apiKey, apiSecret)) { Api = { Secure = true } };
+
+        throw new BusinessException(502, ErrorCodes.FileStorageUnavailable, "Cloudinary chưa được cấu hình ở máy local.");
+    }
+
+    public async Task<string> UploadPdfAsync(Stream fileStream, string fileName, string folder, CancellationToken cancellationToken = default)
+        => await UploadRawInternalAsync(fileStream, fileName, folder, cancellationToken);
+
+    public async Task<string> UploadDocumentAsync(Stream fileStream, string fileName, string folder, CancellationToken cancellationToken = default)
+        => await UploadRawInternalAsync(fileStream, fileName, folder, cancellationToken);
+
+    private async Task<string> UploadRawInternalAsync(Stream fileStream, string fileName, string folder, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var client = CreateClient();
+            var publicId = $"{folder.Trim('/')}/{Guid.NewGuid():N}_{Path.GetFileNameWithoutExtension(fileName)}";
+            var uploadParams = new RawUploadParams
+            {
+                File = new FileDescription(fileName, fileStream),
+                PublicId = publicId,
+                Type = "authenticated",
+                Overwrite = false
+            };
+
+            var result = await client.UploadAsync(uploadParams);
+            if (result.Error is not null || string.IsNullOrWhiteSpace(result.PublicId))
+                throw new BusinessException(502, ErrorCodes.FileStorageUnavailable, result.Error?.Message ?? "Không thể tải tệp lên Cloudinary.");
+
+            return result.PublicId;
+        }
+        catch (BusinessException)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            throw new BusinessException(502, ErrorCodes.FileStorageUnavailable, $"Lỗi lưu trữ tệp: {ex.Message}");
+        }
+    }
+
+    public Task<string> GetSignedReadUrlAsync(string storagePath, int ttlSeconds, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var client = CreateClient();
+            var url = client.Api.UrlImgUp
+                .ResourceType("raw")
+                .Type("authenticated")
+                .Signed(true)
+                .BuildUrl(storagePath);
+
+            // Gắn thời hạn gợi ý từ SIGNED_URL_TTL_SECONDS nếu SDK url chưa chứa exp
+            var sep = url.Contains('?') ? '&' : '?';
+            var exp = DateTimeOffset.UtcNow.AddSeconds(ttlSeconds).ToUnixTimeSeconds();
+            return Task.FromResult($"{url}{sep}exp={exp}");
+        }
+        catch (BusinessException)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            throw new BusinessException(502, ErrorCodes.FileStorageUnavailable, $"Không thể tạo Signed URL: {ex.Message}");
+        }
+    }
+}
+
+public class GmailSmtpSender : IEmailSender
+{
+    private readonly IConfiguration _config;
+    private readonly ILogger<GmailSmtpSender> _logger;
+
+    public GmailSmtpSender(IConfiguration config, ILogger<GmailSmtpSender> logger)
+    {
+        _config = config;
+        _logger = logger;
+    }
+
+    public async Task SendAsync(string toEmail, string subject, string bodyHtml, CancellationToken cancellationToken = default)
+    {
+        var host = _config["Smtp:Host"] ?? "smtp.gmail.com";
+        var port = int.TryParse(_config["Smtp:Port"], out var p) ? p : 587;
+        var from = _config["Smtp:From"] ?? "noreply@smartojt.local";
+        var user = _config["Smtp:User"];
+        var pass = _config["Smtp:Password"];
+
+        if (string.IsNullOrWhiteSpace(user) || string.IsNullOrWhiteSpace(pass))
+        {
+            _logger.LogWarning("SMTP credentials not configured locally; skipped sending email to {ToEmail} ({Subject}).", toEmail, subject);
+            return;
+        }
+
+        using var message = new MailMessage(from, toEmail, subject, bodyHtml) { IsBodyHtml = true };
+        using var client = new SmtpClient(host, port)
+        {
+            EnableSsl = true,
+            Credentials = new NetworkCredential(user, pass)
+        };
+        await client.SendMailAsync(message, cancellationToken);
+    }
+}
+
+public class FapGateway : IFapGateway
+{
+    public async Task<IReadOnlyList<FapEligibleRow>> ParseEligibleStudentsAsync(
+        Stream? fileStream, string? fileName, string source, CancellationToken cancellationToken = default)
+    {
+        if (string.Equals(source, "FAP_GATEWAY", StringComparison.OrdinalIgnoreCase) && fileStream is null)
+            throw new BusinessException(502, ErrorCodes.FapUnavailable, "Cổng FAP giả lập hiện chưa cấu hình dữ liệu trực tuyến; vui lòng tải tệp CSV.");
+
+        if (fileStream is null)
+            throw new BusinessException(422, ErrorCodes.AdmImportFormatInvalid, "Thiếu tệp dữ liệu sinh viên từ FAP.");
+
+        using var reader = new StreamReader(fileStream, Encoding.UTF8, detectEncodingFromByteOrderMarks: true, leaveOpen: true);
+        var content = await reader.ReadToEndAsync(cancellationToken);
+        var lines = content.Split(new[] { "\r\n", "\n" }, StringSplitOptions.RemoveEmptyEntries);
+        if (lines.Length < 2)
+            throw new BusinessException(422, ErrorCodes.AdmImportFormatInvalid, "Tệp không có dữ liệu sinh viên.");
+
+        var headers = lines[0].Split(',').Select(h => h.Trim().ToLowerInvariant()).ToArray();
+        int idxCode = Array.IndexOf(headers, "student_code");
+        int idxName = Array.IndexOf(headers, "full_name");
+        int idxEmail = Array.IndexOf(headers, "email");
+        int idxMajor = Array.IndexOf(headers, "major_code");
+        int idxStatus = Array.IndexOf(headers, "eligibility_status");
+        int idxNote = Array.IndexOf(headers, "eligibility_note");
+        int idxOrient = Array.IndexOf(headers, "has_attended_orientation");
+
+        if (idxCode < 0 || idxName < 0 || idxEmail < 0 || idxMajor < 0 || idxStatus < 0)
+            throw new BusinessException(422, ErrorCodes.AdmImportFormatInvalid,
+                "Thiếu cột bắt buộc: Student_Code, Full_Name, Email, Major_Code, Eligibility_Status.");
+
+        var rows = new List<FapEligibleRow>();
+        for (int i = 1; i < lines.Length; i++)
+        {
+            var cols = lines[i].Split(',').Select(c => c.Trim().Trim('"')).ToArray();
+            if (cols.Length <= Math.Max(idxCode, idxStatus)) continue;
+
+            var note = idxNote >= 0 && idxNote < cols.Length ? cols[idxNote] : null;
+            var orientRaw = idxOrient >= 0 && idxOrient < cols.Length ? cols[idxOrient] : "false";
+            var orient = bool.TryParse(orientRaw, out var ob) ? ob : orientRaw == "1";
+
+            rows.Add(new FapEligibleRow(
+                i + 1,
+                cols[idxCode],
+                cols[idxName],
+                cols[idxEmail],
+                cols[idxMajor],
+                cols[idxStatus].ToUpperInvariant(),
+                string.IsNullOrWhiteSpace(note) ? null : note,
+                orient));
+        }
+
+        if (rows.Count == 0)
+            throw new BusinessException(422, ErrorCodes.AdmImportFormatInvalid, "Tệp không chứa dòng dữ liệu hợp lệ.");
+
+        return rows;
+    }
+
+    public Task<byte[]> ExportOjtResultsAsync(
+        string termCode, string format, IReadOnlyList<FapExportRow> rows, CancellationToken cancellationToken = default)
+    {
+        var sb = new StringBuilder();
+        sb.AppendLine("Student_Code,Full_Name,Term_Code,Enrollment_Status,Organization_Name,Posting_Title,Placed_At");
+        foreach (var r in rows)
+        {
+            static string Esc(string? s) => $"\"{(s ?? string.Empty).Replace("\"", "\"\"")}\"";
+            sb.AppendLine(string.Join(",",
+                Esc(r.StudentCode),
+                Esc(r.FullName),
+                Esc(r.TermCode),
+                Esc(r.EnrollmentStatus),
+                Esc(r.OrganizationName),
+                Esc(r.PostingTitle),
+                Esc(r.PlacedAt?.ToString("O"))));
+        }
+
+        var preamble = Encoding.UTF8.GetPreamble();
+        var body = Encoding.UTF8.GetBytes(sb.ToString());
+        var bytes = new byte[preamble.Length + body.Length];
+        Buffer.BlockCopy(preamble, 0, bytes, 0, preamble.Length);
+        Buffer.BlockCopy(body, 0, bytes, preamble.Length, body.Length);
+        return Task.FromResult(bytes);
+    }
+}
+
+public class AiServiceClient : IAiClient
+{
+    private readonly HttpClient _http;
+    private readonly IConfiguration _config;
+
+    public AiServiceClient(HttpClient http, IConfiguration config)
+    {
+        _http = http;
+        _config = config;
+    }
+
+    public async Task<TResponse> PostInternalAsync<TRequest, TResponse>(
+        string internalPath, TRequest payload, int timeoutSeconds, CancellationToken cancellationToken = default)
+    {
+        var baseUrl = _config["AiService:Url"];
+        var internalKey = _config["AiService:InternalApiKey"];
+        if (string.IsNullOrWhiteSpace(baseUrl) || string.IsNullOrWhiteSpace(internalKey))
+            throw new BusinessException(503, ErrorCodes.AiServiceFallbackActive,
+                "Dịch vụ AI chưa sẵn sàng hoặc chưa cấu hình kết nối nội bộ; đang kích hoạt chế độ dự phòng.");
+
+        using var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        cts.CancelAfter(TimeSpan.FromSeconds(Math.Max(1, timeoutSeconds)));
+
+        using var req = new HttpRequestMessage(System.Net.Http.HttpMethod.Post, $"{baseUrl.TrimEnd('/')}/{internalPath.TrimStart('/')}");
+        req.Headers.Add("X-Internal-Key", internalKey);
+        req.Content = JsonContent.Create(payload);
+
+        try
+        {
+            using var res = await _http.SendAsync(req, cts.Token);
+            if (!res.IsSuccessStatusCode)
+                throw new BusinessException(503, ErrorCodes.AiServiceFallbackActive,
+                    $"AI-Service phản hồi lỗi ({(int)res.StatusCode}); đang kích hoạt chế độ dự phòng.");
+
+            var parsed = await res.Content.ReadFromJsonAsync<TResponse>(cancellationToken: cts.Token);
+            if (parsed is null)
+                throw new BusinessException(503, ErrorCodes.AiServiceFallbackActive, "AI-Service trả dữ liệu rỗng; đang kích hoạt chế độ dự phòng.");
+
+            return parsed;
+        }
+        catch (BusinessException)
+        {
+            throw;
+        }
+        catch (OperationCanceledException)
+        {
+            throw new BusinessException(503, ErrorCodes.AiServiceFallbackActive, "AI-Service quá thời gian phản hồi; đang kích hoạt chế độ dự phòng.");
+        }
+        catch (Exception ex)
+        {
+            throw new BusinessException(503, ErrorCodes.AiServiceFallbackActive, $"Không thể kết nối AI-Service ({ex.Message}); đang kích hoạt chế độ dự phòng.");
+        }
+    }
+}
