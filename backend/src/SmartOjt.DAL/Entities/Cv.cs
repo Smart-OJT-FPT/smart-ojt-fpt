@@ -28,4 +28,7 @@ public class Cv
     public DateTime UpdatedAt { get; set; }
     /// <summary>Thời điểm xóa mềm bản ghi. NULL nghĩa là bản ghi còn hiệu lực. (SQL: Deleted_At DATETIME2(7))</summary>
     public DateTime? DeletedAt { get; set; }
+
+    public StudentProfile StudentProfile { get; set; } = null!;
+    public ICollection<CvSkill> CvSkills { get; set; } = new List<CvSkill>();
 }

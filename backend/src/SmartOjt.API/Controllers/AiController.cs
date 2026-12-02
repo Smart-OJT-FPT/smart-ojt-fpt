@@ -1,8 +1,8 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SmartOjt.API.Auth;
-using SmartOjt.API.Contracts;
 using SmartOjt.BLL.Common;
+using SmartOjt.BLL.Contracts;
 using SmartOjt.BLL.Interfaces;
 
 namespace SmartOjt.API.Controllers;
@@ -14,73 +14,74 @@ public sealed class AiController : BaseApiController
 
     public AiController(IAiService aiService) => _aiService = aiService;
 
-    /// <summary>FN-AI-01: Pre-Apply CV Coach (UC-13, SV-AI1, BR-08 -> POST /internal/cv-coach).</summary>
+    /// <summary>FN-AI-01: Pre-Apply CV Coach — soát CV so với JD (UC-13, BR-08, BR-AI-EVD-001).</summary>
     [HttpPost("ai/cv-coach")]
     [Authorize(Policy = RolePolicies.Student)]
-    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status200OK)]
-    public IActionResult CvCoachAnalysis([FromBody] CvCoachRequest request)
-        => NotImplementedShell("FN-AI-01", "CV Coach analysis");
+    [ProducesResponseType(typeof(ApiResponse<CvCoachResultDto>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> AnalyzeCvCoach([FromBody] CvCoachRequest request, CancellationToken ct)
+        => OkEnvelope(await _aiService.AnalyzeCvCoachAsync(GetCurrentUser(), request, ct), "Soát CV thành công.");
 
-    /// <summary>FN-AI-02: Evidence-Grounded Matching có dẫn chứng trên CV gốc (UC-25, DN-AI1, BR-06, BR-08 -> POST /internal/matching).</summary>
+    /// <summary>FN-AI-02: Evidence-Grounded Matching — chấm độ khớp có dẫn chứng (UC-25, BR-AI-EVD-001).</summary>
     [HttpPost("ai/matching")]
     [Authorize(Policy = RolePolicies.Recruiter)]
-    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status200OK)]
-    public IActionResult EvidenceGroundedMatching([FromBody] EvidenceMatchingRequest request)
-        => NotImplementedShell("FN-AI-02", "Evidence-grounded matching");
+    [ProducesResponseType(typeof(ApiResponse<EvidenceMatchingResultDto>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> RunEvidenceMatching([FromBody] EvidenceMatchingRequest request, CancellationToken ct)
+        => OkEnvelope(await _aiService.MatchApplicationAsync(GetCurrentUser(), request, ct), "Matching thành công.");
 
-    /// <summary>FN-AI-03: Gợi ý ca thay thế bằng ngôn ngữ tự nhiên (UC-14, SV-AI2, BR-05, BR-08 -> POST /internal/nl-reschedule).</summary>
+    /// <summary>FN-AI-03: Gợi ý tối đa NL_RESCHEDULE_TOP_K ca đổi lịch từ ngôn ngữ tự nhiên (UC-14, BR-AI-NLR-001).</summary>
     [HttpPost("ai/reschedule-suggestions")]
     [Authorize(Policy = RolePolicies.Student)]
-    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status200OK)]
-    public IActionResult SuggestReschedule([FromBody] NlRescheduleRequest request)
-        => NotImplementedShell("FN-AI-03", "Suggest interview reschedule from natural language");
+    [ProducesResponseType(typeof(ApiResponse<NlRescheduleResultDto>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> SuggestInterviewReschedule([FromBody] NlRescheduleRequest request, CancellationToken ct)
+        => OkEnvelope(await _aiService.SuggestRescheduleSlotsAsync(GetCurrentUser(), request, ct), "Đã gợi ý ca phỏng vấn thay thế.");
 
-    /// <summary>FN-AI-04: Tạo phiên Chatbot RAG OJT (UC-11, SV-AI3).</summary>
+    /// <summary>FN-AI-04: Tạo phiên chat OJT RAG (UC-11).</summary>
     [HttpPost("chat/sessions")]
     [Authorize(Policy = RolePolicies.Student)]
-    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status201Created)]
-    public IActionResult CreateChatSession([FromBody] CreateChatSessionRequest? request)
-        => NotImplementedShell("FN-AI-04", "Create chat session");
+    [ProducesResponseType(typeof(ApiResponse<ChatSessionDto>), StatusCodes.Status201Created)]
+    public async Task<IActionResult> CreateChatSession(CancellationToken ct)
+        => CreatedEnvelope(await _aiService.CreateChatSessionAsync(GetCurrentUser(), ct), "Đã tạo phiên chat.");
 
-    /// <summary>FN-AI-05: Hỏi Chatbot RAG OJT (UC-11, SV-AI3, BR-08 -> POST /internal/chat).</summary>
+    /// <summary>FN-AI-05: Hỏi chatbot OJT RAG kèm trích nguồn hoặc chuyển tiếp QHDN (UC-11, BR-AI-RAG-001/002).</summary>
     [HttpPost("chat/sessions/{sessionId:long}/messages")]
     [Authorize(Policy = RolePolicies.Student)]
-    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status200OK)]
-    public IActionResult AskOjtChatbot([FromRoute] long sessionId, [FromBody] AskChatbotRequest request)
-        => NotImplementedShell("FN-AI-05", "Ask OJT chatbot");
+    [ProducesResponseType(typeof(ApiResponse<AskChatbotResultDto>), StatusCodes.Status201Created)]
+    public async Task<IActionResult> AskOjtChatbot(long sessionId, [FromBody] AskChatbotRequest request, CancellationToken ct)
+        => CreatedEnvelope(await _aiService.AskChatbotAsync(GetCurrentUser(), (int)sessionId, request, ct), "Chatbot đã trả lời.");
 
-    /// <summary>FN-AI-06: Xem lịch sử hội thoại Chatbot (UC-11, SV-AI3).</summary>
+    /// <summary>FN-AI-06: Xem lịch sử phiên chat (UC-11).</summary>
     [HttpGet("chat/sessions/{sessionId:long}/messages")]
     [Authorize(Policy = RolePolicies.Student)]
-    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status200OK)]
-    public IActionResult GetChatHistory([FromRoute] long sessionId)
-        => NotImplementedShell("FN-AI-06", "Get chat history");
+    [ProducesResponseType(typeof(ApiResponse<PagedResult<ChatHistoryItemDto>>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetChatHistory(
+        long sessionId, [FromQuery] int page = 1, [FromQuery] int pageSize = 50, CancellationToken ct = default)
+        => OkEnvelope(await _aiService.GetChatHistoryAsync(GetCurrentUser(), (int)sessionId, page, pageSize, ct), "Lấy lịch sử chat thành công.");
 
-    /// <summary>FN-AI-07: Đánh giá câu trả lời Chatbot (UC-11, SV-AI3).</summary>
+    /// <summary>FN-AI-07: Đánh giá câu trả lời chatbot (HELPFUL / NOT_CORRECT) (UC-11).</summary>
     [HttpPut("chat/messages/{messageId:long}/feedback")]
     [Authorize(Policy = RolePolicies.Student)]
-    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status200OK)]
-    public IActionResult RateChatbotAnswer([FromRoute] long messageId, [FromBody] ChatFeedbackRequest request)
-        => NotImplementedShell("FN-AI-07", "Rate chatbot answer");
+    [ProducesResponseType(typeof(ApiResponse<RateChatbotResultDto>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> RateChatbotAnswer(long messageId, [FromBody] RateChatbotAnswerRequest request, CancellationToken ct)
+        => OkEnvelope(await _aiService.RateChatbotAnswerAsync(GetCurrentUser(), messageId, request, ct), "Đã ghi nhận đánh giá.");
 
-    /// <summary>FN-AI-08: Sinh câu hỏi phỏng vấn xoáy điểm mờ trong CV (UC-28, DN-AI4, BR-06, BR-08 -> POST /internal/interview-questions).</summary>
+    /// <summary>FN-AI-08: Sinh câu hỏi phỏng vấn xoáy điểm mờ trong CV (UC-28, BR-AI-INT-001).</summary>
     [HttpPost("ai/interview-questions")]
     [Authorize(Policy = RolePolicies.Recruiter)]
-    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status200OK)]
-    public IActionResult GenerateInterviewQuestions([FromBody] InterviewQuestionsRequest request)
-        => NotImplementedShell("FN-AI-08", "Generate interview questions");
+    [ProducesResponseType(typeof(ApiResponse<InterviewQuestionsResultDto>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GenerateInterviewQuestions([FromBody] InterviewQuestionsRequest request, CancellationToken ct)
+        => OkEnvelope(await _aiService.GenerateInterviewQuestionsAsync(GetCurrentUser(), request, ct), "Đã sinh câu hỏi phỏng vấn.");
 
-    /// <summary>FN-AI-09: Soạn rubric chấm điểm và email phản hồi (UC-29, DN-AI5, BR-06, BR-08 -> POST /internal/rubric-email).</summary>
+    /// <summary>FN-AI-09: Soạn nháp rubric chấm điểm &amp; email phản hồi (UC-29, BR-AI-HUM-001).</summary>
     [HttpPost("ai/rubric-email-drafts")]
     [Authorize(Policy = RolePolicies.Recruiter)]
-    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status200OK)]
-    public IActionResult DraftRubricAndReplyEmail([FromBody] RubricEmailDraftRequest request)
-        => NotImplementedShell("FN-AI-09", "Draft rubric and reply email");
+    [ProducesResponseType(typeof(ApiResponse<RubricEmailDraftResultDto>), StatusCodes.Status201Created)]
+    public async Task<IActionResult> DraftRubricAndEmail([FromBody] RubricEmailDraftRequest request, CancellationToken ct)
+        => CreatedEnvelope(await _aiService.DraftRubricAndEmailAsync(GetCurrentUser(), request, ct), "Đã soạn nháp rubric và email.");
 
-    /// <summary>FN-AI-10: Đánh giá JD so với mặt bằng sinh viên (UC-24, DN-AI2, BR-08 -> POST /internal/jd-review).</summary>
+    /// <summary>FN-AI-10: Đánh giá JD so với mặt bằng ứng viên (UC-24, BR-AI-INT-001).</summary>
     [HttpPost("ai/jd-reviews")]
     [Authorize(Policy = RolePolicies.Recruiter)]
-    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status200OK)]
-    public IActionResult ReviewJobDescription([FromBody] JdReviewRequest request)
-        => NotImplementedShell("FN-AI-10", "Review job description vs student pool");
+    [ProducesResponseType(typeof(ApiResponse<JdReviewResultDto>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> ReviewJobDescription([FromBody] JdReviewRequest request, CancellationToken ct)
+        => OkEnvelope(await _aiService.ReviewJobDescriptionAsync(GetCurrentUser(), request, ct), "Đã đánh giá JD.");
 }

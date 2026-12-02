@@ -58,4 +58,10 @@ public class JobPosting
     public DateTime UpdatedAt { get; set; }
     /// <summary>Thời điểm xóa mềm bản ghi. NULL nghĩa là bản ghi còn hiệu lực. (SQL: Deleted_At DATETIME2(7))</summary>
     public DateTime? DeletedAt { get; set; }
+
+    public Organization Organization { get; set; } = null!;
+    public OjtTerm OjtTerm { get; set; } = null!;
+    public ICollection<JobPostingSkill> JobPostingSkills { get; set; } = new List<JobPostingSkill>();
+    public ICollection<JobPostingMajor> JobPostingMajors { get; set; } = new List<JobPostingMajor>();
+    public ICollection<Application> Applications { get; set; } = new List<Application>();
 }

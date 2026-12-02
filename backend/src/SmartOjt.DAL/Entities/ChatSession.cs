@@ -22,4 +22,7 @@ public class ChatSession
     public DateTime CreatedAt { get; set; }
     /// <summary>Thời điểm cập nhật gần nhất của bản ghi. (SQL: Updated_At DATETIME2(7))</summary>
     public DateTime UpdatedAt { get; set; }
+
+    public StudentProfile StudentProfile { get; set; } = null!;
+    public ICollection<ChatMessage> ChatMessages { get; set; } = new List<ChatMessage>();
 }

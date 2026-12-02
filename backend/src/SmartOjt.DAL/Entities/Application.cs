@@ -24,4 +24,10 @@ public class Application
     public DateTime CreatedAt { get; set; }
     /// <summary>Thời điểm cập nhật gần nhất của bản ghi. (SQL: Updated_At DATETIME2(7))</summary>
     public DateTime UpdatedAt { get; set; }
+
+    public TermEnrollment TermEnrollment { get; set; } = null!;
+    public JobPosting JobPosting { get; set; } = null!;
+    public Cv Cv { get; set; } = null!;
+    public ICollection<Offer> Offers { get; set; } = new List<Offer>();
+    public ICollection<Interview> Interviews { get; set; } = new List<Interview>();
 }

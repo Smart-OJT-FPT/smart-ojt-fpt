@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using SmartOjt.BLL.Common;
 using SmartOjt.BLL.Integrations;
 using SmartOjt.BLL.Interfaces;
 using SmartOjt.BLL.Rules;
@@ -10,9 +11,16 @@ namespace SmartOjt.BLL;
 
 public static class DependencyInjection
 {
-    public static IServiceCollection AddBusinessLogic(this IServiceCollection services, IConfiguration configuration)
+    public static IServiceCollection AddBusinessLogic(
+        this IServiceCollection services,
+        IConfiguration configuration,
+        bool isDevelopment = true)
     {
         services.AddDataAccess(configuration);
+
+        services.AddSingleton<IJwtSigningKeyProvider>(_ => new JwtSigningKeyProvider(configuration, isDevelopment));
+        services.AddSingleton<IJwtTokenService, JwtTokenService>();
+        services.AddScoped<IDynamicConfigService, DynamicConfigService>();
 
         // Business Services (catalog_fn.py)
         services.AddScoped<IAuthService, AuthService>();
@@ -34,6 +42,7 @@ public static class DependencyInjection
         services.AddScoped<IFileStorage, CloudinaryStorage>();
         services.AddScoped<IEmailSender, GmailSmtpSender>();
         services.AddScoped<IFapGateway, FapGateway>();
+        services.AddScoped<HttpClient>();
         services.AddScoped<IAiClient, AiServiceClient>();
 
         // Business Rules BR-01..BR-10 (plan/6 §4)

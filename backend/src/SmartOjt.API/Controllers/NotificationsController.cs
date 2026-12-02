@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SmartOjt.API.Auth;
 using SmartOjt.BLL.Common;
+using SmartOjt.BLL.Contracts;
 using SmartOjt.BLL.Interfaces;
 
 namespace SmartOjt.API.Controllers;
@@ -13,17 +14,18 @@ public sealed class NotificationsController : BaseApiController
 
     public NotificationsController(INotificationService notificationService) => _notificationService = notificationService;
 
-    /// <summary>FN-NOTI-01: Danh sách thông báo trong ứng dụng của người dùng (UC-10, SV-11).</summary>
+    /// <summary>FN-NOTI-01: Danh sách thông báo của tài khoản hiện tại (UC-10).</summary>
     [HttpGet("notifications")]
     [Authorize(Policy = RolePolicies.AuthenticatedAll)]
-    [ProducesResponseType(typeof(ApiResponse<PagedResult<object>>), StatusCodes.Status200OK)]
-    public IActionResult ListMyNotifications([FromQuery] int page = 1, [FromQuery] int pageSize = 20)
-        => NotImplementedShell("FN-NOTI-01", "List my notifications");
+    [ProducesResponseType(typeof(ApiResponse<NotificationListDto>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> ListMyNotifications(
+        [FromQuery] bool? unreadOnly = null, [FromQuery] int page = 1, [FromQuery] int pageSize = 20, CancellationToken ct = default)
+        => OkEnvelope(await _notificationService.ListMyNotificationsAsync(GetCurrentUser(), unreadOnly, page, pageSize, ct), "Lấy danh sách thông báo thành công.");
 
-    /// <summary>FN-NOTI-02: Đánh dấu thông báo đã đọc (UC-10, SV-11).</summary>
+    /// <summary>FN-NOTI-02: Đánh dấu thông báo đã đọc (UC-10).</summary>
     [HttpPatch("notifications/{notificationId:long}/read")]
     [Authorize(Policy = RolePolicies.AuthenticatedAll)]
-    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status200OK)]
-    public IActionResult MarkNotificationAsRead([FromRoute] long notificationId)
-        => NotImplementedShell("FN-NOTI-02", "Mark notification as read");
+    [ProducesResponseType(typeof(ApiResponse<MarkNotificationReadDto>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> MarkNotificationAsRead(long notificationId, CancellationToken ct)
+        => OkEnvelope(await _notificationService.MarkAsReadAsync(GetCurrentUser(), notificationId, ct), "Đánh dấu đã đọc thành công.");
 }

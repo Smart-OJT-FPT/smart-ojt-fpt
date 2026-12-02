@@ -44,4 +44,7 @@ public class Account
     public DateTime UpdatedAt { get; set; }
     /// <summary>Thời điểm xóa mềm bản ghi. NULL nghĩa là bản ghi còn hiệu lực. (SQL: Deleted_At DATETIME2(7))</summary>
     public DateTime? DeletedAt { get; set; }
+
+    public StudentProfile? StudentProfile { get; set; }
+    public ICollection<OrganizationMember> OrganizationMembers { get; set; } = new List<OrganizationMember>();
 }

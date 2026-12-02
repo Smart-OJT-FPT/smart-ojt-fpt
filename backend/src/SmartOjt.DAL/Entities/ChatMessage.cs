@@ -28,4 +28,7 @@ public class ChatMessage
     public DateTime SentAt { get; set; }
     /// <summary>Thời điểm tạo bản ghi trong cơ sở dữ liệu. (SQL: Created_At DATETIME2(7))</summary>
     public DateTime CreatedAt { get; set; }
+
+    public ChatSession ChatSession { get; set; } = null!;
+    public ICollection<ChatMessageKnowledgeDocument> Citations { get; set; } = new List<ChatMessageKnowledgeDocument>();
 }

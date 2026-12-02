@@ -29,7 +29,7 @@ if (localEnvPairs.Count > 0)
 }
 
 // 1. Business Logic & Data Access (API -> BLL -> DAL)
-builder.Services.AddBusinessLogic(builder.Configuration);
+builder.Services.AddBusinessLogic(builder.Configuration, builder.Environment.IsDevelopment());
 
 // 2. Controllers + JSON camelCase + Enum string (docs/07 §2.1, FN_SCHEMA.md)
 builder.Services.AddControllers()
@@ -55,24 +55,11 @@ builder.Services.AddCors(options =>
 });
 
 // 4. Stateless JWT Bearer + SignalR query token (docs/05 §2.2, docs/07 §2.5)
-var configuredJwtSecret = builder.Configuration["Jwt:Secret"];
-byte[] jwtSigningKeyBytes;
-if (!string.IsNullOrWhiteSpace(configuredJwtSecret))
-{
-    jwtSigningKeyBytes = Encoding.UTF8.GetBytes(configuredJwtSecret);
-}
-else if (builder.Environment.IsDevelopment())
-{
-    // Ephemeral in-memory key khi chưa cấu hình secret local; tuyệt đối không hardcode secret tĩnh trong source.
-    jwtSigningKeyBytes = RandomNumberGenerator.GetBytes(32);
-}
-else
-{
-    throw new InvalidOperationException("Jwt:Secret is missing. Configure it via environment variables or local secret storage.");
-}
-
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-    .AddJwtBearer(options =>
+    .AddJwtBearer();
+
+builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
+    .Configure<SmartOjt.BLL.Common.IJwtSigningKeyProvider>((options, keyProvider) =>
     {
         options.TokenValidationParameters = new TokenValidationParameters
         {
@@ -80,9 +67,9 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             ValidateAudience = true,
             ValidateLifetime = true,
             ValidateIssuerSigningKey = true,
-            ValidIssuer = builder.Configuration["Jwt:Issuer"] ?? "SmartOjt.API",
-            ValidAudience = builder.Configuration["Jwt:Audience"] ?? "SmartOjt.Client",
-            IssuerSigningKey = new SymmetricSecurityKey(jwtSigningKeyBytes)
+            ValidIssuer = keyProvider.Issuer,
+            ValidAudience = keyProvider.Audience,
+            IssuerSigningKey = keyProvider.SigningKey
         };
         options.Events = new JwtBearerEvents
         {
@@ -200,3 +187,5 @@ static Dictionary<string, string?> LoadLocalDotEnv(params string[] paths)
     }
     return result;
 }
+
+public partial class Program { }

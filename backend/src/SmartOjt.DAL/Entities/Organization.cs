@@ -34,4 +34,7 @@ public class Organization
     public DateTime UpdatedAt { get; set; }
     /// <summary>Thời điểm xóa mềm bản ghi. NULL nghĩa là bản ghi còn hiệu lực. (SQL: Deleted_At DATETIME2(7))</summary>
     public DateTime? DeletedAt { get; set; }
+
+    public ICollection<OrganizationMember> Members { get; set; } = new List<OrganizationMember>();
+    public ICollection<JobPosting> JobPostings { get; set; } = new List<JobPosting>();
 }

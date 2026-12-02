@@ -24,4 +24,6 @@ public class TermMilestone
     public DateTime CreatedAt { get; set; }
     /// <summary>Thời điểm cập nhật gần nhất của bản ghi. (SQL: Updated_At DATETIME2(7))</summary>
     public DateTime UpdatedAt { get; set; }
+
+    public OjtTerm OjtTerm { get; set; } = null!;
 }

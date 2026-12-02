@@ -14,4 +14,7 @@ public class JobPostingMajor
     public int MajorId { get; set; }
     /// <summary>Thời điểm tạo bản ghi trong cơ sở dữ liệu. (SQL: Created_At DATETIME2(7))</summary>
     public DateTime CreatedAt { get; set; }
+
+    public JobPosting JobPosting { get; set; } = null!;
+    public Major Major { get; set; } = null!;
 }

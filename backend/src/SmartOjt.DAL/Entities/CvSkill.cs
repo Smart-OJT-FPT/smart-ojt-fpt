@@ -16,4 +16,7 @@ public class CvSkill
     public CvExtractionMethod ExtractionMethod { get; set; }
     /// <summary>Thời điểm tạo bản ghi trong cơ sở dữ liệu. (SQL: Created_At DATETIME2(7))</summary>
     public DateTime CreatedAt { get; set; }
+
+    public Cv Cv { get; set; } = null!;
+    public Skill Skill { get; set; } = null!;
 }

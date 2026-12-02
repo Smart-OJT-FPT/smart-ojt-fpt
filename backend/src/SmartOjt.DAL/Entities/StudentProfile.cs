@@ -32,4 +32,9 @@ public class StudentProfile
     public DateTime UpdatedAt { get; set; }
     /// <summary>Thời điểm xóa mềm bản ghi. NULL nghĩa là bản ghi còn hiệu lực. (SQL: Deleted_At DATETIME2(7))</summary>
     public DateTime? DeletedAt { get; set; }
+
+    public Account Account { get; set; } = null!;
+    public Major Major { get; set; } = null!;
+    public ICollection<Cv> Cvs { get; set; } = new List<Cv>();
+    public ICollection<TermEnrollment> TermEnrollments { get; set; } = new List<TermEnrollment>();
 }

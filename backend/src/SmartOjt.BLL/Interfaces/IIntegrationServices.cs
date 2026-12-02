@@ -1,15 +1,35 @@
 namespace SmartOjt.BLL.Interfaces;
 
-// Nguồn: plan/6. Sourcecode Structure/README.md §4 (BLL/Interfaces) & catalog_fn.py
+public sealed record GoogleUserPayload(string SubjectId, string Email, string DisplayName, bool EmailVerified);
+
+public sealed record FapEligibleRow(
+    int RowNumber,
+    string StudentCode,
+    string FullName,
+    string Email,
+    string MajorCode,
+    string EligibilityStatus,
+    string? EligibilityNote,
+    bool HasAttendedOrientation);
+
+public sealed record FapExportRow(
+    string StudentCode,
+    string FullName,
+    string TermCode,
+    string EnrollmentStatus,
+    string? OrganizationName,
+    string? PostingTitle,
+    DateTime? PlacedAt);
 
 public interface IGoogleAuthVerifier
 {
-    Task<(string SubjectId, string Email, string DisplayName)> VerifyIdTokenAsync(string idToken, CancellationToken cancellationToken = default);
+    Task<GoogleUserPayload> VerifyIdTokenAsync(string idToken, CancellationToken cancellationToken = default);
 }
 
 public interface IFileStorage
 {
     Task<string> UploadPdfAsync(Stream fileStream, string fileName, string folder, CancellationToken cancellationToken = default);
+    Task<string> UploadDocumentAsync(Stream fileStream, string fileName, string folder, CancellationToken cancellationToken = default);
     Task<string> GetSignedReadUrlAsync(string storagePath, int ttlSeconds, CancellationToken cancellationToken = default);
 }
 
@@ -20,8 +40,8 @@ public interface IEmailSender
 
 public interface IFapGateway
 {
-    Task<IReadOnlyList<object>> ParseEligibleStudentsAsync(Stream fileStream, string fileName, CancellationToken cancellationToken = default);
-    Task<byte[]> ExportOjtResultsAsync(int termId, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<FapEligibleRow>> ParseEligibleStudentsAsync(Stream? fileStream, string? fileName, string source, CancellationToken cancellationToken = default);
+    Task<byte[]> ExportOjtResultsAsync(string termCode, string format, IReadOnlyList<FapExportRow> rows, CancellationToken cancellationToken = default);
 }
 
 public interface IAiClient

@@ -72,5 +72,80 @@ public class AppDbContext : DbContext
         modelBuilder.ApplyConfiguration(new CvSkillConfiguration());
         modelBuilder.ApplyConfiguration(new InterviewOrganizationMemberConfiguration());
         modelBuilder.ApplyConfiguration(new ChatMessageKnowledgeDocumentConfiguration());
+
+        modelBuilder.Entity<Account>()
+            .HasOne(a => a.StudentProfile)
+            .WithOne(s => s.Account)
+            .HasForeignKey<StudentProfile>(s => s.AccountId);
+
+        modelBuilder.Entity<StudentProfile>()
+            .HasOne(s => s.Major).WithMany().HasForeignKey(s => s.MajorId);
+
+        modelBuilder.Entity<OrganizationMember>()
+            .HasOne(m => m.Organization).WithMany(o => o.Members).HasForeignKey(m => m.OrganizationId);
+        modelBuilder.Entity<OrganizationMember>()
+            .HasOne(m => m.Account).WithMany(a => a.OrganizationMembers).HasForeignKey(m => m.AccountId);
+
+        modelBuilder.Entity<TermMilestone>()
+            .HasOne(m => m.OjtTerm).WithMany(t => t.TermMilestones).HasForeignKey(m => m.OjtTermId);
+        modelBuilder.Entity<TermSetting>()
+            .HasOne(s => s.OjtTerm).WithMany(t => t.TermSettings).HasForeignKey(s => s.OjtTermId);
+        modelBuilder.Entity<SystemConfig>()
+            .HasOne(c => c.UpdatedByAccount).WithMany().HasForeignKey(c => c.UpdatedByAccountId);
+
+        modelBuilder.Entity<TermEnrollment>()
+            .HasOne(e => e.StudentProfile).WithMany(s => s.TermEnrollments).HasForeignKey(e => e.StudentProfileId);
+        modelBuilder.Entity<TermEnrollment>()
+            .HasOne(e => e.OjtTerm).WithMany().HasForeignKey(e => e.OjtTermId);
+        modelBuilder.Entity<TermEnrollment>()
+            .HasOne(e => e.PlacedApplication).WithMany().HasForeignKey(e => e.PlacedApplicationId);
+
+        modelBuilder.Entity<JobPosting>()
+            .HasOne(p => p.Organization).WithMany(o => o.JobPostings).HasForeignKey(p => p.OrganizationId);
+        modelBuilder.Entity<JobPosting>()
+            .HasOne(p => p.OjtTerm).WithMany().HasForeignKey(p => p.OjtTermId);
+
+        modelBuilder.Entity<JobPostingSkill>()
+            .HasOne(js => js.JobPosting).WithMany(p => p.JobPostingSkills).HasForeignKey(js => js.JobPostingId);
+        modelBuilder.Entity<JobPostingSkill>()
+            .HasOne(js => js.Skill).WithMany().HasForeignKey(js => js.SkillId);
+
+        modelBuilder.Entity<JobPostingMajor>()
+            .HasOne(jm => jm.JobPosting).WithMany(p => p.JobPostingMajors).HasForeignKey(jm => jm.JobPostingId);
+        modelBuilder.Entity<JobPostingMajor>()
+            .HasOne(jm => jm.Major).WithMany().HasForeignKey(jm => jm.MajorId);
+
+        modelBuilder.Entity<Cv>()
+            .HasOne(c => c.StudentProfile).WithMany(s => s.Cvs).HasForeignKey(c => c.StudentProfileId);
+        modelBuilder.Entity<CvSkill>()
+            .HasOne(cs => cs.Cv).WithMany(c => c.CvSkills).HasForeignKey(cs => cs.CvId);
+        modelBuilder.Entity<CvSkill>()
+            .HasOne(cs => cs.Skill).WithMany().HasForeignKey(cs => cs.SkillId);
+
+        modelBuilder.Entity<Application>()
+            .HasOne(a => a.TermEnrollment).WithMany().HasForeignKey(a => a.TermEnrollmentId);
+        modelBuilder.Entity<Application>()
+            .HasOne(a => a.JobPosting).WithMany(p => p.Applications).HasForeignKey(a => a.JobPostingId);
+        modelBuilder.Entity<Application>()
+            .HasOne(a => a.Cv).WithMany().HasForeignKey(a => a.CvId);
+
+        modelBuilder.Entity<Interview>()
+            .HasOne(i => i.Application).WithMany(a => a.Interviews).HasForeignKey(i => i.ApplicationId);
+        modelBuilder.Entity<InterviewOrganizationMember>()
+            .HasOne(im => im.Interview).WithMany(i => i.InterviewOrganizationMembers).HasForeignKey(im => im.InterviewId);
+        modelBuilder.Entity<InterviewOrganizationMember>()
+            .HasOne(im => im.OrganizationMember).WithMany().HasForeignKey(im => im.OrganizationMemberId);
+
+        modelBuilder.Entity<Offer>()
+            .HasOne(o => o.Application).WithMany(a => a.Offers).HasForeignKey(o => o.ApplicationId);
+
+        modelBuilder.Entity<ChatSession>()
+            .HasOne(s => s.StudentProfile).WithMany().HasForeignKey(s => s.StudentProfileId);
+        modelBuilder.Entity<ChatMessage>()
+            .HasOne(m => m.ChatSession).WithMany(s => s.ChatMessages).HasForeignKey(m => m.ChatSessionId);
+        modelBuilder.Entity<ChatMessageKnowledgeDocument>()
+            .HasOne(c => c.ChatMessage).WithMany(m => m.Citations).HasForeignKey(c => c.ChatMessageId);
+        modelBuilder.Entity<ChatMessageKnowledgeDocument>()
+            .HasOne(c => c.KnowledgeDocument).WithMany().HasForeignKey(c => c.KnowledgeDocumentId);
     }
 }

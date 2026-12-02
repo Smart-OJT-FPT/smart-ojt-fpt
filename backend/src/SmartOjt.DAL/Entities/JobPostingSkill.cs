@@ -16,4 +16,7 @@ public class JobPostingSkill
     public bool IsRequired { get; set; }
     /// <summary>Thời điểm tạo bản ghi trong cơ sở dữ liệu. (SQL: Created_At DATETIME2(7))</summary>
     public DateTime CreatedAt { get; set; }
+
+    public JobPosting JobPosting { get; set; } = null!;
+    public Skill Skill { get; set; } = null!;
 }
