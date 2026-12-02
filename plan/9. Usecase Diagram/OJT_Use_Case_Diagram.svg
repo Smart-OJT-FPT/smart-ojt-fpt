@@ -1,0 +1,196 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1450 1850" width="1450" height="1850" role="img" aria-label="SmartOJT use case diagram: Student, Recruiter and Admin on the left, Google OAuth, AI Service, Scheduler and Gmail SMTP on the right.">
+<style>
+text{font-family:Helvetica,Arial,sans-serif;fill:#000}
+.bg{fill:#fff}.box{fill:#fff;stroke:#000;stroke-width:2}.bt{font-size:15px;font-weight:700}
+.ell{fill:#fff;stroke:#000;stroke-width:1.5}
+.t{font-size:13px;font-weight:700}.ln{stroke:#000;stroke-width:1.2;fill:none}
+.ds{stroke:#000;stroke-width:1.2;stroke-dasharray:6 4;fill:none}
+.rl{font-size:12px;font-weight:700;paint-order:stroke;stroke:#fff;stroke-width:4px;stroke-linejoin:round}
+.ac{fill:#fff;stroke:#000;stroke-width:1.5;stroke-linecap:round}.an{font-size:13px;font-weight:700}.as{font-size:12px;font-weight:700}
+.gen{fill:#fff;stroke:#000;stroke-width:1.2}
+</style>
+<defs><marker id="op" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M1 1L9 5L1 9" fill="none" stroke="#000" stroke-width="1.3"/></marker><marker id="gn" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" orient="auto"><path d="M1 1L11 6L1 11z" class="gen"/></marker></defs>
+<rect class="bg" width="1450" height="1850"/>
+<rect class="box" x="235" y="20" width="950" height="1800"/>
+<line x1="235" y1="50" x2="1185" y2="50" stroke="#000" stroke-width="2"/>
+<text class="bt" x="710.0" y="41" text-anchor="middle">SmartOJT - System</text>
+<line class="ln" x1="139.0" y1="124.0" x2="269.0" y2="132.0"/>
+<line class="ln" x1="139.0" y1="124.0" x2="269.0" y2="195.0"/>
+<line class="ln" x1="139.0" y1="524.0" x2="269.0" y2="259.0"/>
+<line class="ln" x1="139.0" y1="524.0" x2="269.0" y2="321.0"/>
+<line class="ln" x1="139.0" y1="524.0" x2="269.0" y2="383.0"/>
+<line class="ln" x1="139.0" y1="524.0" x2="269.0" y2="445.0"/>
+<line class="ln" x1="139.0" y1="524.0" x2="269.0" y2="507.0"/>
+<line class="ln" x1="139.0" y1="524.0" x2="269.0" y2="569.0"/>
+<line class="ln" x1="139.0" y1="524.0" x2="269.0" y2="631.0"/>
+<line class="ln" x1="139.0" y1="524.0" x2="269.0" y2="693.0"/>
+<line class="ln" x1="139.0" y1="524.0" x2="269.0" y2="755.0"/>
+<line class="ln" x1="139.0" y1="524.0" x2="269.0" y2="817.0"/>
+<line class="ln" x1="139.0" y1="1085.0" x2="269.0" y2="913.0"/>
+<line class="ln" x1="139.0" y1="1085.0" x2="269.0" y2="975.0"/>
+<line class="ln" x1="139.0" y1="1085.0" x2="269.0" y2="1037.0"/>
+<line class="ln" x1="139.0" y1="1085.0" x2="269.0" y2="1099.0"/>
+<line class="ln" x1="139.0" y1="1085.0" x2="269.0" y2="1161.0"/>
+<line class="ln" x1="139.0" y1="1085.0" x2="269.0" y2="1223.0"/>
+<line class="ln" x1="139.0" y1="1085.0" x2="269.0" y2="1285.0"/>
+<line class="ln" x1="139.0" y1="1460.0" x2="269.0" y2="1381.0"/>
+<line class="ln" x1="139.0" y1="1460.0" x2="269.0" y2="1443.0"/>
+<line class="ln" x1="139.0" y1="1460.0" x2="269.0" y2="1505.0"/>
+<line class="ln" x1="139.0" y1="1460.0" x2="269.0" y2="1567.0"/>
+<line class="ln" x1="139.0" y1="1460.0" x2="269.0" y2="1629"/>
+<line class="ln" x1="139.0" y1="1460.0" x2="269.0" y2="1699"/>
+<line class="ln" x1="139.0" y1="1460.0" x2="269.0" y2="1773"/>
+<line class="ln" x1="1296.0" y1="72.0" x2="896.0" y2="101.0"/>
+<line class="ln" x1="1296.0" y1="834.5" x2="896.0" y2="569.0"/>
+<line class="ln" x1="1296.0" y1="834.5" x2="896.0" y2="631.0"/>
+<line class="ln" x1="1296.0" y1="834.5" x2="896.0" y2="913.0"/>
+<line class="ln" x1="1296.0" y1="834.5" x2="896.0" y2="975.0"/>
+<line class="ln" x1="1296.0" y1="834.5" x2="896.0" y2="1037.0"/>
+<line class="ln" x1="1296.0" y1="834.5" x2="896.0" y2="1161.0"/>
+<line class="ln" x1="1296.0" y1="834.5" x2="896.0" y2="1223.0"/>
+<line class="ln" x1="1296.0" y1="1357.0" x2="1156.0" y2="1381.0"/>
+<line class="ln" x1="1296.0" y1="1357.0" x2="1156.0" y2="1443.0"/>
+<line class="ln" x1="1296.0" y1="1357.0" x2="1156.0" y2="1505.0"/>
+<line class="ln" x1="1296.0" y1="1521.0" x2="1156.0" y2="1505.0"/>
+<path class="ln" d="M107 522.0H40V122.0H105" marker-end="url(#gn)"/>
+<path class="ln" d="M107 1083.0H40V122.0H105" marker-end="url(#gn)"/>
+<path class="ln" d="M107 1458.0H40V122.0H105" marker-end="url(#gn)"/>
+<line class="ln" x1="670.1" y1="109.6" x2="494.9" y2="123.4" marker-end="url(#gn)"/>
+<line class="ln" x1="670.1" y1="154.4" x2="494.9" y2="140.6" marker-end="url(#gn)"/>
+<line class="ds" x1="501.0" y1="507.0" x2="664.0" y2="507.0" marker-end="url(#op)"/>
+<text class="rl" x="582.5" y="502.0" text-anchor="middle">&lt;&lt;include&gt;&gt;</text>
+<line class="ds" x1="683.8" y1="553.9" x2="481.2" y2="522.1" marker-end="url(#op)"/>
+<text class="rl" x="582.5" y="533.0" text-anchor="middle">&lt;&lt;extend&gt;&gt;</text>
+<line class="ds" x1="664.0" y1="631.0" x2="501.0" y2="631.0" marker-end="url(#op)"/>
+<text class="rl" x="582.5" y="626.0" text-anchor="middle">&lt;&lt;extend&gt;&gt;</text>
+<line class="ds" x1="501.0" y1="693.0" x2="664.0" y2="693.0" marker-end="url(#op)"/>
+<text class="rl" x="582.5" y="688.0" text-anchor="middle">&lt;&lt;include&gt;&gt;</text>
+<line class="ds" x1="664.0" y1="913.0" x2="501.0" y2="913.0" marker-end="url(#op)"/>
+<text class="rl" x="582.5" y="908.0" text-anchor="middle">&lt;&lt;extend&gt;&gt;</text>
+<line class="ds" x1="664.0" y1="975.0" x2="501.0" y2="975.0" marker-end="url(#op)"/>
+<text class="rl" x="582.5" y="970.0" text-anchor="middle">&lt;&lt;extend&gt;&gt;</text>
+<line class="ds" x1="664.0" y1="1037.0" x2="501.0" y2="1037.0" marker-end="url(#op)"/>
+<text class="rl" x="582.5" y="1032.0" text-anchor="middle">&lt;&lt;extend&gt;&gt;</text>
+<line class="ds" x1="501.0" y1="1099.0" x2="664.0" y2="1099.0" marker-end="url(#op)"/>
+<text class="rl" x="582.5" y="1094.0" text-anchor="middle">&lt;&lt;include&gt;&gt;</text>
+<line class="ds" x1="683.8" y1="1145.9" x2="481.2" y2="1114.1" marker-end="url(#op)"/>
+<text class="rl" x="582.5" y="1125.0" text-anchor="middle">&lt;&lt;extend&gt;&gt;</text>
+<line class="ds" x1="683.8" y1="1207.9" x2="481.2" y2="1176.1" marker-end="url(#op)"/>
+<text class="rl" x="582.5" y="1187.0" text-anchor="middle">&lt;&lt;extend&gt;&gt;</text>
+<line class="ds" x1="664.0" y1="1567.0" x2="501.0" y2="1567.0" marker-end="url(#op)"/>
+<text class="rl" x="582.5" y="1562.0" text-anchor="middle">&lt;&lt;extend&gt;&gt;</text>
+<ellipse class="ell" cx="385" cy="132.0" rx="116" ry="27"/>
+<text class="t" x="385" y="136.5" text-anchor="middle">Log in</text>
+<ellipse class="ell" cx="780" cy="101.0" rx="116" ry="27"/>
+<text class="t" x="780" y="105.5" text-anchor="middle">Log in with Google</text>
+<ellipse class="ell" cx="780" cy="163.0" rx="116" ry="27"/>
+<text class="t" x="780" y="167.5" text-anchor="middle">Log in with FEID</text>
+<ellipse class="ell" cx="385" cy="195" rx="116" ry="27"/>
+<text class="t" x="385" y="199.5" text-anchor="middle">Change password</text>
+<ellipse class="ell" cx="385" cy="259.0" rx="116" ry="27"/>
+<text class="t" x="385" y="263.5" text-anchor="middle">Manage CV</text>
+<ellipse class="ell" cx="385" cy="321.0" rx="116" ry="27"/>
+<text class="t" x="385" y="325.5" text-anchor="middle">Manage profile</text>
+<ellipse class="ell" cx="385" cy="383.0" rx="116" ry="27"/>
+<text class="t" x="385" y="379.5" text-anchor="middle">Search &amp; filter</text>
+<text class="t" x="385" y="395.5" text-anchor="middle">positions</text>
+<ellipse class="ell" cx="385" cy="445.0" rx="116" ry="27"/>
+<text class="t" x="385" y="449.5" text-anchor="middle">View position details</text>
+<ellipse class="ell" cx="385" cy="507.0" rx="116" ry="27"/>
+<text class="t" x="385" y="511.5" text-anchor="middle">Apply to position</text>
+<ellipse class="ell" cx="385" cy="569.0" rx="116" ry="27"/>
+<text class="t" x="385" y="565.5" text-anchor="middle">Track application</text>
+<text class="t" x="385" y="581.5" text-anchor="middle">status</text>
+<ellipse class="ell" cx="385" cy="631.0" rx="116" ry="27"/>
+<text class="t" x="385" y="627.5" text-anchor="middle">Confirm or reschedule</text>
+<text class="t" x="385" y="643.5" text-anchor="middle">interview</text>
+<ellipse class="ell" cx="385" cy="693.0" rx="116" ry="27"/>
+<text class="t" x="385" y="689.5" text-anchor="middle">Respond to offer</text>
+<text class="t" x="385" y="705.5" text-anchor="middle">(Accept / Decline)</text>
+<ellipse class="ell" cx="385" cy="755.0" rx="116" ry="27"/>
+<text class="t" x="385" y="759.5" text-anchor="middle">View notifications</text>
+<ellipse class="ell" cx="385" cy="817.0" rx="116" ry="27"/>
+<text class="t" x="385" y="821.5" text-anchor="middle">Ask OJT chatbot (RAG)</text>
+<ellipse class="ell" cx="780" cy="507.0" rx="116" ry="27"/>
+<text class="t" x="780" y="503.5" text-anchor="middle">Validate deadline &amp;</text>
+<text class="t" x="780" y="519.5" text-anchor="middle">quota</text>
+<ellipse class="ell" cx="780" cy="569.0" rx="116" ry="27"/>
+<text class="t" x="780" y="565.5" text-anchor="middle">Pre-Apply CV Coach with</text>
+<text class="t" x="780" y="581.5" text-anchor="middle">AI</text>
+<ellipse class="ell" cx="780" cy="631.0" rx="116" ry="27"/>
+<text class="t" x="780" y="627.5" text-anchor="middle">Reschedule by natural</text>
+<text class="t" x="780" y="643.5" text-anchor="middle">language with AI</text>
+<ellipse class="ell" cx="780" cy="693.0" rx="116" ry="27"/>
+<text class="t" x="780" y="697.5" text-anchor="middle">Lock single placement</text>
+<ellipse class="ell" cx="385" cy="913.0" rx="116" ry="27"/>
+<text class="t" x="385" y="917.5" text-anchor="middle">Manage job postings</text>
+<ellipse class="ell" cx="385" cy="975.0" rx="116" ry="27"/>
+<text class="t" x="385" y="979.5" text-anchor="middle">View applicants</text>
+<ellipse class="ell" cx="385" cy="1037.0" rx="116" ry="27"/>
+<text class="t" x="385" y="1041.5" text-anchor="middle">Review application</text>
+<ellipse class="ell" cx="385" cy="1099.0" rx="116" ry="27"/>
+<text class="t" x="385" y="1103.5" text-anchor="middle">Schedule interview</text>
+<ellipse class="ell" cx="385" cy="1161.0" rx="116" ry="27"/>
+<text class="t" x="385" y="1165.5" text-anchor="middle">Record interview result</text>
+<ellipse class="ell" cx="385" cy="1223.0" rx="116" ry="27"/>
+<text class="t" x="385" y="1227.5" text-anchor="middle">Send offer</text>
+<ellipse class="ell" cx="385" cy="1285.0" rx="116" ry="27"/>
+<text class="t" x="385" y="1281.5" text-anchor="middle">Track confirmed</text>
+<text class="t" x="385" y="1297.5" text-anchor="middle">students</text>
+<ellipse class="ell" cx="780" cy="913.0" rx="116" ry="27"/>
+<text class="t" x="780" y="909.5" text-anchor="middle">Review JD vs student</text>
+<text class="t" x="780" y="925.5" text-anchor="middle">pool with AI</text>
+<ellipse class="ell" cx="780" cy="975.0" rx="116" ry="27"/>
+<text class="t" x="780" y="971.5" text-anchor="middle">Evidence-grounded</text>
+<text class="t" x="780" y="987.5" text-anchor="middle">matching with AI</text>
+<ellipse class="ell" cx="780" cy="1037.0" rx="116" ry="27"/>
+<text class="t" x="780" y="1033.5" text-anchor="middle">Verify GitHub evidence</text>
+<text class="t" x="780" y="1049.5" text-anchor="middle">with AI</text>
+<ellipse class="ell" cx="780" cy="1099.0" rx="116" ry="27"/>
+<text class="t" x="780" y="1095.5" text-anchor="middle">Check interview</text>
+<text class="t" x="780" y="1111.5" text-anchor="middle">conflicts</text>
+<ellipse class="ell" cx="780" cy="1161.0" rx="116" ry="27"/>
+<text class="t" x="780" y="1157.5" text-anchor="middle">Generate interview</text>
+<text class="t" x="780" y="1173.5" text-anchor="middle">questions with AI</text>
+<ellipse class="ell" cx="780" cy="1223.0" rx="116" ry="27"/>
+<text class="t" x="780" y="1219.5" text-anchor="middle">Draft rubric &amp; reply</text>
+<text class="t" x="780" y="1235.5" text-anchor="middle">email with AI</text>
+<ellipse class="ell" cx="385" cy="1381.0" rx="116" ry="27"/>
+<text class="t" x="385" y="1377.5" text-anchor="middle">Approve organization</text>
+<text class="t" x="385" y="1393.5" text-anchor="middle">accounts</text>
+<ellipse class="ell" cx="385" cy="1443.0" rx="116" ry="27"/>
+<text class="t" x="385" y="1447.5" text-anchor="middle">Manage users</text>
+<ellipse class="ell" cx="385" cy="1505.0" rx="116" ry="27"/>
+<text class="t" x="385" y="1501.5" text-anchor="middle">Manage catalog &amp; OJT</text>
+<text class="t" x="385" y="1517.5" text-anchor="middle">terms</text>
+<ellipse class="ell" cx="385" cy="1567.0" rx="116" ry="27"/>
+<text class="t" x="385" y="1571.5" text-anchor="middle">View statistics</text>
+<ellipse class="ell" cx="385" cy="1629" rx="116" ry="27"/>
+<text class="t" x="385" y="1625.5" text-anchor="middle">Import eligible students</text>
+<text class="t" x="385" y="1641.5" text-anchor="middle">&amp; issue FEID accounts</text>
+<ellipse class="ell" cx="385" cy="1699" rx="116" ry="35"/>
+<text class="t" x="385" y="1687.5" text-anchor="middle">Answer escalated chatbot</text>
+<text class="t" x="385" y="1703.5" text-anchor="middle">questions &amp; manage</text>
+<text class="t" x="385" y="1719.5" text-anchor="middle">knowledge base</text>
+<ellipse class="ell" cx="385" cy="1773" rx="116" ry="27"/>
+<text class="t" x="385" y="1777.5" text-anchor="middle">Export OJT results to FAP</text>
+<ellipse class="ell" cx="780" cy="1567.0" rx="116" ry="27"/>
+<text class="t" x="780" y="1571.5" text-anchor="middle">Skill-gap analytics</text>
+<ellipse class="ell" cx="1040" cy="1381.0" rx="116" ry="27"/>
+<text class="t" x="1040" y="1377.5" text-anchor="middle">Auto-close expired</text>
+<text class="t" x="1040" y="1393.5" text-anchor="middle">postings</text>
+<ellipse class="ell" cx="1040" cy="1443.0" rx="116" ry="27"/>
+<text class="t" x="1040" y="1439.5" text-anchor="middle">Revoke expired offers &amp;</text>
+<text class="t" x="1040" y="1455.5" text-anchor="middle">restore quota</text>
+<ellipse class="ell" cx="1040" cy="1505.0" rx="116" ry="27"/>
+<text class="t" x="1040" y="1501.5" text-anchor="middle">Send interview &amp; offer</text>
+<text class="t" x="1040" y="1517.5" text-anchor="middle">reminders</text>
+<circle class="ac" cx="125" cy="98.0" r="11"/><path class="ac" d="M125 109.0V142.0M107 122.0H143M125 142.0L110 168.0M125 142.0L140 168.0"/><text class="an" x="125" y="188.0" text-anchor="middle">User</text><text class="as" x="125" y="203.0" text-anchor="middle"></text>
+<circle class="ac" cx="125" cy="498.0" r="11"/><path class="ac" d="M125 509.0V542.0M107 522.0H143M125 542.0L110 568.0M125 542.0L140 568.0"/><text class="an" x="125" y="588.0" text-anchor="middle">Student</text><text class="as" x="125" y="603.0" text-anchor="middle">(Sinh viên)</text>
+<circle class="ac" cx="125" cy="1059.0" r="11"/><path class="ac" d="M125 1070.0V1103.0M107 1083.0H143M125 1103.0L110 1129.0M125 1103.0L140 1129.0"/><text class="an" x="125" y="1149.0" text-anchor="middle">Recruiter</text><text class="as" x="125" y="1164.0" text-anchor="middle">(Host Organization)</text>
+<circle class="ac" cx="125" cy="1434.0" r="11"/><path class="ac" d="M125 1445.0V1478.0M107 1458.0H143M125 1478.0L110 1504.0M125 1478.0L140 1504.0"/><text class="an" x="125" y="1524.0" text-anchor="middle">Admin</text><text class="as" x="125" y="1539.0" text-anchor="middle">(OJT Office (P. QHDN))</text>
+<circle class="ac" cx="1310" cy="46.0" r="11"/><path class="ac" d="M1310 57.0V90.0M1292 70.0H1328M1310 90.0L1295 116.0M1310 90.0L1325 116.0"/><text class="an" x="1310" y="136.0" text-anchor="middle">Google OAuth 2.0</text><text class="as" x="1310" y="151.0" text-anchor="middle">(Identity Provider)</text>
+<circle class="ac" cx="1310" cy="808.5" r="11"/><path class="ac" d="M1310 819.5V852.5M1292 832.5H1328M1310 852.5L1295 878.5M1310 852.5L1325 878.5"/><text class="an" x="1310" y="898.5" text-anchor="middle">AI Service</text><text class="as" x="1310" y="913.5" text-anchor="middle">(Gemini LLM + Embedding)</text>
+<circle class="ac" cx="1310" cy="1331.0" r="11"/><path class="ac" d="M1310 1342.0V1375.0M1292 1355.0H1328M1310 1375.0L1295 1401.0M1310 1375.0L1325 1401.0"/><text class="an" x="1310" y="1421.0" text-anchor="middle">Scheduler</text><text class="as" x="1310" y="1436.0" text-anchor="middle">(system clock)</text>
+<circle class="ac" cx="1310" cy="1495.0" r="11"/><path class="ac" d="M1310 1506.0V1539.0M1292 1519.0H1328M1310 1539.0L1295 1565.0M1310 1539.0L1325 1565.0"/><text class="an" x="1310" y="1585.0" text-anchor="middle">Gmail SMTP</text><text class="as" x="1310" y="1600.0" text-anchor="middle">(Email)</text>
+</svg>
