@@ -107,111 +107,111 @@ def swimlane(mid, code, title, lanes, nodes, edges, aria):
     return '\n'.join(o)
 
 
-L_SV, L_CL, L_BE, L_ORG = ('Sinh viên (Actor)', 'sv'), ('Web Client', 'client'), ('NestJS Backend + DB', 'sys'), ('Đơn vị tiếp nhận (Actor)', 'org')
+L_SV, L_CL, L_BE, L_ORG = ('Student (Actor)', 'sv'), ('Web Client', 'client'), ('NestJS Backend + DB', 'sys'), ('Host organization (Actor)', 'org')
 
 # ---- FLOW-01: Đăng tin & duyệt tin tuyển ----
-lanes1 = [L_ORG, L_BE, ('Phòng QHDN (Actor)', 'client'), L_SV]
+lanes1 = [L_ORG, L_BE, ('Business Relations (Actor)', 'client'), L_SV]
 nodes1 = {
     's': ('start', 0, 0, ''),
-    'n1': ('action', 0, 1, '1. Tạo tin: yêu cầu,|chỉ tiêu, hạn nộp'),
-    'n2': ('action', 1, 2, '2. Kiểm tra hạn nộp|ở tương lai (BR-02)'),
-    'n3': ('action', 2, 3, '3. Xem xét tin tuyển'),
-    'd1': ('decision', 2, 4, 'Duyệt?'),
-    'n4': ('action', 1, 5, '4. Công bố "Published"'),
-    'n5': ('action', 3, 6, '5. Thấy tin trong|danh sách vị trí'),
-    'n6': ('action', 1, 7, '6. Tự khóa tin khi hết hạn|hoặc đủ chỉ tiêu (BR-02, 04)'),
-    'e': ('end', 1, 8, 'Tin đóng nhận đơn'),
+    'n1': ('action', 0, 1, '1. Create posting:|requirements, quota, deadline'),
+    'n2': ('action', 1, 2, '2. Validate deadline|is in the future (BR-02)'),
+    'n3': ('action', 2, 3, '3. Review job'),
+    'd1': ('decision', 2, 4, 'Approved?'),
+    'n4': ('action', 1, 5, '4. Publish ("Published")'),
+    'n5': ('action', 3, 6, '5. See posting in|position list'),
+    'n6': ('action', 1, 7, '6. Auto-close at deadline|or quota filled (BR-02, 04)'),
+    'e': ('end', 1, 8, 'Posting closed to applications'),
 }
 edges1 = [
     ('s', 'n1', '', 'auto'), ('n1', 'n2', '', 'auto'), ('n2', 'n3', '', 'auto'), ('n3', 'd1', '', 'auto'),
-    ('d1', 'n1', '[Không] sửa lại', 'loop-left'), ('d1', 'n4', '[Có]', 'down-first'),
+    ('d1', 'n1', '[No] revise', 'loop-left'), ('d1', 'n4', '[Yes]', 'down-first'),
     ('n4', 'n5', '', 'down-first'), ('n5', 'n6', '', 'down-first'), ('n6', 'e', '', 'auto'),
 ]
-flow1 = swimlane('ua', 'OJT-FLOW-01', 'Đăng tin & duyệt tin tuyển', lanes1, nodes1, edges1,
+flow1 = swimlane('ua', 'OJT-FLOW-01', 'Post & approve job openings', lanes1, nodes1, edges1,
                  'OJT-FLOW-01: đơn vị tiếp nhận tạo tin, backend kiểm tra hạn nộp, Phòng QHDN duyệt; không duyệt thì quay lại sửa; duyệt thì công bố, sinh viên thấy tin; backend tự khóa tin khi hết hạn hoặc đủ chỉ tiêu.')
 
 # ---- FLOW-02: Nộp hồ sơ & sàng lọc AI ----
 lanes2 = [L_SV, L_CL, L_BE, L_ORG]
 nodes2 = {
     's': ('start', 0, 0, ''),
-    'n1': ('action', 0, 1, '1. Chọn tin & CV|(tùy chọn AI CV Coach)'),
-    'n2': ('action', 2, 2, '2. Kiểm tra điều kiện, hạn,|đơn trùng (BR-01, 02, 03)'),
-    'd1': ('decision', 2, 3, 'Hợp lệ?'),
-    'n2a': ('action', 1, 4, '2a. Hiện lý do bị chặn'),
-    'ff1': ('flowfinal', 1, 5, 'Dừng: không nộp được'),
-    'n3': ('action', 2, 4, '3. Lưu "Submitted", che PII,|AI chấm khớp CV–JD (BR-10)'),
-    'n4': ('action', 3, 5, '4. Xem hồ sơ, điểm khớp|& trích dẫn AI'),
-    'd2': ('decision', 3, 6, 'Đạt sơ loại?'),
-    'n4a': ('action', 2, 7, '4a. Đơn "Rejected",|báo sinh viên'),
-    'ff2': ('flowfinal', 2, 8, 'Dừng: bị loại'),
-    'n5': ('action', 3, 7, '5. Shortlist ứng viên'),
-    'e': ('end', 3, 8, 'Sang OJT-FLOW-03'),
+    'n1': ('action', 0, 1, '1. Select posting & CV|(optional AI CV Coach)'),
+    'n2': ('action', 2, 2, '2. Check eligibility, dates,|duplicates (BR-01, 02, 03)'),
+    'd1': ('decision', 2, 3, 'Valid?'),
+    'n2a': ('action', 1, 4, '2a. Show reason blocked'),
+    'ff1': ('flowfinal', 1, 5, 'Stop: cannot apply'),
+    'n3': ('action', 2, 4, '3. Save "Submitted", mask PII,|AI scores CV–JD match (BR-10)'),
+    'n4': ('action', 3, 5, '4. View profile, match score|& AI citations'),
+    'd2': ('decision', 3, 6, 'Passes screening?'),
+    'n4a': ('action', 2, 7, '4a. Application "Rejected",|notify student'),
+    'ff2': ('flowfinal', 2, 8, 'Stop: rejected'),
+    'n5': ('action', 3, 7, '5. Shortlist candidate'),
+    'e': ('end', 3, 8, 'Continue to OJT-FLOW-03'),
 }
 edges2 = [
     ('s', 'n1', '', 'auto'), ('n1', 'n2', '', 'auto'), ('n2', 'd1', '', 'auto'),
-    ('d1', 'n2a', '[Không]', 'auto'), ('n2a', 'ff1', '', 'auto'), ('d1', 'n3', '[Có]', 'auto'),
-    ('n3', 'n4', '', 'auto'), ('n4', 'd2', '', 'auto'), ('d2', 'n4a', '[Không]', 'auto'), ('n4a', 'ff2', '', 'auto'),
-    ('d2', 'n5', '[Có]', 'auto'), ('n5', 'e', '', 'auto'),
+    ('d1', 'n2a', '[No]', 'auto'), ('n2a', 'ff1', '', 'auto'), ('d1', 'n3', '[Yes]', 'auto'),
+    ('n3', 'n4', '', 'auto'), ('n4', 'd2', '', 'auto'), ('d2', 'n4a', '[No]', 'auto'), ('n4a', 'ff2', '', 'auto'),
+    ('d2', 'n5', '[Yes]', 'auto'), ('n5', 'e', '', 'auto'),
 ]
-flow2 = swimlane('ub', 'OJT-FLOW-02', 'Nộp hồ sơ & sàng lọc AI', lanes2, nodes2, edges2,
+flow2 = swimlane('ub', 'OJT-FLOW-02', 'Apply & AI screening', lanes2, nodes2, edges2,
                  'OJT-FLOW-02: sinh viên chọn tin và CV, backend kiểm tra điều kiện, hạn, đơn trùng; không hợp lệ thì báo lý do; hợp lệ thì lưu đơn, che PII và AI chấm điểm khớp; đơn vị tiếp nhận xem hồ sơ, loại hoặc shortlist.')
 
 # ---- FLOW-03: Lên lịch & đổi ca phỏng vấn ----
 lanes3 = [L_SV, L_CL, L_BE, L_ORG]
 nodes3 = {
     's': ('start', 3, 0, ''),
-    'n1': ('action', 3, 1, '1. Đề xuất ca phỏng vấn'),
-    'n2': ('action', 2, 2, '2. Kiểm tra trùng lịch|2 phía (BR-05)'),
-    'd1': ('decision', 2, 3, 'Trùng lịch?'),
-    'n3': ('action', 2, 4, '3. Lưu "Proposed",|thông báo sinh viên'),
-    'n4': ('action', 0, 5, '4. Xác nhận hoặc xin đổi ca|(BR-06, AI gợi ý giờ rảnh)'),
-    'd2': ('decision', 0, 6, 'Đổi ca?'),
-    'n5': ('action', 2, 7, '5. Chốt "Confirmed"|trong transaction'),
-    'n6': ('action', 3, 8, '6. Phỏng vấn,|ghi Passed / Failed'),
-    'e': ('end', 3, 9, 'Sang OJT-FLOW-04'),
+    'n1': ('action', 3, 1, '1. Propose interview slot'),
+    'n2': ('action', 2, 2, '2. Check schedule conflict|both sides (BR-05)'),
+    'd1': ('decision', 2, 3, 'Conflict?'),
+    'n3': ('action', 2, 4, '3. Save "Proposed",|notify student'),
+    'n4': ('action', 0, 5, '4. Confirm or request change|(BR-06, AI free-slot hints)'),
+    'd2': ('decision', 0, 6, 'Change slot?'),
+    'n5': ('action', 2, 7, '5. Finalize "Confirmed"|in one transaction'),
+    'n6': ('action', 3, 8, '6. Interview,|record Passed / Failed'),
+    'e': ('end', 3, 9, 'Continue to OJT-FLOW-04'),
 }
 edges3 = [
     ('s', 'n1', '', 'auto'), ('n1', 'n2', '', 'auto'), ('n2', 'd1', '', 'auto'),
-    ('d1', 'n1', '[Có] chọn ca khác', 'loop-right'), ('d1', 'n3', '[Không]', 'auto'), ('n3', 'n4', '', 'auto'),
-    ('n4', 'd2', '', 'auto'), ('d2', 'n1', '[Có] đổi ca', 'loop-right'), ('d2', 'n5', '[Không] xác nhận', 'down-first'),
+    ('d1', 'n1', '[Yes] pick another slot', 'loop-right'), ('d1', 'n3', '[No]', 'auto'), ('n3', 'n4', '', 'auto'),
+    ('n4', 'd2', '', 'auto'), ('d2', 'n1', '[Yes] change slot', 'loop-right'), ('d2', 'n5', '[No] confirm', 'down-first'),
     ('n5', 'n6', '', 'auto'), ('n6', 'e', '', 'auto'),
 ]
-flow3 = swimlane('uc3', 'OJT-FLOW-03', 'Lên lịch & đổi ca phỏng vấn', lanes3, nodes3, edges3,
+flow3 = swimlane('uc3', 'OJT-FLOW-03', 'Schedule & reschedule interviews', lanes3, nodes3, edges3,
                  'OJT-FLOW-03: đơn vị tiếp nhận đề xuất ca, backend kiểm tra trùng lịch hai phía; trùng thì chọn ca khác; không trùng thì lưu Proposed và báo sinh viên; sinh viên xin đổi ca thì quay lại đề xuất, xác nhận thì backend chốt Confirmed; sau đó phỏng vấn và ghi kết quả.')
 
 # ---- FLOW-04: Gửi offer & xác nhận vị trí ----
 lanes4 = [L_SV, L_CL, L_BE, L_ORG]
 nodes4 = {
     's': ('start', 3, 0, ''),
-    'n1': ('action', 3, 1, '1. Gửi offer kèm hạn|(chỉ khi Passed, BR-07)'),
-    'n2': ('action', 2, 2, '2. Offer "Pending",|nhắc hạn 24h / 1h'),
-    'n3': ('action', 0, 3, '3. Xem offer,|đồng hồ đếm ngược'),
-    'd1': ('decision', 0, 4, 'Quyết định?'),
-    'n4': ('action', 2, 5, '4. Chốt vị trí, rút đơn khác,|trừ chỉ tiêu (BR-08)'),
-    'n3a': ('action', 1, 5, '3a. Declined / Expired,|trả chỉ tiêu (BR-07)'),
-    'ff': ('flowfinal', 1, 6, 'Dừng: không nhận'),
-    'n5': ('action', 3, 6, '5. Thấy SV đã xác nhận|vị trí'),
-    'e': ('end', 3, 7, 'Có nơi thực tập'),
+    'n1': ('action', 3, 1, '1. Send offer with deadline|(only if Passed, BR-07)'),
+    'n2': ('action', 2, 2, '2. Offer "Pending",|24h / 1h deadline reminders'),
+    'n3': ('action', 0, 3, '3. View offer,|countdown timer'),
+    'd1': ('decision', 0, 4, 'Decision?'),
+    'n4': ('action', 2, 5, '4. Accept, withdraw others,|deduct quota (BR-08)'),
+    'n3a': ('action', 1, 5, '3a. Declined / Expired,|return quota (BR-07)'),
+    'ff': ('flowfinal', 1, 6, 'Stop: not accepted'),
+    'n5': ('action', 3, 6, '5. See confirmed students|position'),
+    'e': ('end', 3, 7, 'Placement secured'),
 }
 edges4 = [
     ('s', 'n1', '', 'auto'), ('n1', 'n2', '', 'auto'), ('n2', 'n3', '', 'auto'), ('n3', 'd1', '', 'auto'),
-    ('d1', 'n4', '[Nhận]', 'auto'), ('d1', 'n3a', '[Từ chối / quá hạn]', 'down-first'), ('n3a', 'ff', '', 'auto'),
+    ('d1', 'n4', '[Accept]', 'auto'), ('d1', 'n3a', '[Decline / expired]', 'down-first'), ('n3a', 'ff', '', 'auto'),
     ('n4', 'n5', '', 'auto'), ('n5', 'e', '', 'auto'),
 ]
-flow4 = swimlane('ud', 'OJT-FLOW-04', 'Gửi offer & xác nhận vị trí', lanes4, nodes4, edges4,
+flow4 = swimlane('ud', 'OJT-FLOW-04', 'Send offer & confirm placement', lanes4, nodes4, edges4,
                  'OJT-FLOW-04: đơn vị tiếp nhận gửi offer có hạn, backend tạo offer Pending và nhắc hạn; sinh viên nhận thì backend chốt vị trí trong transaction, rút đơn khác, trừ chỉ tiêu; từ chối hoặc quá hạn thì trả chỉ tiêu.')
 
 # ================= Context DFD mức 0 =================
 CX, CY, R = 600, 430, 112
 ents = [  # (tên EN, tên VI, góc độ (0 = phải, đo theo chiều kim đồng hồ), kind, vào hệ thống, ra khỏi hệ thống)
-    ('Student', 'Sinh viên', -90, 'sv', 'hồ sơ, CV, đơn, báo cáo tuần', 'tin tuyển, offer, điểm OJT'),
+    ('Student', 'Student', -90, 'sv', 'hồ sơ, CV, đơn, báo cáo tuần', 'tin tuyển, offer, điểm OJT'),
     ('Company HR', 'Doanh nghiệp', -45, 'org', 'tin tuyển, kết quả PV, offer', 'đơn hợp lệ & hồ sơ SV'),
     ('Company Mentor', 'Mentor doanh nghiệp', 0, 'org', 'nhận xét, phiếu đánh giá', 'báo cáo tuần của SV'),
     ('Supervisor', 'Giảng viên giám sát', 45, 'office', 'duyệt & điều chỉnh điểm', 'tiến độ, điểm đề xuất'),
-    ('FAP', 'Hệ thống học vụ', 90, 'ext', 'DS SV đủ điều kiện (file)', 'file kết quả OJT'),
-    ('Email Gateway', 'Resend', 135, 'ext', 'trạng thái gửi', 'email thông báo'),
-    ('Google OAuth 2.0', 'Identity Provider', 180, 'ext', 'ID token & hồ sơ', 'yêu cầu xác thực'),
-    ('OJT Office', 'Phòng QHDN', -135, 'office', 'duyệt DN/tin, cấu hình kỳ', 'thống kê, DS phân công'),
+    ('FAP', 'Hệ thống học vụ', 90, 'ext', 'DS SV đủ điều kiện (file)', 'OJT result file'),
+    ('Email Gateway', 'Gmail SMTP', 135, 'ext', 'delivery status', 'email thông báo'),
+    ('Google OAuth 2.0', 'Identity Provider', 180, 'ext', 'ID token & profile', 'auth request'),
+    ('OJT Office', 'Business Relations Office', -135, 'office', 'duyệt DN/tin, cấu hình kỳ', 'statistics, placement list'),
 ]
 EW, EH, ER = 190, 52, 330  # kích thước thực thể, bán kính đặt thực thể
 ctx = [f'<svg class="dg dg--ctx" viewBox="0 0 1200 860" role="img" aria-label="Context diagram mức 0: OJT Hub ở giữa, trao đổi dữ liệu hai chiều với Sinh viên, Doanh nghiệp, Mentor, Giảng viên, Phòng QHDN và các hệ thống ngoài FAP, Email Gateway, Google OAuth.">',

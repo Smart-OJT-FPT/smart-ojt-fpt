@@ -47,7 +47,12 @@
 .a-lhead { stroke: #cfd4dc; stroke-width: 1.5; fill: #f6f7f9; }
 .a-lhead--fe { fill: #eff4ff; stroke: #2563eb; }
 .a-lhead--be { fill: #ecfdf3; stroke: #15803d; }
-.a-lhead--tp { fill: #fff4ec; stroke: #c2410c; }
+.a-lhead--tp { fill: #EDE9FE; stroke: #7C3AED; }
+.a-lhead--ai { fill: #FFEDD5; stroke: #EA8B2C; }
+.a-lhead--user { fill: #f6f7f9; stroke: #cfd4dc; }
+.a-el--tp { fill: #7C3AED; }
+.a-edge--tp { stroke: #7C3AED; stroke-dasharray: 6 5; }
+.a-card--dash { stroke-dasharray: 6 4; }
 .a-lhead--data { fill: #fef9c3; stroke: #a16207; }
 .a-lt { font-size: 13.5px; font-weight: 800; fill: #1f2937; }
 .a-card { fill: #ffffff; stroke: #1f2937; stroke-width: 1.2; }
@@ -90,29 +95,29 @@
 <path class="c2-edge" d="M550.0 476.6 L550.0 560.0 L350.0 560.0 L350.0 648.0" marker-end="url(#cx2)"/>
 <path class="c2-edge" d="M750.0 650.0 L750.0 590.0 L630.0 590.0 L630.0 485.4" marker-end="url(#cx2)"/>
 <path class="c2-edge" d="M650.0 476.6 L650.0 560.0 L850.0 560.0 L850.0 648.0" marker-end="url(#cx2)"/>
-<text class="c2-label" x="430.0" y="124.0" text-anchor="middle">CV, đơn, xác nhận lịch, phản hồi offer</text>
-<text class="c2-label" x="395.0" y="154.0" text-anchor="middle">vị trí, tiến độ đơn, lịch PV, offer</text>
-<text class="c2-label" x="770.0" y="124.0" text-anchor="middle">duyệt DN/tin, DS SV đủ ĐK</text>
-<text class="c2-label" x="805.0" y="154.0" text-anchor="middle">thống kê, DS phân công</text>
-<text class="c2-label" x="310.0" y="358.0" text-anchor="middle">ID token &amp; hồ sơ</text>
-<text class="c2-label" x="340.0" y="330.0" text-anchor="middle">yêu cầu xác thực</text>
-<text class="c2-label" x="310.0" y="410.0" text-anchor="middle">điểm khớp CV–JD, giờ rảnh</text>
-<text class="c2-label" x="340.0" y="462.0" text-anchor="middle">CV đã che PII, JD, khung giờ</text>
-<text class="c2-label" x="880.0" y="358.0" text-anchor="middle">tin &amp; hạn, ca PV, kết quả, offer</text>
-<text class="c2-label" x="855.0" y="330.0" text-anchor="middle">hồ sơ, điểm AI, cảnh báo trùng</text>
+<text class="c2-label" x="430.0" y="124.0" text-anchor="middle">CV, applications, schedule confirmations, offer replies</text>
+<text class="c2-label" x="395.0" y="154.0" text-anchor="middle">positions, application status, interview schedule, offers</text>
+<text class="c2-label" x="770.0" y="124.0" text-anchor="middle">approve orgs/postings, eligible student list</text>
+<text class="c2-label" x="805.0" y="154.0" text-anchor="middle">statistics, placement list</text>
+<text class="c2-label" x="310.0" y="358.0" text-anchor="middle">ID token &amp; profile</text>
+<text class="c2-label" x="340.0" y="330.0" text-anchor="middle">auth request</text>
+<text class="c2-label" x="310.0" y="410.0" text-anchor="middle">CV–JD match score, free slots</text>
+<text class="c2-label" x="340.0" y="462.0" text-anchor="middle">PII-masked CV, JD, time slots</text>
+<text class="c2-label" x="880.0" y="358.0" text-anchor="middle">postings &amp; deadlines, interview slots, results, offers</text>
+<text class="c2-label" x="855.0" y="330.0" text-anchor="middle">candidates, AI scores, conflict alerts</text>
 <text class="c2-label" x="880.0" y="410.0" text-anchor="middle">signed URL</text>
 <text class="c2-label" x="855.0" y="462.0" text-anchor="middle">file CV (PDF)</text>
-<text class="c2-label" x="510.0" y="610.0" text-anchor="middle">DS SV đủ ĐK</text>
-<text class="c2-label" x="430.0" y="554.0" text-anchor="middle">file kết quả OJT</text>
-<text class="c2-label" x="690.0" y="610.0" text-anchor="middle">trạng thái gửi</text>
-<text class="c2-label" x="770.0" y="554.0" text-anchor="middle">nhắc lịch PV &amp; hạn offer</text>
-<rect class="c2-ent " x="150" y="30" width="200" height="56"/><text class="c2-name" x="250.0" y="55" text-anchor="middle">Student</text><text class="c2-sub" x="250.0" y="73" text-anchor="middle">(Sinh viên)</text>
-<rect class="c2-ent " x="850" y="30" width="200" height="56"/><text class="c2-name" x="950.0" y="55" text-anchor="middle">OJT Office</text><text class="c2-sub" x="950.0" y="73" text-anchor="middle">(Phòng QHDN · Admin OJT)</text>
-<rect class="c2-ent c2-ent--ext" x="30" y="230" width="200" height="56"/><text class="c2-name" x="130.0" y="255" text-anchor="middle">Google OAuth 2.0</text><text class="c2-sub" x="130.0" y="273" text-anchor="middle">(Identity Provider)</text>
-<rect class="c2-ent c2-ent--ext" x="30" y="500" width="200" height="56"/><text class="c2-name" x="130.0" y="525" text-anchor="middle">AI Service</text><text class="c2-sub" x="130.0" y="543" text-anchor="middle">(Gemini LLM + Embedding)</text>
-<rect class="c2-ent " x="970" y="230" width="200" height="56"/><text class="c2-name" x="1070.0" y="255" text-anchor="middle">Recruiter</text><text class="c2-sub" x="1070.0" y="273" text-anchor="middle">(Đơn vị tiếp nhận)</text>
-<rect class="c2-ent c2-ent--ext" x="970" y="500" width="200" height="56"/><text class="c2-name" x="1070.0" y="525" text-anchor="middle">Object Storage</text><text class="c2-sub" x="1070.0" y="543" text-anchor="middle">(CV PDF · private bucket)</text>
-<rect class="c2-ent c2-ent--ext" x="300" y="650" width="200" height="56"/><text class="c2-name" x="400.0" y="675" text-anchor="middle">FAP</text><text class="c2-sub" x="400.0" y="693" text-anchor="middle">(Hệ thống học vụ · file)</text>
-<rect class="c2-ent c2-ent--ext" x="700" y="650" width="200" height="56"/><text class="c2-name" x="800.0" y="675" text-anchor="middle">Email / Push</text><text class="c2-sub" x="800.0" y="693" text-anchor="middle">(Resend · FCM)</text>
+<text class="c2-label" x="510.0" y="610.0" text-anchor="middle">eligible student list</text>
+<text class="c2-label" x="430.0" y="554.0" text-anchor="middle">OJT result file</text>
+<text class="c2-label" x="690.0" y="610.0" text-anchor="middle">delivery status</text>
+<text class="c2-label" x="770.0" y="554.0" text-anchor="middle">interview &amp; offer reminders</text>
+<rect class="c2-ent " x="150" y="30" width="200" height="56"/><text class="c2-name" x="250.0" y="55" text-anchor="middle">Student</text><text class="c2-sub" x="250.0" y="73" text-anchor="middle">(OJT intern)</text>
+<rect class="c2-ent " x="850" y="30" width="200" height="56"/><text class="c2-name" x="950.0" y="55" text-anchor="middle">OJT Office</text><text class="c2-sub" x="950.0" y="73" text-anchor="middle">(Business Relations Office · OJT Admin)</text>
+<rect class="c2-ent " x="30" y="230" width="200" height="56"/><text class="c2-name" x="130.0" y="255" text-anchor="middle">Google OAuth 2.0</text><text class="c2-sub" x="130.0" y="273" text-anchor="middle">(Identity Provider)</text>
+<rect class="c2-ent " x="30" y="500" width="200" height="56"/><text class="c2-name" x="130.0" y="525" text-anchor="middle">AI Service</text><text class="c2-sub" x="130.0" y="543" text-anchor="middle">(Gemini LLM + Embedding)</text>
+<rect class="c2-ent " x="970" y="230" width="200" height="56"/><text class="c2-name" x="1070.0" y="255" text-anchor="middle">Recruiter</text><text class="c2-sub" x="1070.0" y="273" text-anchor="middle">(Host organization)</text>
+<rect class="c2-ent " x="970" y="500" width="200" height="56"/><text class="c2-name" x="1070.0" y="525" text-anchor="middle">Cloudinary</text><text class="c2-sub" x="1070.0" y="543" text-anchor="middle">(CV PDF · signed URL)</text>
+<rect class="c2-ent c2-ent--ext" x="300" y="650" width="200" height="56"/><text class="c2-name" x="400.0" y="675" text-anchor="middle">FAP</text><text class="c2-sub" x="400.0" y="693" text-anchor="middle">(Academic system · mock)</text>
+<rect class="c2-ent " x="700" y="650" width="200" height="56"/><text class="c2-name" x="800.0" y="675" text-anchor="middle">Gmail SMTP</text><text class="c2-sub" x="800.0" y="693" text-anchor="middle">(Email notifications)</text>
 <circle class="c2-sys" cx="600" cy="390" r="100"/><text class="c2-sysname" x="600" y="376" text-anchor="middle">SmartOJT</text><text class="c2-sysname" x="600" y="400" text-anchor="middle">System</text><text class="c2-syssub" x="600" y="426" text-anchor="middle">(Context Level DFD)</text>
 </svg>

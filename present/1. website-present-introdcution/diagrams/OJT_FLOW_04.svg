@@ -47,7 +47,12 @@
 .a-lhead { stroke: #cfd4dc; stroke-width: 1.5; fill: #f6f7f9; }
 .a-lhead--fe { fill: #eff4ff; stroke: #2563eb; }
 .a-lhead--be { fill: #ecfdf3; stroke: #15803d; }
-.a-lhead--tp { fill: #fff4ec; stroke: #c2410c; }
+.a-lhead--tp { fill: #EDE9FE; stroke: #7C3AED; }
+.a-lhead--ai { fill: #FFEDD5; stroke: #EA8B2C; }
+.a-lhead--user { fill: #f6f7f9; stroke: #cfd4dc; }
+.a-el--tp { fill: #7C3AED; }
+.a-edge--tp { stroke: #7C3AED; stroke-dasharray: 6 5; }
+.a-card--dash { stroke-dasharray: 6 4; }
 .a-lhead--data { fill: #fef9c3; stroke: #a16207; }
 .a-lt { font-size: 13.5px; font-weight: 800; fill: #1f2937; }
 .a-card { fill: #ffffff; stroke: #1f2937; stroke-width: 1.2; }
@@ -76,9 +81,9 @@
 <defs><marker id="ud" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10" fill="none" stroke="currentColor" stroke-width="1.6"/></marker></defs>
 <rect class="uml-frame" x="1" y="1" width="1000" height="708"/>
 <rect class="uml-title" x="1" y="1" width="1000" height="38"/>
-<text class="uml-titletext" x="501.0" y="24.0" text-anchor="middle"><tspan class="uml-code">[OJT-FLOW-04]</tspan> Gửi offer &amp; xác nhận vị trí</text>
+<text class="uml-titletext" x="501.0" y="24.0" text-anchor="middle"><tspan class="uml-code">[OJT-FLOW-04]</tspan> Send offer &amp; confirm placement</text>
 <rect class="uml-head uml-head--sv" x="1" y="39" width="250" height="34"/>
-<text class="uml-headtext" x="126.0" y="60.0" text-anchor="middle">Sinh viên (Actor)</text>
+<text class="uml-headtext" x="126.0" y="60.0" text-anchor="middle">Student (Actor)</text>
 <rect class="uml-head uml-head--client" x="251" y="39" width="250" height="34"/>
 <text class="uml-headtext" x="376.0" y="60.0" text-anchor="middle">Web Client</text>
 <line class="uml-lane" x1="251" y1="39" x2="251" y2="709"/>
@@ -86,7 +91,7 @@
 <text class="uml-headtext" x="626.0" y="60.0" text-anchor="middle">NestJS Backend + DB</text>
 <line class="uml-lane" x1="501" y1="39" x2="501" y2="709"/>
 <rect class="uml-head uml-head--org" x="751" y="39" width="250" height="34"/>
-<text class="uml-headtext" x="876.0" y="60.0" text-anchor="middle">Đơn vị tiếp nhận (Actor)</text>
+<text class="uml-headtext" x="876.0" y="60.0" text-anchor="middle">Host organization (Actor)</text>
 <line class="uml-lane" x1="751" y1="39" x2="751" y2="709"/>
 <line class="uml-lane" x1="1" y1="73" x2="1001" y2="73"/>
 <path class="uml-edge" d="M876.0 122.0V162.0" marker-end="url(#ud)"/>
@@ -94,34 +99,34 @@
 <path class="uml-edge" d="M523.0 263.0H126.0V314.0" marker-end="url(#ud)"/>
 <path class="uml-edge" d="M126.0 362.0V389.0" marker-end="url(#ud)"/>
 <path class="uml-edge" d="M188.0 415.0H626.0V466.0" marker-end="url(#ud)"/>
-<text class="uml-guard" x="200.0" y="408.0" text-anchor="start">[Nhận]</text>
+<text class="uml-guard" x="200.0" y="408.0" text-anchor="start">[Accept]</text>
 <path class="uml-edge" d="M126.0 439.0V491.0H271.0" marker-end="url(#ud)"/>
-<text class="uml-guard" x="134.0" y="455.0" text-anchor="start">[Từ chối / quá hạn]</text>
+<text class="uml-guard" x="134.0" y="455.0" text-anchor="start">[Decline / expired]</text>
 <path class="uml-edge" d="M376.0 514.0V554.0" marker-end="url(#ud)"/>
 <path class="uml-edge" d="M729.0 491.0H876.0V542.0" marker-end="url(#ud)"/>
 <path class="uml-edge" d="M876.0 590.0V630.0" marker-end="url(#ud)"/>
 <circle class="uml-start" cx="876.0" cy="111.0" r="10"/>
 <rect class="uml-node " x="773.0" y="164.0" width="206" height="46" rx="18"/>
-<text class="uml-t" x="876.0" y="183.5" text-anchor="middle">1. Gửi offer kèm hạn</text>
-<text class="uml-t" x="876.0" y="198.5" text-anchor="middle">(chỉ khi Passed, BR-07)</text>
+<text class="uml-t" x="876.0" y="183.5" text-anchor="middle">1. Send offer with deadline</text>
+<text class="uml-t" x="876.0" y="198.5" text-anchor="middle">(only if Passed, BR-07)</text>
 <rect class="uml-node uml-node--sys" x="523.0" y="240.0" width="206" height="46" rx="18"/>
 <text class="uml-t" x="626.0" y="259.5" text-anchor="middle">2. Offer "Pending",</text>
-<text class="uml-t" x="626.0" y="274.5" text-anchor="middle">nhắc hạn 24h / 1h</text>
+<text class="uml-t" x="626.0" y="274.5" text-anchor="middle">24h / 1h deadline reminders</text>
 <rect class="uml-node " x="23.0" y="316.0" width="206" height="46" rx="18"/>
-<text class="uml-t" x="126.0" y="335.5" text-anchor="middle">3. Xem offer,</text>
-<text class="uml-t" x="126.0" y="350.5" text-anchor="middle">đồng hồ đếm ngược</text>
-<path class="uml-diamond" d="M126.0 391.0L188.0 415.0L126.0 439.0L64.0 415.0Z"/><text class="uml-t" x="126.0" y="419.0" text-anchor="middle">Quyết định?</text>
+<text class="uml-t" x="126.0" y="335.5" text-anchor="middle">3. View offer,</text>
+<text class="uml-t" x="126.0" y="350.5" text-anchor="middle">countdown timer</text>
+<path class="uml-diamond" d="M126.0 391.0L188.0 415.0L126.0 439.0L64.0 415.0Z"/><text class="uml-t" x="126.0" y="419.0" text-anchor="middle">Decision?</text>
 <rect class="uml-node uml-node--sys" x="523.0" y="468.0" width="206" height="46" rx="18"/>
-<text class="uml-t" x="626.0" y="487.5" text-anchor="middle">4. Chốt vị trí, rút đơn khác,</text>
-<text class="uml-t" x="626.0" y="502.5" text-anchor="middle">trừ chỉ tiêu (BR-08)</text>
+<text class="uml-t" x="626.0" y="487.5" text-anchor="middle">4. Accept, withdraw others,</text>
+<text class="uml-t" x="626.0" y="502.5" text-anchor="middle">deduct quota (BR-08)</text>
 <rect class="uml-node " x="273.0" y="468.0" width="206" height="46" rx="18"/>
 <text class="uml-t" x="376.0" y="487.5" text-anchor="middle">3a. Declined / Expired,</text>
-<text class="uml-t" x="376.0" y="502.5" text-anchor="middle">trả chỉ tiêu (BR-07)</text>
+<text class="uml-t" x="376.0" y="502.5" text-anchor="middle">return quota (BR-07)</text>
 <circle class="uml-endring" cx="376.0" cy="567.0" r="11"/><path class="uml-x" d="M370.0 561.0L382.0 573.0M382.0 561.0L370.0 573.0"/>
-<text class="uml-note" x="376.0" y="594.0" text-anchor="middle">Dừng: không nhận</text>
+<text class="uml-note" x="376.0" y="594.0" text-anchor="middle">Stop: not accepted</text>
 <rect class="uml-node " x="773.0" y="544.0" width="206" height="46" rx="18"/>
-<text class="uml-t" x="876.0" y="563.5" text-anchor="middle">5. Thấy SV đã xác nhận</text>
-<text class="uml-t" x="876.0" y="578.5" text-anchor="middle">vị trí</text>
+<text class="uml-t" x="876.0" y="563.5" text-anchor="middle">5. See confirmed students</text>
+<text class="uml-t" x="876.0" y="578.5" text-anchor="middle">position</text>
 <circle class="uml-endring" cx="876.0" cy="643.0" r="12"/><circle class="uml-start" cx="876.0" cy="643.0" r="7"/>
-<text class="uml-note" x="876.0" y="671.0" text-anchor="middle">Có nơi thực tập</text>
+<text class="uml-note" x="876.0" y="671.0" text-anchor="middle">Placement secured</text>
 </svg>
