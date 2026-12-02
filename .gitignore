@@ -1,11 +1,5 @@
 .DS_Store
 .env*
-appsettings.Development.json
-appsettings.Local.json
-appsettings.*.local.json
-secrets.json
-*.key
-*.pem
 .vercel
 __pycache__/
 *.pyc
