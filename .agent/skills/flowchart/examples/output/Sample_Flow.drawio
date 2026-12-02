@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mxfile host="app.diagrams.net" modified="2026-09-19T17:15:00.000Z" agent="Antigravity" version="24.7.5">
+  <diagram id="diag_Sample_Flow" name="Sample_Flow">
+    <mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="850" pageHeight="1100" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="node_2" value="Flow: Tìm kiếm &amp; Đặt bàn quán chay" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=16;fontStyle=1;fontFamily=Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="225" y="20" width="400" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="node_3" value="Start" style="ellipse;whiteSpace=wrap;html=1;fontSize=13;fontStyle=1;strokeColor=#000000;fillColor=#ffffff;fontFamily=Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="375" y="60" width="100" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="node_4" value="1. Người dùng nhập tên quán
+hoặc chọn khu vực" style="rounded=0;whiteSpace=wrap;html=1;fontSize=12;strokeColor=#000000;fillColor=#ffffff;fontFamily=Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="325" y="130" width="200" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="node_5" value="2. Hệ thống tìm thấy
+quán phù hợp?" style="rhombus;whiteSpace=wrap;html=1;fontSize=12;strokeColor=#000000;fillColor=#ffffff;fontFamily=Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="345" y="210" width="160" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="node_6" value="2.1. Hiển thị gợi ý
+khu vực lân cận" style="rounded=0;whiteSpace=wrap;html=1;fontSize=12;strokeColor=#000000;fillColor=#ffffff;fontFamily=Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="100" y="220" width="180" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="node_7" value="3. Hiển thị danh sách
+quán chay trên bản đồ" style="rounded=0;whiteSpace=wrap;html=1;fontSize=12;strokeColor=#000000;fillColor=#ffffff;fontFamily=Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="325" y="310" width="200" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="node_8" value="4. Chọn quán và gửi
+yêu cầu đặt bàn" style="rounded=0;whiteSpace=wrap;html=1;fontSize=12;strokeColor=#000000;fillColor=#ffffff;fontFamily=Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="325" y="390" width="200" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="node_9" value="End" style="ellipse;whiteSpace=wrap;html=1;fontSize=13;fontStyle=1;strokeColor=#000000;fillColor=#ffffff;fontFamily=Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="375" y="470" width="100" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="node_10" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1;fontFamily=Helvetica;" edge="1" parent="1" source="node_3" target="node_4">
+          <mxGeometry relative="1" as="geometry">
+            
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="node_11" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1;fontFamily=Helvetica;" edge="1" parent="1" source="node_4" target="node_5">
+          <mxGeometry relative="1" as="geometry">
+            
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="node_12" value="No" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1;fontFamily=Helvetica;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="node_5" target="node_6">
+          <mxGeometry relative="1" as="geometry">
+            <mxGeometry relative="1" as="geometry"><mxPoint as="offset" /></mxGeometry>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="node_13" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1;fontFamily=Helvetica;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="node_6" target="node_4">
+          <mxGeometry relative="1" as="geometry">
+            
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="node_14" value="Yes" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1;fontFamily=Helvetica;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="node_5" target="node_7">
+          <mxGeometry relative="1" as="geometry">
+            <mxGeometry relative="1" as="geometry"><mxPoint as="offset" /></mxGeometry>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="node_15" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1;fontFamily=Helvetica;" edge="1" parent="1" source="node_7" target="node_8">
+          <mxGeometry relative="1" as="geometry">
+            
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="node_16" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1;fontFamily=Helvetica;" edge="1" parent="1" source="node_8" target="node_9">
+          <mxGeometry relative="1" as="geometry">
+            
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

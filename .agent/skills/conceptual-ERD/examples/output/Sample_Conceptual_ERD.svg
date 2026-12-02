@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1350 600" width="1350" height="600" style="background-color: #ffffff; font-family: -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif;">
+<defs>
+
+            <!-- Mandatory One (||) -->
+            <marker id="ERmandOne_end" viewBox="0 0 20 20" refX="17" refY="10" markerWidth="14" markerHeight="14" orient="auto">
+                <line x1="10" y1="2" x2="10" y2="18" stroke="#000000" stroke-width="1.8" />
+                <line x1="16" y1="2" x2="16" y2="18" stroke="#000000" stroke-width="1.8" />
+            </marker>
+            <marker id="ERmandOne_start" viewBox="0 0 20 20" refX="3" refY="10" markerWidth="14" markerHeight="14" orient="auto-start-reverse">
+                <line x1="10" y1="2" x2="10" y2="18" stroke="#000000" stroke-width="1.8" />
+                <line x1="4" y1="2" x2="4" y2="18" stroke="#000000" stroke-width="1.8" />
+            </marker>
+
+            <!-- Zero to Many (O<) -->
+            <marker id="ERzeroToMany_end" viewBox="0 0 24 20" refX="23" refY="10" markerWidth="16" markerHeight="14" orient="auto">
+                <circle cx="6" cy="10" r="4" fill="#ffffff" stroke="#000000" stroke-width="1.5" />
+                <path d="M 23 2 L 13 10 L 23 18" fill="none" stroke="#000000" stroke-width="1.8" />
+                <line x1="13" y1="10" x2="23" y2="10" stroke="#000000" stroke-width="1.8" />
+            </marker>
+            <marker id="ERzeroToMany_start" viewBox="0 0 24 20" refX="1" refY="10" markerWidth="16" markerHeight="14" orient="auto-start-reverse">
+                <circle cx="18" cy="10" r="4" fill="#ffffff" stroke="#000000" stroke-width="1.5" />
+                <path d="M 1 2 L 11 10 L 1 18" fill="none" stroke="#000000" stroke-width="1.8" />
+                <line x1="1" y1="10" x2="11" y2="10" stroke="#000000" stroke-width="1.8" />
+            </marker>
+
+            <!-- One to Many (|<) -->
+            <marker id="ERoneToMany_end" viewBox="0 0 24 20" refX="23" refY="10" markerWidth="16" markerHeight="14" orient="auto">
+                <line x1="6" y1="3" x2="6" y2="17" stroke="#000000" stroke-width="1.8" />
+                <path d="M 23 2 L 13 10 L 23 18" fill="none" stroke="#000000" stroke-width="1.8" />
+                <line x1="13" y1="10" x2="23" y2="10" stroke="#000000" stroke-width="1.8" />
+            </marker>
+            <marker id="ERoneToMany_start" viewBox="0 0 24 20" refX="1" refY="10" markerWidth="16" markerHeight="14" orient="auto-start-reverse">
+                <line x1="18" y1="3" x2="18" y2="17" stroke="#000000" stroke-width="1.8" />
+                <path d="M 1 2 L 11 10 L 1 18" fill="none" stroke="#000000" stroke-width="1.8" />
+                <line x1="1" y1="10" x2="11" y2="10" stroke="#000000" stroke-width="1.8" />
+            </marker>
+
+            <!-- Zero to One (O|) -->
+            <marker id="ERzeroToOne_end" viewBox="0 0 20 20" refX="17" refY="10" markerWidth="14" markerHeight="14" orient="auto">
+                <circle cx="6" cy="10" r="4" fill="#ffffff" stroke="#000000" stroke-width="1.5" />
+                <line x1="16" y1="2" x2="16" y2="18" stroke="#000000" stroke-width="1.8" />
+            </marker>
+            <marker id="ERzeroToOne_start" viewBox="0 0 20 20" refX="3" refY="10" markerWidth="14" markerHeight="14" orient="auto-start-reverse">
+                <circle cx="14" cy="10" r="4" fill="#ffffff" stroke="#000000" stroke-width="1.5" />
+                <line x1="4" y1="2" x2="4" y2="18" stroke="#000000" stroke-width="1.8" />
+            </marker>
+            
+</defs>
+  <path d="M 230.0 150.0 L 1065.0 150.0" fill="none" stroke="#000000" stroke-width="1.3" marker-start="url(#ERmandOne_start)" marker-end="url(#ERmandOne_end)" />
+  <path d="M 130 169.0 L 190 169.0" fill="none" stroke="#000000" stroke-width="1.3" marker-start="url(#ERzeroToMany_start)" marker-end="url(#ERmandOne_end)" />
+  <path d="M 270 169.0 L 380 169.0" fill="none" stroke="#000000" stroke-width="1.3" marker-start="url(#ERzeroToMany_start)" marker-end="url(#ERmandOne_end)" />
+  <path d="M 470 169.0 L 570 169.0" fill="none" stroke="#000000" stroke-width="1.3" marker-start="url(#ERmandOne_start)" marker-end="url(#ERmandOne_end)" />
+  <path d="M 650 169.0 L 780 169.0" fill="none" stroke="#000000" stroke-width="1.3" marker-start="url(#ERzeroToMany_start)" marker-end="url(#ERzeroToMany_end)" />
+  <path d="M 820.0 150 L 820.0 99.0 L 910 99.0" fill="none" stroke="#000000" stroke-width="1.3" marker-start="url(#ERzeroToMany_start)" marker-end="url(#ERzeroToMany_end)" />
+  <path d="M 860 169.0 L 1020 169.0" fill="none" stroke="#000000" stroke-width="1.3" marker-start="url(#ERzeroToMany_start)" marker-end="url(#ERzeroToMany_end)" />
+  <path d="M 425.0 188 L 425.0 300" fill="none" stroke="#000000" stroke-width="1.3" marker-start="url(#ERmandOne_start)" marker-end="url(#ERzeroToMany_end)" />
+  <path d="M 275 319.0 L 380 319.0" fill="none" stroke="#000000" stroke-width="1.3" marker-start="url(#ERmandOne_start)" marker-end="url(#ERmandOne_end)" />
+  <path d="M 470 319.0 L 770 319.0" fill="none" stroke="#000000" stroke-width="1.3" marker-start="url(#ERmandOne_start)" marker-end="url(#ERoneToMany_end)" />
+  <path d="M 820.0 188 L 820.0 300" fill="none" stroke="#000000" stroke-width="1.3" marker-start="url(#ERmandOne_start)" marker-end="url(#ERzeroToMany_end)" />
+  <path d="M 870 319.0 L 940 319.0" fill="none" stroke="#000000" stroke-width="1.3" marker-start="url(#ERmandOne_start)" marker-end="url(#ERzeroToOne_end)" />
+  <path d="M 1030 326.6 L 1230 326.6" fill="none" stroke="#000000" stroke-width="1.3" marker-start="url(#ERmandOne_start)" marker-end="url(#ERzeroToOne_end)" />
+  <path d="M 1038.0 188 L 1038.0 311.4 L 1030 311.4" fill="none" stroke="#000000" stroke-width="1.3" marker-start="url(#ERmandOne_start)" marker-end="url(#ERzeroToMany_end)" />
+  <path d="M 1092.0 188 L 1092.0 300 L 1185.0 300" fill="none" stroke="#000000" stroke-width="1.3" marker-start="url(#ERmandOne_start)" marker-end="url(#ERzeroToMany_end)" />
+  <path d="M 398.0 338 L 398.0 528" fill="none" stroke="#000000" stroke-width="1.3" marker-start="url(#ERzeroToMany_start)" marker-end="url(#ERmandOne_end)" />
+  <path d="M 452.0 338 L 452.0 399.0 L 560 399.0" fill="none" stroke="#000000" stroke-width="1.3" marker-start="url(#ERmandOne_start)" marker-end="url(#ERmandOne_end)" />
+  <path d="M 615.0 418 L 615.0 490" fill="none" stroke="#000000" stroke-width="1.3" marker-start="url(#ERmandOne_start)" marker-end="url(#ERmandOne_end)" />
+  <path d="M 1065.0 188 L 1065.0 406.6 L 670 406.6" fill="none" stroke="#000000" stroke-width="1.3" marker-start="url(#ERmandOne_start)" marker-end="url(#ERzeroToMany_end)" />
+  <rect x="50" y="150" width="80" height="38" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+  <text x="90.0" y="173.0" font-size="12" font-weight="600" fill="#000000" text-anchor="middle">Mesage</text>
+  <rect x="190" y="150" width="80" height="38" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+  <text x="230.0" y="173.0" font-size="12" font-weight="600" fill="#000000" text-anchor="middle">Chat</text>
+  <rect x="380" y="150" width="90" height="38" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+  <text x="425.0" y="173.0" font-size="12" font-weight="600" fill="#000000" text-anchor="middle">Customer</text>
+  <rect x="570" y="150" width="80" height="38" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+  <text x="610.0" y="173.0" font-size="12" font-weight="600" fill="#000000" text-anchor="middle">Cart</text>
+  <rect x="780" y="150" width="80" height="38" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+  <text x="820.0" y="173.0" font-size="12" font-weight="600" fill="#000000" text-anchor="middle">Book</text>
+  <rect x="1020" y="150" width="90" height="38" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+  <text x="1065.0" y="173.0" font-size="12" font-weight="600" fill="#000000" text-anchor="middle">Shop</text>
+  <rect x="910" y="80" width="85" height="38" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+  <text x="952.5" y="103.0" font-size="12" font-weight="600" fill="#000000" text-anchor="middle">Category</text>
+  <rect x="190" y="300" width="85" height="38" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+  <text x="232.5" y="323.0" font-size="12" font-weight="600" fill="#000000" text-anchor="middle">Payment</text>
+  <rect x="380" y="300" width="90" height="38" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+  <text x="425.0" y="323.0" font-size="12" font-weight="600" fill="#000000" text-anchor="middle">Order</text>
+  <rect x="770" y="300" width="100" height="38" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+  <text x="820.0" y="323.0" font-size="12" font-weight="600" fill="#000000" text-anchor="middle">OrderDetails</text>
+  <rect x="940" y="300" width="90" height="38" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+  <text x="985.0" y="323.0" font-size="12" font-weight="600" fill="#000000" text-anchor="middle">Feedback</text>
+  <rect x="1140" y="300" width="90" height="38" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+  <text x="1185.0" y="323.0" font-size="12" font-weight="600" fill="#000000" text-anchor="middle">Response</text>
+  <rect x="560" y="380" width="110" height="38" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+  <text x="615.0" y="403.0" font-size="12" font-weight="600" fill="#000000" text-anchor="middle">ReturnRequest</text>
+  <rect x="380" y="490" width="90" height="38" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+  <text x="425.0" y="513.0" font-size="12" font-weight="600" fill="#000000" text-anchor="middle">Delivery</text>
+  <rect x="570" y="490" width="90" height="38" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+  <text x="615.0" y="513.0" font-size="12" font-weight="600" fill="#000000" text-anchor="middle">Refund</text>
+</svg>

@@ -1,0 +1,542 @@
+<title>SmartOJT — Phân tích đề tài</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap">
+<style>
+/* Bố cục: kế thừa app voting — nền trắng, thẻ bo 16px, cam nhẹ cho điểm nhấn/nút, xanh AI Modern cho "hệ thống". Cột đọc 1080px, mục lục dính trên cùng. */
+:root {
+  --bg: #fafafa;
+  --surface: #ffffff;
+  --surface-2: #f6f7f9;
+  --ink: #1f2937;
+  --ink-2: #4b5563;
+  --ink-3: #6b7280;
+  --line: #e7e9ee;
+  --line-strong: #cfd4dc;
+  --accent: #f7863b;
+  --accent-ink: #3a1a06;
+  --accent-strong: #c2410c;
+  --accent-tint: #fff4ec;
+  --accent-line: #ffd9bf;
+  --blue: #2563eb;
+  --blue-tint: #eff4ff;
+  --blue-line: #bfd3ff;
+  --good: #15803d; --good-bg: #ecfdf3; --good-line: #bbf0cf;
+  --warn: #a16207; --warn-bg: #fef9c3; --warn-line: #f6e27a;
+  --bad: #b42318; --bad-bg: #fef3f2; --bad-line: #fecdca;
+  --lane: #ffffff; --lane-alt: #fafbfc;
+  --shadow: 0 1px 2px rgba(17, 24, 39, .04), 0 8px 24px -12px rgba(17, 24, 39, .12);
+  --font: "Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --radius: 16px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1115; --surface: #171a21; --surface-2: #1d212a; --ink: #e8eaee; --ink-2: #b6bcc7; --ink-3: #8b93a1;
+    --line: #2a2f3a; --line-strong: #3a4150; --accent: #f7863b; --accent-ink: #2a1205; --accent-strong: #fdba74;
+    --accent-tint: #2a1c12; --accent-line: #5a3418; --blue: #7aa2ff; --blue-tint: #162039; --blue-line: #2e4170;
+    --good: #6ee7a0; --good-bg: #10261a; --good-line: #1f5a37; --warn: #f5d061; --warn-bg: #2a2410; --warn-line: #5c4b13;
+    --bad: #fca5a0; --bad-bg: #2c1513; --bad-line: #6b2721; --lane: #171a21; --lane-alt: #1a1e26;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px -12px rgba(0,0,0,.5);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1115; --surface: #171a21; --surface-2: #1d212a; --ink: #e8eaee; --ink-2: #b6bcc7; --ink-3: #8b93a1;
+  --line: #2a2f3a; --line-strong: #3a4150; --accent: #f7863b; --accent-ink: #2a1205; --accent-strong: #fdba74;
+  --accent-tint: #2a1c12; --accent-line: #5a3418; --blue: #7aa2ff; --blue-tint: #162039; --blue-line: #2e4170;
+  --good: #6ee7a0; --good-bg: #10261a; --good-line: #1f5a37; --warn: #f5d061; --warn-bg: #2a2410; --warn-line: #5c4b13;
+  --bad: #fca5a0; --bad-bg: #2c1513; --bad-line: #6b2721; --lane: #171a21; --lane-alt: #1a1e26;
+  --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px -12px rgba(0,0,0,.5);
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font); font-size: 15px; line-height: 1.6; }
+.wrap { max-width: 1080px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1, h2, h3 { line-height: 1.25; text-wrap: balance; margin: 0; }
+p { margin: 0; }
+a { color: var(--accent-strong); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+
+/* Header */
+.top { background: var(--surface); border-bottom: 1px solid var(--line); }
+.top__inner { display: flex; align-items: center; gap: 14px; padding-block: 14px; flex-wrap: wrap; }
+.brand { display: flex; align-items: center; gap: 14px; }
+.brand__chip { background: #fff; border-radius: 10px; padding: 4px 8px; display: inline-flex; }
+.brand img { height: 40px; width: auto; aspect-ratio: 1640 / 350; display: block; }
+.brand__div { width: 1px; height: 30px; background: var(--line-strong); }
+.brand__txt { font-size: 13px; color: var(--ink-3); line-height: 1.35; }
+.brand__txt b { color: var(--ink); display: block; font-size: 14px; }
+
+.hero { background: radial-gradient(1200px 300px at 15% -40%, var(--accent-tint), transparent 70%), var(--bg); border-bottom: 1px solid var(--line); }
+.hero__inner { padding-block: 40px 32px; display: grid; gap: 18px; }
+.eyebrow { display: inline-flex; align-self: start; justify-self: start; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; background: var(--accent-tint); border: 1px solid var(--accent-line); color: var(--accent-strong); font-weight: 600; font-size: 13px; }
+.hero h1 { font-size: clamp(28px, 4.4vw, 42px); font-weight: 800; letter-spacing: -.02em; }
+.hero h1 span { color: var(--accent-strong); }
+.hero__lede { font-size: 17px; color: var(--ink-2); max-width: 68ch; }
+.facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.fact { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; box-shadow: var(--shadow); min-width: 0; }
+.fact b { display: block; font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.fact span { font-size: 13px; color: var(--ink-3); }
+
+/* Mục lục dính */
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--surface); }
+.toc { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: color-mix(in srgb, var(--surface) 92%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+.toc__inner { display: flex; gap: 8px; overflow-x: auto; padding-block: 10px; scrollbar-width: none; }
+.toc a { flex: none; text-decoration: none; color: var(--ink-2); font-size: 13.5px; font-weight: 600; padding: 7px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); }
+.toc a:hover { border-color: var(--accent); color: var(--accent-strong); background: var(--accent-tint); }
+.toc a .n { color: var(--accent-strong); margin-right: 6px; font-variant-numeric: tabular-nums; }
+
+main { padding-block: 28px 56px; display: grid; gap: 28px; }
+.sec { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 28px; display: grid; gap: 20px; scroll-margin-top: 70px; min-width: 0; }
+.sec__head { display: flex; gap: 14px; align-items: flex-start; }
+.sec__num { flex: none; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: var(--accent); color: var(--accent-ink); font-weight: 800; font-size: 17px; }
+.sec__head h2 { font-size: 23px; font-weight: 800; letter-spacing: -.01em; }
+.sec__head p { color: var(--ink-3); font-size: 14px; margin-top: 2px; }
+h3 { font-size: 16.5px; font-weight: 700; }
+.prose { color: var(--ink-2); max-width: 75ch; }
+.prose b { color: var(--ink); }
+
+.grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.box { border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; background: var(--surface-2); display: grid; gap: 8px; align-content: start; min-width: 0; }
+.box--accent { background: var(--accent-tint); border-color: var(--accent-line); }
+.box--blue { background: var(--blue-tint); border-color: var(--blue-line); }
+.box ul { margin: 0; padding-left: 18px; color: var(--ink-2); display: grid; gap: 4px; }
+.label { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); }
+
+.members { display: flex; flex-wrap: wrap; gap: 8px; }
+.member { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px 6px 6px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); font-weight: 600; font-size: 14px; }
+.member i { font-style: normal; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--accent-tint); color: var(--accent-strong); font-size: 11.5px; font-weight: 800; }
+.member em { font-style: normal; color: var(--ink-3); font-weight: 500; font-size: 12.5px; }
+
+/* Actor cards */
+.actor { border: 1px solid var(--line); border-radius: 14px; padding: 16px; display: grid; gap: 10px; background: var(--surface); align-content: start; min-width: 0; }
+.actor__top { display: flex; gap: 10px; align-items: center; }
+.avatar { flex: none; width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; font-weight: 800; font-size: 13px; border: 1px solid; }
+.avatar--sv { background: var(--accent-tint); color: var(--accent-strong); border-color: var(--accent-line); }
+.avatar--org { background: var(--surface-2); color: var(--ink-2); border-color: var(--line-strong); }
+.avatar--office { background: var(--good-bg); color: var(--good); border-color: var(--good-line); }
+.avatar--sys { background: var(--blue-tint); color: var(--blue); border-color: var(--blue-line); }
+.actor h3 { font-size: 15.5px; }
+.actor__goal { font-size: 13.5px; color: var(--ink-3); }
+
+/* Tables */
+.tbl-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 14px; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; min-width: 680px; }
+th, td { text-align: left; padding: 11px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { background: var(--surface-2); font-size: 12.5px; text-transform: uppercase; letter-spacing: .05em; color: var(--ink-3); font-weight: 700; }
+tr:last-child td { border-bottom: 0; }
+td code, .code { font-family: var(--mono); font-size: 12.5px; background: var(--surface-2); border: 1px solid var(--line); padding: 1px 6px; border-radius: 6px; color: var(--ink); white-space: nowrap; }
+td.id { font-family: var(--mono); font-weight: 700; color: var(--accent-strong); white-space: nowrap; }
+
+.badge { display: inline-flex; align-items: center; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; border: 1px solid; white-space: nowrap; }
+.badge--p0 { background: var(--accent-tint); color: var(--accent-strong); border-color: var(--accent-line); }
+.badge--p1 { background: var(--blue-tint); color: var(--blue); border-color: var(--blue-line); }
+.badge--p2 { background: var(--surface-2); color: var(--ink-3); border-color: var(--line); }
+.badge--good { background: var(--good-bg); color: var(--good); border-color: var(--good-line); }
+.badge--warn { background: var(--warn-bg); color: var(--warn); border-color: var(--warn-line); }
+.badge--bad { background: var(--bad-bg); color: var(--bad); border-color: var(--bad-line); }
+
+/* Diagrams */
+figure { margin: 0; display: grid; gap: 10px; min-width: 0; }
+.dg-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); padding: 12px; }
+.dg { display: block; width: 100%; height: auto; color: var(--ink-2); font-family: var(--font); }
+.dg--lane { min-width: 980px; }
+.dg--ctx { min-width: 760px; max-width: 980px; margin: 0 auto; }
+.dg--state { min-width: 760px; max-width: 900px; margin: 0 auto; }
+figcaption { font-size: 13.5px; color: var(--ink-3); max-width: 80ch; }
+figcaption b { color: var(--ink-2); }
+.dg-lane { fill: var(--lane); }
+.dg-lane--alt { fill: var(--lane-alt); }
+.dg-lanehead { fill: var(--surface-2); }
+.dg-lanehead--sys { fill: var(--blue-tint); }
+.dg-lanehead--sv { fill: var(--accent-tint); }
+.dg-lanelabel { font-size: 12.5px; font-weight: 700; fill: var(--ink); }
+.dg-sep { stroke: var(--line); }
+.dg-box { fill: var(--surface); stroke: var(--line-strong); stroke-width: 1.2; }
+.dg-box--sv { fill: var(--accent-tint); stroke: var(--accent); }
+.dg-box--sys { fill: var(--blue-tint); stroke: var(--blue); }
+.dg-box--office { fill: var(--good-bg); stroke: var(--good); }
+.dg-box--org { fill: var(--surface); stroke: var(--line-strong); }
+.dg-box--ext { fill: var(--surface-2); stroke: var(--ink-3); stroke-dasharray: 5 4; }
+.dg-box--core { fill: var(--accent); stroke: var(--accent); }
+.dg-box--final { fill: var(--good-bg); stroke: var(--good); stroke-width: 1.6; }
+.dg-box--end { fill: var(--surface-2); stroke: var(--line-strong); }
+.dg-pill { fill: var(--surface); stroke: var(--warn); stroke-dasharray: 4 3; }
+.dg-scope { fill: none; stroke: var(--accent); stroke-dasharray: 6 5; stroke-width: 1.4; }
+.dg-scopelabel { font-size: 10.5px; font-weight: 700; letter-spacing: .08em; fill: var(--accent-strong); }
+.dg-core { font-size: 20px; font-weight: 800; fill: var(--accent-ink); }
+.dg-box--core + .dg-core + .dg-t--muted { fill: var(--accent-ink); }
+.dg-t { font-size: 12.5px; font-weight: 600; fill: var(--ink); }
+.dg-t--muted { font-weight: 500; fill: var(--ink-3); font-size: 11.5px; }
+.dg-br { font-size: 11px; font-weight: 800; fill: var(--accent-strong); font-family: var(--mono); }
+.dg-step { font-size: 11px; font-weight: 800; fill: var(--ink-3); font-family: var(--mono); }
+.dg-edge { fill: none; stroke: currentColor; stroke-width: 1.5; }
+.dg-edge--dashed { stroke-dasharray: 5 4; }
+.dg-brace { fill: none; stroke: var(--accent); stroke-width: 1.5; }
+.dg-label { font-size: 11.5px; font-weight: 600; fill: var(--ink-2); paint-order: stroke; stroke: var(--surface); stroke-width: 5px; stroke-linejoin: round; }
+.dg-label--warn { fill: var(--warn); }
+.dg-label--accent { fill: var(--accent-strong); }
+.dg-in { fill: var(--accent-strong); font-weight: 800; }
+.dg-out { fill: var(--blue); font-weight: 800; }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: 13px; color: var(--ink-3); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.sw { width: 14px; height: 14px; border-radius: 4px; border: 1.5px solid; display: inline-block; }
+.sw--sv { background: var(--accent-tint); border-color: var(--accent); }
+.sw--sys { background: var(--blue-tint); border-color: var(--blue); }
+.sw--office { background: var(--good-bg); border-color: var(--good); }
+.sw--org { background: var(--surface); border-color: var(--line-strong); }
+.sw--ext { background: var(--surface-2); border-color: var(--ink-3); border-style: dashed; }
+
+/* Tech stack */
+.stack { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.tech { border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; background: var(--surface); display: grid; gap: 6px; align-content: start; min-width: 0; }
+.tech__layer { font-size: 11.5px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--ink-3); }
+.tech__name { font-weight: 700; font-size: 15.5px; }
+.tech p { font-size: 13.5px; color: var(--ink-2); }
+.reuse { font-size: 12.5px; color: var(--good); font-weight: 600; }
+
+/* Scope */
+.scope-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.scope-list li { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; color: var(--ink-2); }
+.scope-list li::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; margin-top: 8px; background: var(--good); }
+.scope-list--out li::before { background: var(--ink-3); }
+
+/* Design language */
+.swatches { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+.swatch { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--surface); min-width: 0; }
+.swatch__c { height: 52px; border-bottom: 1px solid var(--line); }
+.swatch__t { padding: 8px 10px; font-size: 12.5px; }
+.swatch__t b { display: block; font-size: 13px; }
+.swatch__t span { color: var(--ink-3); font-family: var(--mono); font-size: 11.5px; }
+.demo { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.btn { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 18px; border-radius: 12px; font: inherit; font-weight: 700; font-size: 14.5px; border: 1px solid transparent; cursor: pointer; }
+.btn--primary { background: var(--accent); color: var(--accent-ink); }
+.btn--primary:hover { background: #ef7424; }
+.btn--soft { background: var(--accent-tint); color: var(--accent-strong); border-color: var(--accent-line); }
+.mini-card { display: flex; gap: 12px; align-items: center; padding: 12px 14px; border-radius: 14px; border: 1.5px solid var(--accent); background: var(--accent-tint); min-width: 0; }
+.mini-card__av { width: 40px; height: 40px; border-radius: 12px; background: var(--surface); border: 1px solid var(--accent-line); color: var(--accent-strong); font-weight: 800; display: grid; place-items: center; flex: none; }
+.mini-card b { display: block; }
+.mini-card small { color: var(--ink-3); }
+
+.note { display: flex; gap: 10px; padding: 12px 14px; border-radius: 12px; background: var(--warn-bg); border: 1px solid var(--warn-line); color: var(--ink-2); font-size: 14px; }
+.note b { color: var(--warn); }
+footer { color: var(--ink-3); font-size: 13px; padding-block: 0 40px; }
+
+
+/* UML activity swimlane + DFD mức 0 (theo mẫu SWP391) */
+.dg--uml { min-width: 900px; max-width: 1004px; margin: 0 auto; color: var(--ink); }
+.dg--ctx { min-width: 880px; max-width: 1100px; color: var(--ink); }
+.uml-frame { fill: var(--surface); stroke: var(--ink-3); stroke-width: 1.2; }
+.uml-title { fill: var(--surface-2); stroke: var(--ink-3); stroke-width: 1.2; }
+.uml-titletext { font-size: 14px; font-weight: 700; fill: var(--ink); }
+.uml-code { fill: var(--accent-strong); font-family: var(--mono); font-size: 13px; }
+.uml-head { fill: var(--surface); stroke: var(--ink-3); stroke-width: 1.2; }
+.uml-head--sv { fill: var(--accent-tint); }
+.uml-head--sys { fill: var(--blue-tint); }
+.uml-headtext { font-size: 12.5px; font-weight: 700; fill: var(--ink); }
+.uml-lane { stroke: var(--ink-3); stroke-width: 1; }
+.uml-node { fill: var(--surface); stroke: var(--ink); stroke-width: 1.3; }
+.uml-node--sys { fill: var(--blue-tint); stroke: var(--blue); }
+.uml-diamond { fill: var(--accent-tint); stroke: var(--accent-strong); stroke-width: 1.3; }
+.uml-t { font-size: 12.5px; font-weight: 500; fill: var(--ink); }
+.uml-start { fill: var(--ink); }
+.uml-endring { fill: var(--surface); stroke: var(--ink); stroke-width: 1.6; }
+.uml-x { stroke: var(--ink); stroke-width: 1.8; }
+.uml-note { font-size: 11px; font-weight: 700; fill: var(--ink-3); }
+.uml-edge { fill: none; stroke: currentColor; stroke-width: 1.3; }
+.uml-guard { font-size: 11.5px; font-weight: 600; fill: var(--accent-strong); paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
+.ctx-ent { fill: var(--surface); stroke: var(--ink); stroke-width: 1.4; }
+.ctx-ent--sv { fill: var(--accent-tint); stroke: var(--accent-strong); }
+.ctx-ent--office { fill: var(--good-bg); stroke: var(--good); }
+.ctx-ent--ext { fill: var(--surface-2); stroke: var(--ink-3); stroke-dasharray: 5 4; }
+.ctx-en { font-size: 13.5px; font-weight: 700; fill: var(--ink); }
+.ctx-vi { font-size: 12px; fill: var(--ink-3); }
+.ctx-sys { fill: var(--accent-tint); stroke: var(--accent-strong); stroke-width: 2; }
+.ctx-sysname { font-size: 24px; font-weight: 800; fill: var(--accent-strong); }
+.ctx-syssub { font-size: 13px; font-weight: 600; fill: var(--ink-2); }
+.ctx-edge { fill: none; stroke-width: 1.4; }
+.ctx-edge--in { stroke: var(--ink); color: var(--ink); }
+.ctx-edge--out { stroke: var(--blue); color: var(--blue); }
+.ctx-label { font-size: 11px; font-weight: 600; fill: var(--ink-2); paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
+
+.dg--ctx2 { min-width: 900px; max-width: 1120px; margin: 0 auto; color: var(--ink); }
+.c2-edge { fill: none; stroke: var(--ink); stroke-width: 1.4; }
+.c2-label { font-size: 11.5px; font-weight: 700; fill: var(--ink); paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
+.c2-ent { fill: var(--surface); stroke: var(--ink); stroke-width: 1.5; }
+.c2-ent--ext { stroke-dasharray: 6 4; }
+.c2-name { font-size: 14px; font-weight: 700; fill: var(--ink); }
+.c2-sub { font-size: 11px; fill: var(--ink-3); }
+.c2-sys { fill: var(--surface-2); stroke: var(--ink); stroke-width: 2; }
+.c2-sysname { font-size: 19px; font-weight: 800; font-style: italic; fill: var(--ink); }
+.c2-syssub { font-size: 14px; fill: var(--ink-3); }
+.dg--arch { min-width: 940px; max-width: 1120px; margin: 0 auto; color: var(--ink); }
+.a-frame { fill: var(--surface); stroke: var(--ink); stroke-width: 2; }
+.a-titlebar { fill: var(--surface); stroke: var(--ink); stroke-width: 2; }
+.a-title { font-size: 20px; font-weight: 800; fill: var(--ink); }
+.a-layer { fill: var(--surface); stroke: var(--line-strong); stroke-width: 1.5; }
+.a-lhead { stroke: var(--line-strong); stroke-width: 1.5; fill: var(--surface-2); }
+.a-lhead--fe { fill: var(--blue-tint); stroke: var(--blue); }
+.a-lhead--be { fill: var(--good-bg); stroke: var(--good); }
+.a-lhead--tp { fill: var(--accent-tint); stroke: var(--accent-strong); }
+.a-lhead--data { fill: var(--warn-bg); stroke: var(--warn); }
+.a-lt { font-size: 13.5px; font-weight: 800; fill: var(--ink); }
+.a-card { fill: var(--surface); stroke: var(--ink); stroke-width: 1.2; }
+.a-badge { fill: var(--accent-tint); stroke: var(--accent-line); }
+.a-badget { font-size: 11.5px; font-weight: 800; fill: var(--accent-strong); font-family: var(--mono); }
+.a-ct { font-size: 14px; font-weight: 700; fill: var(--ink); }
+.a-ct--sm { font-size: 12.5px; }
+.a-cs { font-size: 11.5px; fill: var(--ink-3); }
+.a-big { font-size: 17px; font-weight: 800; fill: var(--ink); }
+.a-tag { font-size: 10px; font-weight: 700; fill: var(--blue); }
+.a-edge { fill: none; stroke: var(--ink); stroke-width: 1.3; }
+.a-el { font-size: 10.5px; font-weight: 600; fill: var(--ink-2); paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
+
+.sw--in { background: var(--ink); border-color: var(--ink); height: 3px; width: 18px; border-radius: 2px; }
+.sw--out { background: var(--blue); border-color: var(--blue); height: 3px; width: 18px; border-radius: 2px; }
+
+@media (max-width: 860px) {
+  .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .grid3, .stack { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .swatches { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 600px) {
+  .grid2, .grid3, .stack { grid-template-columns: 1fr; }
+  .swatches { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sec { padding: 20px 16px; }
+  .brand img { height: 32px; }
+  .brand__div { display: none; }
+}
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+
+.a-user { fill: var(--blue); }
+.dg--uc { min-width: 920px; max-width: 1120px; margin: 0 auto; color: var(--ink); }
+.uc-box { fill: none; stroke: var(--ink); stroke-width: 2; }
+.uc-title { font-size: 15px; font-weight: 800; fill: var(--ink); }
+.uc-ell { fill: var(--surface); stroke: var(--ink); stroke-width: 1.8; }
+.uc-t { font-size: 12.5px; font-weight: 700; fill: var(--ink); }
+.uc-line { stroke: var(--ink); stroke-width: 1.4; fill: none; }
+.uc-dash { stroke: var(--ink); stroke-width: 1.6; stroke-dasharray: 6 5; fill: none; }
+.uc-gen { fill: var(--surface); stroke: var(--ink); stroke-width: 1.4; }
+.uc-rel { font-size: 11.5px; font-weight: 700; fill: var(--ink); paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
+.uc-actor { fill: var(--surface); stroke: var(--ink); stroke-width: 2; }
+.uc-aname { font-size: 13px; font-weight: 800; fill: var(--ink); }
+.uc-asub { font-size: 11px; fill: var(--ink-3); }
+
+.brand img.brand__fpt { aspect-ratio: 1200 / 468; height: 46px; }
+@media (max-width: 600px) { .brand img.brand__fpt { height: 34px; } .brand__txt { display: none; } }
+
+/* Màn hình mở đầu kiểu landing page: header + hero chiếm trọn màn hình đầu, mục lục nằm ngay dưới */
+.landing { min-height: calc(100svh - 58px); display: flex; flex-direction: column; }
+.landing .hero { flex: 1; display: flex; align-items: center; }
+.landing .hero__inner { padding-block: 48px; gap: 24px; width: 100%; }
+.landing .hero h1 { font-size: clamp(34px, 6vw, 68px); letter-spacing: -.025em; max-width: 18ch; }
+.landing .hero__lede { font-size: clamp(17px, 1.6vw, 21px); }
+.hero__cta { justify-self: start; display: inline-flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 22px; border-radius: 14px; background: var(--accent); color: var(--accent-ink); font-weight: 800; text-decoration: none; }
+.hero__cta:hover { background: #ef7424; }
+
+/* Landing dàn 2 bên */
+.landing .wrap { max-width: 1280px; }
+.top__inner--spread { justify-content: space-between; flex-wrap: nowrap; padding-block: 16px; }
+.logo-ai { height: 46px; width: auto; aspect-ratio: 1640 / 350; display: block; }
+.logo-fpt { height: 52px; width: auto; aspect-ratio: 1200 / 468; display: block; }
+.brand__txt--center { text-align: center; }
+.landing .hero__inner { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 56px; align-items: center; }
+.hero__main { display: grid; gap: 22px; min-width: 0; }
+.hero__panel { list-style: none; margin: 0; padding: 10px; display: grid; gap: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 20px; box-shadow: var(--shadow); }
+.hero__panel a { display: flex; gap: 16px; align-items: center; padding: 16px 18px; border-radius: 14px; text-decoration: none; color: var(--ink); }
+.hero__panel a:hover { background: var(--accent-tint); }
+.hp__n { flex: none; width: 46px; height: 46px; border-radius: 12px; display: grid; place-items: center; background: var(--accent-tint); color: var(--accent-strong); font-weight: 800; font-variant-numeric: tabular-nums; border: 1px solid var(--accent-line); }
+.hero__panel b { display: block; font-size: 16.5px; }
+.hero__panel small { display: block; color: var(--ink-3); font-size: 14px; margin-top: 2px; }
+@media (max-width: 960px) {
+  .landing .hero__inner { grid-template-columns: 1fr; gap: 28px; }
+}
+@media (max-width: 600px) {
+  .logo-ai { height: 30px; } .logo-fpt { height: 34px; }
+  .brand__txt--center { display: none; }
+  .hero__panel a { padding: 12px; }
+}
+</style>
+
+<div class="landing">
+<header class="top">
+  <div class="wrap top__inner top__inner--spread">
+    <img class="logo-ai" src="assets/logo-ai-modern.png" alt="AI Modern — Fall 2026" width="1640" height="350">
+    <span class="brand__txt brand__txt--center"><b>Nhóm 2 · VETERAN</b>Phân tích đề tài · SmartOJT</span>
+    <img class="logo-fpt" src="assets/logo-fpt.png" alt="FPT Education — FPT University" width="1200" height="468">
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrap hero__inner">
+    <div class="hero__main">
+    <span class="eyebrow">Phân tích đề tài · tổng hợp từ 3 tài liệu khảo sát của nhóm · 30/11/2026</span>
+    <h1>SmartOJT: <span>ứng tuyển và xác nhận vị trí OJT</span> có tích hợp AI</h1>
+    <p class="hero__lede">Đăng tin, nộp hồ sơ, sàng lọc AI, xếp lịch phỏng vấn chống trùng, offer có hạn và chốt vị trí OJT trên một hệ thống.</p>
+    <a class="hero__cta" href="#topic">Xem phân tích <span aria-hidden="true">↓</span></a>
+    </div>
+    <ol class="hero__panel" aria-label="4 main flow">
+      <li><a href="#flows"><span class="hp__n">01</span><span><b>Đăng tin &amp; duyệt tin</b><small>Hạn nộp, chỉ tiêu, Phòng QHDN duyệt</small></span></a></li>
+      <li><a href="#flows"><span class="hp__n">02</span><span><b>Nộp hồ sơ &amp; sàng lọc AI</b><small>Chặn đơn trùng, AI chấm khớp CV–JD</small></span></a></li>
+      <li><a href="#flows"><span class="hp__n">03</span><span><b>Lên lịch &amp; đổi ca phỏng vấn</b><small>Chống trùng lịch hai phía</small></span></a></li>
+      <li><a href="#flows"><span class="hp__n">04</span><span><b>Offer &amp; xác nhận vị trí</b><small>Hạn phản hồi, chốt một vị trí</small></span></a></li>
+    </ol>
+  </div>
+</section>
+</div>
+
+<nav class="toc" aria-label="Mục lục">
+  <div class="wrap toc__inner">
+    <a href="#topic"><span class="n">1</span>Nhóm &amp; đề tài</a>
+    <a href="#actors"><span class="n">2</span>Actors &amp; tính năng</a>
+    <a href="#flows"><span class="n">3</span>Main flows</a>
+    <a href="#tech"><span class="n">4</span>Công nghệ &amp; kiến trúc</a>
+    <a href="#scope"><span class="n">5</span>Phạm vi</a>
+    <a href="#rules"><span class="n">6</span>Quy tắc nghiệp vụ</a>
+  </div>
+</nav>
+
+<main class="wrap">
+
+  <!-- 1 -->
+  <section class="sec" id="topic" aria-labelledby="h-topic">
+    <div class="sec__head"><span class="sec__num">1</span><div><h2 id="h-topic">Group &amp; Project Topic</h2><p>Nhóm thực hiện, tên đề tài, vấn đề và mục tiêu</p></div></div>
+    <div>
+      <p class="label">Nhóm 2 · VETERAN</p>
+      <div class="members" style="margin-top:8px">
+        <span class="member"><i>MT</i>Nguyễn Văn Minh Tâm</span>
+        <span class="member"><i>KT</i>Nguyễn Lê Kỳ Thư</span>
+        <span class="member"><i>NA</i>Nguyễn Ngọc Anh</span>
+        <span class="member"><i>TD</i>Quách Thế Dương</span>
+        <span class="member"><i>KN</i>Ngô Thị Kim Ngân</span>
+      </div>
+    </div>
+    <div class="box box--blue">
+      <p class="label">Tên đề tài</p>
+      <p class="prose"><b>Hệ thống Quản lý Ứng tuyển và Xác nhận Vị trí OJT tích hợp AI</b> (SmartOJT – AI-Powered OJT Application &amp; Placement Confirmation System).</p>
+    </div>
+    <div class="grid2">
+      <div class="box">
+        <p class="label">Vấn đề hiện tại</p>
+        <ul>
+          <li>Thông tin OJT rải rác qua email, Google Sheet, Google Form. Sinh viên không biết đơn đang ở bước nào.</li>
+          <li>Tin đã hết hạn vẫn nhận hồ sơ.</li>
+          <li>Lịch phỏng vấn của nhiều doanh nghiệp chồng chéo lên nhau.</li>
+          <li>Sinh viên giữ nhiều offer cùng lúc, doanh nghiệp bị thiếu chỉ tiêu "ảo".</li>
+          <li>Doanh nghiệp tốn thời gian sàng lọc CV trình bày không chuẩn hóa.</li>
+          <li>Phòng QHDN phải tổng hợp tay ai đã có nơi thực tập, ai chưa.</li>
+        </ul>
+      </div>
+      <div class="box box--accent">
+        <p class="label">Mục tiêu hệ thống</p>
+        <ul>
+          <li><b>Luồng khép kín</b> từ đăng tin, nộp hồ sơ, xếp lịch phỏng vấn đến xác nhận vị trí, có kiểm soát thời hạn và xung đột tự động.</li>
+          <li><b>Minh bạch trạng thái</b>: mỗi đơn có vòng đời rõ ràng, mọi thay đổi đều có lịch sử.</li>
+          <li><b>Quy tắc do máy thực thi</b>: hạn nộp, đơn trùng, trùng lịch, hạn offer, chốt một vị trí.</li>
+          <li><b>AI hỗ trợ, người quyết định</b>: so khớp CV–JD có trích dẫn, tóm tắt hồ sơ, gợi ý giờ rảnh khi đổi ca.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2 -->
+  <section class="sec" id="actors" aria-labelledby="h-actors">
+    <div class="sec__head"><span class="sec__num">2</span><div><h2 id="h-actors">Actors &amp; Features</h2><p>Ai dùng hệ thống và làm được gì</p></div></div>
+    <figure>
+      <h3>Use case diagram</h3>
+      <div class="dg-wrap">{{USECASE}}</div>
+    </figure>
+  </section>
+
+  <!-- 3 -->
+  <section class="sec" id="flows" aria-labelledby="h-flows">
+    <div class="sec__head"><span class="sec__num">3</span><div><h2 id="h-flows">Main-flows (Swimlane diagram)</h2><p>4 luồng nối tiếp nhau, theo dạng UML activity của các luồng SWP391</p></div></div>
+    <figure>
+      <h3>OJT-FLOW-01 · Đăng tin &amp; duyệt tin tuyển</h3>
+      <div class="dg-wrap">{{FLOW1}}</div>
+    </figure>
+    <figure>
+      <h3>OJT-FLOW-02 · Nộp hồ sơ &amp; sàng lọc AI</h3>
+      <div class="dg-wrap">{{FLOW2}}</div>
+    </figure>
+    <figure>
+      <h3>OJT-FLOW-03 · Lên lịch &amp; đổi ca phỏng vấn</h3>
+      <div class="dg-wrap">{{FLOW3}}</div>
+    </figure>
+    <figure>
+      <h3>OJT-FLOW-04 · Gửi offer &amp; xác nhận vị trí</h3>
+      <div class="dg-wrap">{{FLOW4}}</div>
+    </figure>
+  </section>
+
+  <!-- 4 -->
+  <section class="sec" id="tech" aria-labelledby="h-tech">
+    <div class="sec__head"><span class="sec__num">4</span><div><h2 id="h-tech">Technologies</h2><p>Kiến trúc theo tầng và lý do chọn từng công nghệ</p></div></div>
+    <figure>
+      <h3>System Architecture</h3>
+      <div class="dg-wrap">{{ARCH}}</div>
+    </figure>
+  </section>
+
+  <!-- 5 -->
+  <section class="sec" id="scope" aria-labelledby="h-scope">
+    <div class="sec__head"><span class="sec__num">5</span><div><h2 id="h-scope">Scope (Context diagram)</h2><p>Hệ thống trao đổi gì với ai, và cái gì nằm ngoài ranh giới</p></div></div>
+    <figure>
+      <div class="dg-wrap">{{CONTEXT}}</div>
+    </figure>
+    <div class="grid2">
+      <div class="box"><p class="label">Trong phạm vi</p>
+        <ul class="scope-list">
+          <li>Đăng và duyệt tin tuyển có hạn nộp, chỉ tiêu</li>
+          <li>Nhiều phiên bản CV, nộp đơn, sàng lọc có AI hỗ trợ</li>
+          <li>Xếp lịch, đổi ca phỏng vấn có kiểm tra trùng lịch</li>
+          <li>Offer có hạn phản hồi, chốt một vị trí OJT mỗi kỳ</li>
+          <li>Bảng tổng quan cho Phòng QHDN, nhập / xuất Excel</li>
+          <li>Thông báo in-app, email, push và lịch sử trạng thái</li>
+        </ul>
+      </div>
+      <div class="box"><p class="label">Ngoài phạm vi</p>
+        <ul class="scope-list scope-list--out">
+          <li>Báo cáo tuần, đánh giá và chấm điểm cuối kỳ OJT</li>
+          <li>Ký hợp đồng thực tập, trả lương, chấm công</li>
+          <li>Phòng họp video tích hợp (chỉ lưu link Meet/Zoom hoặc địa điểm)</li>
+          <li>Đồng bộ lịch ngoài (Google Calendar) và ghi điểm vào FAP</li>
+          <li>Ứng dụng di động native (web responsive là đủ)</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6 -->
+  <section class="sec" id="rules" aria-labelledby="h-rules">
+    <div class="sec__head"><span class="sec__num">6</span><div><h2 id="h-rules">Business Rules</h2><p>10 quy tắc quan trọng nhất, gộp từ 3 tài liệu khảo sát</p></div></div>
+    <div class="note"><b>Lưu ý</b><span>Các con số (tối đa 3 đơn, đổi ca trước 12 giờ, hạn offer tối thiểu 24 giờ) là đề xuất của nhóm, cần Phòng QHDN xác nhận và đưa vào màn hình cấu hình (F19).</span></div>
+    <figure>
+      <h3>Vòng đời đơn ứng tuyển</h3>
+      <div class="dg-wrap">{{STATE}}</div>
+    </figure>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Mã</th><th>Quy tắc</th></tr></thead>
+        <tbody>
+          <tr><td class="id">BR-01</td><td><b>Điều kiện đi OJT.</b> Chỉ SV có trong danh sách đủ điều kiện của kỳ (do Phòng QHDN nhập) mới được nộp đơn.</td></tr>
+          <tr><td class="id">BR-02</td><td><b>Hạn nộp &amp; tin hợp lệ.</b> Tin chỉ hiển thị khi đã được Phòng QHDN duyệt. Chỉ nhận đơn khi tin đang mở và thời điểm hiện tại ≤ hạn nộp; kiểm tra ở backend và DB, không chỉ khóa nút. Tin hết hạn không làm mất đơn đã nộp.</td></tr>
+          <tr><td class="id">BR-03</td><td><b>Chống nộp trùng.</b> Mỗi SV tối đa 1 đơn đang hoạt động cho một vị trí, và tối đa 3 đơn đang xử lý cùng lúc.</td></tr>
+          <tr><td class="id">BR-04</td><td><b>Chỉ tiêu.</b> Số offer đã nhận cộng offer đang chờ không vượt chỉ tiêu vị trí. Đủ chỉ tiêu thì tin tự đóng.</td></tr>
+          <tr><td class="id">BR-05</td><td><b>Chống trùng lịch phỏng vấn.</b> Không chốt ca nếu khoảng <code>[start, end)</code> giao với ca đã xác nhận của SV hoặc người phỏng vấn. Kiểm tra trong transaction và bằng exclusion constraint.</td></tr>
+          <tr><td class="id">BR-06</td><td><b>Đổi ca.</b> SV chỉ xin đổi khi còn ít nhất 12 giờ trước giờ phỏng vấn, tối đa 2 lần mỗi đơn. Ca mới có hiệu lực sau khi đơn vị tiếp nhận xác nhận; ca cũ được giữ trong lịch sử.</td></tr>
+          <tr><td class="id">BR-07</td><td><b>Offer &amp; hạn phản hồi.</b> Chỉ gửi offer khi kết quả phỏng vấn là Passed. Mọi offer có hạn phản hồi (tối thiểu 24 giờ). Quá hạn → Expired, trả chỉ tiêu; không thể nhận offer đã hết hạn dù job chưa chạy.</td></tr>
+          <tr><td class="id">BR-08</td><td><b>Một vị trí mỗi SV mỗi kỳ.</b> Khi SV nhận một offer, trong cùng một transaction: offer Accepted, tạo Placement, rút mọi đơn và offer khác, trừ chỉ tiêu, báo các đơn vị liên quan. Lỗi ở bất kỳ bước nào thì rollback.</td></tr>
+          <tr><td class="id">BR-09</td><td><b>Phân quyền &amp; riêng tư.</b> SV chỉ thấy đơn của mình. Đơn vị tiếp nhận chỉ thấy CV, lịch và báo cáo AI của SV đã nộp vào tin của mình. Mọi thay đổi trạng thái được ghi lịch sử.</td></tr>
+          <tr><td class="id">BR-10</td><td><b>AI chỉ gợi ý.</b> Che thông tin định danh (họ tên, ảnh, SĐT) trước khi gửi CV cho LLM. Mọi điểm chấm phải kèm trích dẫn nguyên văn từ CV, không có bằng chứng thì ghi "Not Mentioned". AI không tự loại hay chọn ứng viên.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+</main>
+<footer class="wrap">Nhóm 2 · VETERAN · AI Modern Fall 2026. Tổng hợp từ Assessment 01 Checkpoint, bản SmartOJT và bản Business Analysis &amp; AI Implementation Plan của nhóm.</footer>

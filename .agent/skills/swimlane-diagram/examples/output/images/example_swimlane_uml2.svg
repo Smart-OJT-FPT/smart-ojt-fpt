@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1524" width="1200" height="1524" style="background-color: #ffffff; font-family: -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif;">
+<defs>
+  <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <path d="M 1.5 1.5 L 8 5 L 1.5 8.5" fill="none" stroke="#000000" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" />
+  </marker>
+</defs>
+<rect x="40" y="40" width="1120" height="1444" fill="#ffffff" stroke="#333333" stroke-width="1.5" />
+<rect x="40" y="40" width="1120" height="32" fill="#f1f3f4" stroke="#333333" stroke-width="1.5" />
+<text x="600.0" y="61" font-size="14" font-weight="bold" fill="#202124" text-anchor="middle">[SWP391-DEMO] Tiến Trình Mẫu Chuẩn UML 2.0 / 2.5 Activity Diagram Với Swimlane 4 Làn</text>
+<rect x="40" y="72" width="280" height="28" fill="#f8f9fa" stroke="#666666" stroke-width="1" />
+<text x="180.0" y="90" font-size="11.5" font-weight="bold" fill="#3c4043" text-anchor="middle">Authorized User (Actor)</text>
+<line x1="320" y1="72" x2="320" y2="1484" stroke="#d0d7de" stroke-width="1.2" stroke-dasharray="4,4" />
+<rect x="320" y="72" width="280" height="28" fill="#f8f9fa" stroke="#666666" stroke-width="1" />
+<text x="460.0" y="90" font-size="11.5" font-weight="bold" fill="#3c4043" text-anchor="middle">React Frontend (Client)</text>
+<line x1="600" y1="72" x2="600" y2="1484" stroke="#d0d7de" stroke-width="1.2" stroke-dasharray="4,4" />
+<rect x="600" y="72" width="280" height="28" fill="#f8f9fa" stroke="#666666" stroke-width="1" />
+<text x="740.0" y="90" font-size="11.5" font-weight="bold" fill="#3c4043" text-anchor="middle">ASP.NET Core Backend</text>
+<line x1="880" y1="72" x2="880" y2="1484" stroke="#d0d7de" stroke-width="1.2" stroke-dasharray="4,4" />
+<rect x="880" y="72" width="280" height="28" fill="#f8f9fa" stroke="#666666" stroke-width="1" />
+<text x="1020.0" y="90" font-size="11.5" font-weight="bold" fill="#3c4043" text-anchor="middle">Cloud AI &amp; CSDL Ngoại Vi</text>
+<path d="M 180.0 144 L 180.0 170" fill="none" stroke="#222222" stroke-width="1.3" marker-end="url(#arrow)" />
+<path d="M 295.0 194.0 L 460.0 194.0 L 460.0 240" fill="none" stroke="#222222" stroke-width="1.3" marker-end="url(#arrow)" />
+<path d="M 575.0 264.0 L 740.0 264.0 L 740.0 310" fill="none" stroke="#222222" stroke-width="1.3" marker-end="url(#arrow)" />
+<path d="M 740.0 358 L 740.0 380" fill="none" stroke="#222222" stroke-width="1.3" marker-end="url(#arrow)" />
+<path d="M 720.0 396.0 L 460.0 396.0 L 460.0 500" fill="none" stroke="#222222" stroke-width="1.3" marker-end="url(#arrow)" />
+<rect x="468.75" y="376.0" width="242.5" height="16" fill="#ffffff" stroke="#999999" stroke-width="0.8" rx="3" />
+<text x="590.0" y="388.0" font-size="10" font-weight="bold" fill="#000000" text-anchor="middle">[Phát hiện dị ứng nghiêm trọng]</text>
+<path d="M 460.0 548 L 460.0 570" fill="none" stroke="#222222" stroke-width="1.3" marker-end="url(#arrow)" />
+<path d="M 740.0 412 L 740.0 640" fill="none" stroke="#222222" stroke-width="1.3" marker-end="url(#arrow)" />
+<rect x="746.0" y="518.0" width="190.0" height="16" fill="#ffffff" stroke="#999999" stroke-width="0.8" rx="3" />
+<text x="841.0" y="530.0" font-size="10" font-weight="bold" fill="#000000" text-anchor="middle">[Hồ sơ an toàn / Hợp lệ]</text>
+<path d="M 740.0 646 L 740.0 690" fill="none" stroke="#222222" stroke-width="1.3" marker-end="url(#arrow)" />
+<path d="M 790.0 646 L 790.0 668.0 L 1020.0 668.0 L 1020.0 690" fill="none" stroke="#222222" stroke-width="1.3" marker-end="url(#arrow)" />
+<path d="M 740.0 738 L 740.0 770" fill="none" stroke="#222222" stroke-width="1.3" marker-end="url(#arrow)" />
+<path d="M 1020.0 738 L 1020.0 754.0 L 790.0 754.0 L 790.0 770" fill="none" stroke="#222222" stroke-width="1.3" marker-end="url(#arrow)" />
+<path d="M 740.0 776 L 740.0 830" fill="none" stroke="#222222" stroke-width="1.3" marker-end="url(#arrow)" />
+<path d="M 850.0 853.0 L 1020.0 853.0 L 1020.0 900" fill="none" stroke="#222222" stroke-width="1.3" marker-end="url(#arrow)" />
+<path d="M 910.0 923.0 L 460.0 923.0 L 460.0 970" fill="none" stroke="#222222" stroke-width="1.3" marker-end="url(#arrow)" />
+<path d="M 345.0 994.0 L 180.0 994.0 L 180.0 1040" fill="none" stroke="#222222" stroke-width="1.3" marker-end="url(#arrow)" />
+<path d="M 180.0 1072 L 180.0 1150" fill="none" stroke="#222222" stroke-width="1.3" marker-end="url(#arrow)" />
+<rect x="186.0" y="1103.0" width="175.0" height="16" fill="#ffffff" stroke="#999999" stroke-width="0.8" rx="3" />
+<text x="273.5" y="1115.0" font-size="10" font-weight="bold" fill="#000000" text-anchor="middle">[Đổi món / Điều chỉnh]</text>
+<path d="M 200.0 1056.0 L 460.0 1056.0 L 460.0 1150" fill="none" stroke="#222222" stroke-width="1.3" marker-end="url(#arrow)" />
+<rect x="238.75" y="1036.0" width="182.5" height="16" fill="#ffffff" stroke="#999999" stroke-width="0.8" rx="3" />
+<text x="330.0" y="1048.0" font-size="10" font-weight="bold" fill="#000000" text-anchor="middle">[Hài lòng / Chấp thuận]</text>
+<path d="M 295.0 1174.0 L 367.5 1174.0 L 367.5 1246.0 L 440.0 1246.0" fill="none" stroke="#222222" stroke-width="1.3" marker-end="url(#arrow)" />
+<path d="M 460.0 1198 L 460.0 1230" fill="none" stroke="#222222" stroke-width="1.3" marker-end="url(#arrow)" />
+<path d="M 480.0 1246.0 L 740.0 1246.0 L 740.0 1290" fill="none" stroke="#222222" stroke-width="1.3" marker-end="url(#arrow)" />
+<path d="M 640.0 1312.0 L 460.0 1312.0 L 460.0 1350" fill="none" stroke="#222222" stroke-width="1.3" marker-end="url(#arrow)" />
+<path d="M 460.0 1398 L 460.0 1410" fill="none" stroke="#222222" stroke-width="1.3" marker-end="url(#arrow)" />
+<circle cx="180.0" cy="132.0" r="12.0" fill="#000000" />
+<rect x="65.0" y="170" width="230" height="48" fill="#ffffff" stroke="#000000" stroke-width="1.3" rx="16" ry="16" />
+<text x="180.0" y="191.0" font-size="10.5" fill="#111111" text-anchor="middle">1. Nhập tiêu chí tạo thực</text>
+<text x="180.0" y="205.0" font-size="10.5" fill="#111111" text-anchor="middle">đơn dinh dưỡng</text>
+<rect x="345.0" y="240" width="230" height="48" fill="#ffffff" stroke="#000000" stroke-width="1.3" rx="16" ry="16" />
+<text x="460.0" y="261.0" font-size="10.5" fill="#111111" text-anchor="middle">2. Gửi yêu cầu phân tích</text>
+<text x="460.0" y="275.0" font-size="10.5" fill="#111111" text-anchor="middle">calo</text>
+<rect x="625.0" y="310" width="230" height="48" fill="#ffffff" stroke="#000000" stroke-width="1.3" rx="16" ry="16" />
+<path d="M 835.0 344 v 8 M 835.0 348 h 10 M 840.0 348 v 4 M 845.0 348 v 4" stroke="#000000" stroke-width="1.2" fill="none" />
+<text x="740.0" y="331.0" font-size="10.5" fill="#111111" text-anchor="middle">3. Đọc hồ sơ sức khỏe &amp; dị</text>
+<text x="740.0" y="345.0" font-size="10.5" fill="#111111" text-anchor="middle">ứng (UC-NUT-01)</text>
+<polygon points="740.0,380 760.0,396.0 740.0,412 720.0,396.0" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+<rect x="345.0" y="500" width="230" height="48" fill="#ffffff" stroke="#000000" stroke-width="1.3" rx="16" ry="16" />
+<text x="460.0" y="521.0" font-size="10.5" fill="#111111" text-anchor="middle">4a. Cảnh báo: Phát hiện dị</text>
+<text x="460.0" y="535.0" font-size="10.5" fill="#111111" text-anchor="middle">ứng đậu phộng</text>
+<circle cx="460.0" cy="583.0" r="13.0" fill="#ffffff" stroke="#000000" stroke-width="1.5" />
+<line x1="452.85" y1="575.85" x2="467.15" y2="590.15" stroke="#000000" stroke-width="1.5" />
+<line x1="467.15" y1="575.85" x2="452.85" y2="590.15" stroke="#000000" stroke-width="1.5" />
+<text x="460.0" y="610" font-size="10" font-weight="bold" fill="#444444" text-anchor="middle">Flow Final (Dừng luồng dị ứng)</text>
+<rect x="640.0" y="640" width="200" height="6" fill="#000000" rx="2" ry="2" />
+<rect x="625.0" y="690" width="230" height="48" fill="#ffffff" stroke="#000000" stroke-width="1.3" rx="16" ry="16" />
+<text x="740.0" y="711.0" font-size="10.5" fill="#111111" text-anchor="middle">5. Tính toán phân bổ Macro</text>
+<text x="740.0" y="725.0" font-size="10.5" fill="#111111" text-anchor="middle">(Đạm/Carb/Béo)</text>
+<rect x="905.0" y="690" width="230" height="48" fill="#ffffff" stroke="#000000" stroke-width="1.3" rx="16" ry="16" />
+<text x="1020.0" y="711.0" font-size="10.5" fill="#111111" text-anchor="middle">6. Lọc kho công thức loại</text>
+<text x="1020.0" y="725.0" font-size="10.5" fill="#111111" text-anchor="middle">trừ dị ứng</text>
+<rect x="640.0" y="770" width="200" height="6" fill="#000000" rx="2" ry="2" />
+<polygon points="630.0,830 834.0,830 850.0,853.0 834.0,876 630.0,876" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+<text x="734.0" y="850.5" font-size="10.5" fill="#111111" text-anchor="middle">7. Gửi prompt tối ưu tới</text>
+<text x="734.0" y="863.5" font-size="10.5" fill="#111111" text-anchor="middle">Gemini AI</text>
+<polygon points="910.0,900 1130.0,900 1130.0,946 910.0,946 926.0,923.0" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+<text x="1026.0" y="920.5" font-size="10.5" fill="#111111" text-anchor="middle">8. Nhận phản hồi thực đơn</text>
+<text x="1026.0" y="933.5" font-size="10.5" fill="#111111" text-anchor="middle">gợi ý</text>
+<rect x="345.0" y="970" width="230" height="48" fill="#ffffff" stroke="#000000" stroke-width="1.3" rx="16" ry="16" />
+<text x="460.0" y="991.0" font-size="10.5" fill="#111111" text-anchor="middle">9. Hiển thị thực đơn đề</text>
+<text x="460.0" y="1005.0" font-size="10.5" fill="#111111" text-anchor="middle">xuất trên UI</text>
+<polygon points="180.0,1040 200.0,1056.0 180.0,1072 160.0,1056.0" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+<rect x="65.0" y="1150" width="230" height="48" fill="#ffffff" stroke="#000000" stroke-width="1.3" rx="16" ry="16" />
+<text x="180.0" y="1171.0" font-size="10.5" fill="#111111" text-anchor="middle">10a. Chọn đổi món ăn khác</text>
+<text x="180.0" y="1185.0" font-size="10.5" fill="#111111" text-anchor="middle">trong tuần</text>
+<rect x="345.0" y="1150" width="230" height="48" fill="#ffffff" stroke="#000000" stroke-width="1.3" rx="16" ry="16" />
+<text x="460.0" y="1171.0" font-size="10.5" fill="#111111" text-anchor="middle">10b. Xác nhận lưu thực đơn</text>
+<text x="460.0" y="1185.0" font-size="10.5" fill="#111111" text-anchor="middle">tuần</text>
+<polygon points="460.0,1230 480.0,1246.0 460.0,1262 440.0,1246.0" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+<rect x="640.0" y="1290" width="200" height="44" fill="#ffffff" stroke="#000000" stroke-width="1.3" rx="0" ry="0" />
+<text x="740.0" y="1316.0" font-size="10" font-weight="bold" fill="#222222" text-anchor="middle">Thực đơn tuần [Đã lưu]</text>
+<rect x="345.0" y="1350" width="230" height="48" fill="#ffffff" stroke="#000000" stroke-width="1.3" rx="16" ry="16" />
+<text x="460.0" y="1371.0" font-size="10.5" fill="#111111" text-anchor="middle">11. Cập nhật lịch ăn trên</text>
+<text x="460.0" y="1385.0" font-size="10.5" fill="#111111" text-anchor="middle">giao diện</text>
+<circle cx="460.0" cy="1423.0" r="13.0" fill="#ffffff" stroke="#000000" stroke-width="1.6" />
+<circle cx="460.0" cy="1423.0" r="8.0" fill="#000000" stroke="none" />
+<text x="460.0" y="1450" font-size="10" font-weight="bold" fill="#444444" text-anchor="middle">End (Hoàn tất)</text>
+</svg>
