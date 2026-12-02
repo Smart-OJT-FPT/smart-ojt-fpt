@@ -1,0 +1,543 @@
+# -*- coding: utf-8 -*-
+"""Du lieu chi tiet ham backend module APP (Application). Schema: master_spec/FN_SCHEMA.md."""
+
+TAM = "Nguyễn Văn Minh Tâm"
+THU = "Nguyễn Lê Kỳ Thư"
+ANH = "Nguyễn Ngọc Anh"
+DUONG = "Quách Thế Dương"
+
+_AUTH = "PRE-1. Yêu cầu có JWT hợp lệ (Authorization: Bearer), tài khoản ở trạng thái ACTIVE (BR-AUTH-002)."
+_ORG = "PRE-2. Người gọi là thành viên đang hoạt động (OrganizationMember.Is_Active = 1, Deleted_At IS NULL) của đơn vị sở hữu tin tuyển dụng (BR-AUTH-004)."
+_PAGE = [
+    {"name": "page", "in": "query", "type": "integer", "required": False, "rule": ">= 1, mặc định 1", "desc": "Số trang."},
+    {"name": "pageSize", "in": "query", "type": "integer", "required": False, "rule": "1..100, mặc định 20", "desc": "Số dòng mỗi trang."},
+]
+_PAGING_FIELDS = [
+    {"name": "page", "type": "integer", "desc": "Trang hiện tại."},
+    {"name": "pageSize", "type": "integer", "desc": "Số dòng mỗi trang."},
+    {"name": "totalItems", "type": "integer", "desc": "Tổng số dòng thỏa bộ lọc."},
+    {"name": "totalPages", "type": "integer", "desc": "Tổng số trang."},
+]
+_APP_ID = {"name": "applicationId", "in": "path", "type": "integer", "required": True, "rule": "> 0", "desc": "Mã đơn ứng tuyển (Application.Application_ID)."}
+
+FN_DETAILS = {
+    # ------------------------------------------------------------------ FN-APP-01
+    "FN-APP-01": {
+        "created_by": TAM,
+        "description_vi": "Sinh viên nộp đơn ứng tuyển vào một tin tuyển dụng bằng một CV của chính mình. Hệ thống kiểm tra điều kiện tham gia OJT, thời hạn đăng ký, hạn nộp, chỉ tiêu còn lại (tính từ Offer giữ chỗ), trùng đơn và số đơn đồng thời trong cùng một transaction rồi tạo đơn ở trạng thái SUBMITTED.",
+        "description_en": "A student applies to a job posting with one of their own CVs. In a single transaction the system checks OJT eligibility, the registration window, the posting deadline, the remaining quota (derived from held offers), duplicate applications and the concurrent-application limit, then creates the application in SUBMITTED status.",
+        "preconditions": [
+            _AUTH,
+            "PRE-2. Vai trò STUDENT; tài khoản có StudentProfile và có TermEnrollment trong kỳ OJT của tin với Enrollment_Status là ELIGIBLE hoặc ACTIVE (BR-STU-ELG-001).",
+            "PRE-3. Tin tuyển dụng ở trạng thái PUBLISHED, chưa quá Deadline_At, còn chỉ tiêu và đơn vị tiếp nhận có Approval_Status = APPROVED (BR-STU-APP-003).",
+            "PRE-4. CV được chọn thuộc chính sinh viên và chưa bị xóa mềm (CV.Deleted_At IS NULL).",
+        ],
+        "postconditions": [
+            "POST-1. Có thêm một dòng Application (Application_Status = SUBMITTED) gắn Term_Enrollment_ID, Job_Posting_ID, CV_ID.",
+            "POST-2. Có thêm một dòng ApplicationStatusHistory (From_Status = NULL, To_Status = SUBMITTED) trong cùng transaction (BR-STU-APP-004).",
+            "POST-3. Nếu TermEnrollment đang ELIGIBLE thì chuyển sang ACTIVE (chốt C-08).",
+            "POST-4. Khi có lỗi, toàn bộ transaction được rollback, không có dòng nào được ghi.",
+        ],
+        "request": {
+            "content_type": "application/json",
+            "params": [
+                {"name": "postingId", "in": "path", "type": "integer", "required": True, "rule": "> 0", "desc": "Mã tin tuyển dụng (JobPosting.Job_Posting_ID) cần ứng tuyển."},
+            ],
+            "body": [
+                {"name": "cvId", "type": "integer", "required": True, "rule": "> 0; CV của chính sinh viên, chưa xóa mềm", "desc": "Mã CV được nộp kèm đơn (CV.CV_ID); đơn lưu đúng bản CV này."},
+            ],
+            "example": {"cvId": 128},
+        },
+        "steps_vi": [
+            "1. Xác thực JWT, kiểm tra vai trò STUDENT; lấy StudentProfile theo Account_ID của token (BR-AUTH-003).",
+            "2. Kiểm tra dữ liệu vào: postingId và cvId là số nguyên dương; không hợp lệ thì trả ERR_VALIDATION.",
+            "3. Mở transaction. Đọc JobPosting (kèm Organization) bằng UPDLOCK để khóa dòng tin trong lúc kiểm tra chỉ tiêu; không có tin thì trả ERR_NOT_FOUND.",
+            "4. Kiểm tra CV: CV.CV_ID = cvId và CV.Student_Profile_ID thuộc người gọi, CV.Deleted_At IS NULL; CV của sinh viên khác thì trả ERR_AUTH_CROSS_TENANT_ACCESS (BR-AUTH-003).",
+            "5. Lấy TermEnrollment theo (Student_Profile_ID, Ojt_Term_ID của tin). Enrollment_Status = PLACED thì trả ERR_APP_ALREADY_PLACED; không có dòng hoặc khác ELIGIBLE/ACTIVE (INELIGIBLE, AWAITING_ASSIGNMENT) thì trả ERR_STU_NOT_ELIGIBLE_OJT (BR-STU-ELG-001).",
+            "6. Kiểm tra thời hạn đăng ký của kỳ: thời điểm máy chủ phải nằm giữa TermMilestone REGISTRATION_OPEN (Starts_At) và REGISTRATION_CLOSE (Ends_At) của Ojt_Term_ID; ngoài khoảng này trả ERR_POS_REGISTRATION_WINDOW_CLOSED (BR-ADM-TRM-002).",
+            "7. Kiểm tra tin: Organization.Approval_Status = APPROVED (nếu không trả ERR_ORG_NOT_APPROVED), Posting_Status = PUBLISHED và SYSDATETIME() <= Deadline_At (BR-STU-APP-003).",
+            "8. Tính chỉ tiêu còn lại = Quota_Count - COUNT(Offer có Offer_Status IN ('OFFERED','ACCEPTED') thuộc các đơn của tin) (BR-STU-SRC-002, D1). Bằng 0 hoặc tin không đủ điều kiện ở bước 7 thì trả ERR_POS_EXPIRED_OR_NO_QUOTA.",
+            "9. Kiểm tra trùng: đã có Application cùng (Term_Enrollment_ID, Job_Posting_ID) thì trả ERR_APP_DUPLICATE_POSTING (BR-STU-APP-001, ràng buộc UQ_Application_Enrollment_Posting); đơn đã WITHDRAWN vẫn tính là đã nộp vì ràng buộc không có điều kiện lọc.",
+            "10. Đọc TermSetting.Setting_Value của Setting_Code = MAX_CONCURRENT_APPLICATIONS (mặc định 1). Đếm đơn của Term_Enrollment_ID có Application_Status IN (SUBMITTED, UNDER_REVIEW, SHORTLISTED, INTERVIEW_SCHEDULED, INTERVIEWED_PASSED, OFFERED); số đếm >= tham số thì trả ERR_APP_MAX_CONCURRENT_REACHED (BR-STU-APP-002, BR-ADM-CFG-002).",
+            "11. INSERT Application (Application_Status = SUBMITTED, Submitted_At = SYSDATETIME()) và INSERT ApplicationStatusHistory (From_Status = NULL, To_Status = SUBMITTED, Changed_By_Account_ID = người nộp, Change_Reason = 'Sinh viên nộp đơn') (BR-STU-APP-004).",
+            "12. Nếu TermEnrollment.Enrollment_Status = ELIGIBLE thì UPDATE sang ACTIVE (C-08). Commit transaction và trả 201.",
+        ],
+        "steps_en": [
+            "1. Authenticate the JWT, require the STUDENT role and load the StudentProfile by the token's Account_ID (BR-AUTH-003).",
+            "2. Validate the input: postingId and cvId must be positive integers, otherwise return ERR_VALIDATION.",
+            "3. Open a transaction. Read the JobPosting (with its Organization) using UPDLOCK so the posting row is locked while the quota is checked; return ERR_NOT_FOUND if absent.",
+            "4. Check the CV: CV.CV_ID = cvId, owned by the caller (CV.Student_Profile_ID) and CV.Deleted_At IS NULL; another student's CV returns ERR_AUTH_CROSS_TENANT_ACCESS (BR-AUTH-003).",
+            "5. Load the TermEnrollment for (Student_Profile_ID, the posting's Ojt_Term_ID). PLACED returns ERR_APP_ALREADY_PLACED; a missing row or a status other than ELIGIBLE/ACTIVE (INELIGIBLE, AWAITING_ASSIGNMENT) returns ERR_STU_NOT_ELIGIBLE_OJT (BR-STU-ELG-001).",
+            "6. Check the term registration window: the server time must fall between the TermMilestone REGISTRATION_OPEN (Starts_At) and REGISTRATION_CLOSE (Ends_At) of the term, otherwise return ERR_POS_REGISTRATION_WINDOW_CLOSED (BR-ADM-TRM-002).",
+            "7. Check the posting: Organization.Approval_Status = APPROVED (else ERR_ORG_NOT_APPROVED), Posting_Status = PUBLISHED and SYSDATETIME() <= Deadline_At (BR-STU-APP-003).",
+            "8. Compute remaining quota = Quota_Count - COUNT(Offer with Offer_Status IN ('OFFERED','ACCEPTED') of the posting's applications) (BR-STU-SRC-002, D1). A value of 0, or a posting failing step 7, returns ERR_POS_EXPIRED_OR_NO_QUOTA.",
+            "9. Duplicate check: an Application with the same (Term_Enrollment_ID, Job_Posting_ID) returns ERR_APP_DUPLICATE_POSTING (BR-STU-APP-001, UQ_Application_Enrollment_Posting); a WITHDRAWN application still counts because the constraint has no filter.",
+            "10. Read TermSetting.Setting_Value for Setting_Code = MAX_CONCURRENT_APPLICATIONS (default 1). Count applications of the Term_Enrollment_ID whose Application_Status is IN (SUBMITTED, UNDER_REVIEW, SHORTLISTED, INTERVIEW_SCHEDULED, INTERVIEWED_PASSED, OFFERED); a count >= the setting returns ERR_APP_MAX_CONCURRENT_REACHED (BR-STU-APP-002, BR-ADM-CFG-002).",
+            "11. INSERT Application (Application_Status = SUBMITTED, Submitted_At = SYSDATETIME()) and INSERT ApplicationStatusHistory (From_Status = NULL, To_Status = SUBMITTED, Changed_By_Account_ID = applicant, Change_Reason = 'Student submitted the application') (BR-STU-APP-004).",
+            "12. If TermEnrollment.Enrollment_Status = ELIGIBLE, UPDATE it to ACTIVE (C-08). Commit and return 201.",
+        ],
+        "success": {
+            "status": 201,
+            "message_vi": "Nộp đơn ứng tuyển thành công.",
+            "message_en": "Application submitted successfully.",
+            "data_example": {"applicationId": 5012, "postingId": 301, "cvId": 128, "applicationStatus": "SUBMITTED", "submittedAt": "2026-12-02T09:15:30Z", "enrollmentStatus": "ACTIVE"},
+            "data_fields": [
+                {"name": "applicationId", "type": "integer", "desc": "Mã đơn vừa tạo."},
+                {"name": "postingId", "type": "integer", "desc": "Mã tin đã ứng tuyển."},
+                {"name": "cvId", "type": "integer", "desc": "Mã CV đã nộp kèm."},
+                {"name": "applicationStatus", "type": "string", "desc": "Luôn là SUBMITTED."},
+                {"name": "submittedAt", "type": "string (ISO 8601)", "desc": "Thời điểm nộp (UTC)."},
+                {"name": "enrollmentStatus", "type": "string", "desc": "Trạng thái TermEnrollment sau khi nộp (ACTIVE)."},
+            ],
+        },
+        "errors": [
+            {"code": "ERR_VALIDATION", "when_vi": "postingId hoặc cvId thiếu hoặc không phải số nguyên dương.", "when_en": "postingId or cvId is missing or not a positive integer."},
+            {"code": "ERR_NOT_FOUND", "when_vi": "Không có tin tuyển dụng hoặc CV với mã đã cho.", "when_en": "The posting or CV does not exist."},
+            {"code": "ERR_AUTH_CROSS_TENANT_ACCESS", "when_vi": "CV không thuộc sinh viên đang đăng nhập.", "when_en": "The CV belongs to another student."},
+            {"code": "ERR_STU_NOT_ELIGIBLE_OJT", "when_vi": "Không có TermEnrollment hoặc Enrollment_Status không phải ELIGIBLE/ACTIVE.", "when_en": "No TermEnrollment, or its status is not ELIGIBLE/ACTIVE."},
+            {"code": "ERR_APP_ALREADY_PLACED", "when_vi": "TermEnrollment đã PLACED (đã chốt vị trí trong kỳ).", "when_en": "The TermEnrollment is already PLACED."},
+            {"code": "ERR_POS_REGISTRATION_WINDOW_CLOSED", "when_vi": "Thời điểm hiện tại nằm ngoài mốc REGISTRATION_OPEN đến REGISTRATION_CLOSE.", "when_en": "Current time is outside REGISTRATION_OPEN..REGISTRATION_CLOSE."},
+            {"code": "ERR_ORG_NOT_APPROVED", "when_vi": "Đơn vị đăng tin chưa ở trạng thái APPROVED.", "when_en": "The posting's organization is not APPROVED."},
+            {"code": "ERR_POS_EXPIRED_OR_NO_QUOTA", "when_vi": "Tin không PUBLISHED, quá Deadline_At hoặc chỉ tiêu còn lại bằng 0.", "when_en": "Posting not PUBLISHED, past Deadline_At, or remaining quota is 0."},
+            {"code": "ERR_APP_DUPLICATE_POSTING", "when_vi": "Đã có đơn cho cùng tin trong lượt tham gia kỳ này.", "when_en": "An application to the same posting already exists."},
+            {"code": "ERR_APP_MAX_CONCURRENT_REACHED", "when_vi": "Số đơn đang hoạt động đạt MAX_CONCURRENT_APPLICATIONS.", "when_en": "Active applications reached MAX_CONCURRENT_APPLICATIONS."},
+        ],
+        "db": [
+            "SELECT Account/StudentProfile (Student_Profile_ID) theo Account_ID",
+            "SELECT JobPosting (Job_Posting_ID, Ojt_Term_ID, Organization_ID, Posting_Status, Deadline_At, Quota_Count) JOIN Organization (Approval_Status) WITH (UPDLOCK, ROWLOCK)",
+            "SELECT CV (CV_ID, Student_Profile_ID, Deleted_At)",
+            "SELECT TermEnrollment (Term_Enrollment_ID, Enrollment_Status) WHERE Student_Profile_ID, Ojt_Term_ID",
+            "SELECT TermMilestone (Milestone_Type IN ('REGISTRATION_OPEN','REGISTRATION_CLOSE'), Starts_At, Ends_At)",
+            "SELECT COUNT(Offer) WHERE Offer_Status IN ('OFFERED','ACCEPTED') JOIN Application ON Job_Posting_ID",
+            "SELECT TermSetting (Setting_Code = 'MAX_CONCURRENT_APPLICATIONS', Setting_Value)",
+            "SELECT COUNT(Application) WHERE Term_Enrollment_ID AND Application_Status IN (SUBMITTED, UNDER_REVIEW, SHORTLISTED, INTERVIEW_SCHEDULED, INTERVIEWED_PASSED, OFFERED)",
+            "INSERT Application (Term_Enrollment_ID, Job_Posting_ID, CV_ID, Application_Status, Submitted_At)",
+            "INSERT ApplicationStatusHistory (Application_ID, From_Status, To_Status, Changed_By_Account_ID, Change_Reason, Changed_At)",
+            "UPDATE TermEnrollment SET Enrollment_Status = 'ACTIVE' WHERE Enrollment_Status = 'ELIGIBLE'",
+        ],
+        "ai_call": None,
+    },
+    # ------------------------------------------------------------------ FN-APP-02
+    "FN-APP-02": {
+        "created_by": THU,
+        "description_vi": "Trả danh sách có phân trang các đơn ứng tuyển của sinh viên đang đăng nhập, có thể lọc theo trạng thái đơn, sắp xếp mới nhất trước.",
+        "description_en": "Returns a paged list of the logged-in student's applications, optionally filtered by application status, newest first.",
+        "preconditions": [
+            _AUTH,
+            "PRE-2. Vai trò STUDENT và có StudentProfile.",
+        ],
+        "postconditions": [
+            "POST-1. Không thay đổi dữ liệu (chỉ đọc).",
+            "POST-2. Chỉ trả đơn thuộc TermEnrollment của chính sinh viên (BR-AUTH-003).",
+        ],
+        "request": {
+            "content_type": None,
+            "params": _PAGE + [
+                {"name": "status", "in": "query", "type": "string", "required": False, "rule": "Một giá trị Application_Status hợp lệ", "desc": "Lọc theo trạng thái đơn, ví dụ OFFERED."},
+                {"name": "termId", "in": "query", "type": "integer", "required": False, "rule": "> 0; mặc định kỳ hiện tại", "desc": "Lọc theo kỳ OJT (TermEnrollment.Ojt_Term_ID)."},
+            ],
+            "body": [],
+            "example": None,
+        },
+        "steps_vi": [
+            "1. Xác thực JWT, vai trò STUDENT; lấy Student_Profile_ID từ token, không nhận từ tham số (BR-AUTH-003).",
+            "2. Kiểm tra page, pageSize, status, termId; sai kiểu hoặc status ngoài tập Application_Status thì trả ERR_VALIDATION.",
+            "3. Truy vấn Application JOIN TermEnrollment (Student_Profile_ID = người gọi, Ojt_Term_ID = termId hoặc kỳ hiện tại) JOIN JobPosting JOIN Organization; áp bộ lọc status nếu có.",
+            "4. Sắp xếp Submitted_At giảm dần, phân trang bằng OFFSET/FETCH, đếm tổng dòng.",
+            "5. Trả items gồm thông tin đơn, tiêu đề tin và tên đơn vị; không trả dữ liệu của sinh viên khác.",
+        ],
+        "steps_en": [
+            "1. Authenticate the JWT and require STUDENT; take Student_Profile_ID from the token, never from a parameter (BR-AUTH-003).",
+            "2. Validate page, pageSize, status and termId; wrong types or a status outside Application_Status return ERR_VALIDATION.",
+            "3. Query Application JOIN TermEnrollment (Student_Profile_ID = caller, Ojt_Term_ID = termId or the current term) JOIN JobPosting JOIN Organization; apply the status filter when present.",
+            "4. Order by Submitted_At descending, page with OFFSET/FETCH and count the total rows.",
+            "5. Return items with application data, posting title and organization name; never data of another student.",
+        ],
+        "success": {
+            "status": 200,
+            "message_vi": "Lấy danh sách đơn ứng tuyển thành công.",
+            "message_en": "Applications retrieved successfully.",
+            "data_example": {
+                "items": [{"applicationId": 5012, "postingId": 301, "postingTitle": "Thực tập sinh .NET Backend", "organizationName": "Công ty ABC", "applicationStatus": "OFFERED", "submittedAt": "2026-12-02T09:15:30Z", "updatedAt": "2026-12-09T03:00:00Z"}],
+                "page": 1, "pageSize": 20, "totalItems": 1, "totalPages": 1,
+            },
+            "data_fields": [
+                {"name": "items[].applicationId", "type": "integer", "desc": "Mã đơn."},
+                {"name": "items[].postingId", "type": "integer", "desc": "Mã tin tuyển dụng."},
+                {"name": "items[].postingTitle", "type": "string", "desc": "JobPosting.Posting_Title."},
+                {"name": "items[].organizationName", "type": "string", "desc": "Organization.Organization_Name."},
+                {"name": "items[].applicationStatus", "type": "string", "desc": "Application.Application_Status hiện tại."},
+                {"name": "items[].submittedAt", "type": "string (ISO 8601)", "desc": "Application.Submitted_At."},
+                {"name": "items[].updatedAt", "type": "string (ISO 8601)", "desc": "Application.Updated_At."},
+            ] + _PAGING_FIELDS,
+        },
+        "errors": [
+            {"code": "ERR_VALIDATION", "when_vi": "Tham số phân trang hoặc status không hợp lệ.", "when_en": "Invalid paging parameters or status."},
+        ],
+        "db": [
+            "SELECT Application (Application_ID, Application_Status, Submitted_At, Updated_At) JOIN TermEnrollment ON Term_Enrollment_ID WHERE Student_Profile_ID",
+            "JOIN JobPosting (Posting_Title) JOIN Organization (Organization_Name)",
+        ],
+        "ai_call": None,
+    },
+    # ------------------------------------------------------------------ FN-APP-03
+    "FN-APP-03": {
+        "created_by": THU,
+        "description_vi": "Trả dòng thời gian trạng thái của một đơn, dựng từ ApplicationStatusHistory kèm tóm tắt các ca phỏng vấn và Offer của đơn. Sinh viên chỉ xem đơn của mình; đơn vị chỉ xem đơn thuộc tin của đơn vị mình.",
+        "description_en": "Returns the status timeline of an application built from ApplicationStatusHistory, with a summary of its interviews and offer. Students see only their own applications; organizations see only applications of their own postings.",
+        "preconditions": [
+            _AUTH,
+            "PRE-2. Vai trò STUDENT (chủ đơn) hoặc RECRUITER thuộc đơn vị sở hữu tin của đơn (BR-AUTH-003, BR-AUTH-004).",
+        ],
+        "postconditions": [
+            "POST-1. Không thay đổi dữ liệu (chỉ đọc).",
+            "POST-2. Mỗi lần đổi trạng thái của đơn đều có một mốc trong dòng thời gian (BR-STU-APP-004).",
+        ],
+        "request": {
+            "content_type": None,
+            "params": [_APP_ID],
+            "body": [],
+            "example": None,
+        },
+        "steps_vi": [
+            "1. Xác thực JWT; lấy Application kèm TermEnrollment.Student_Profile_ID và JobPosting.Organization_ID; không có thì trả ERR_NOT_FOUND.",
+            "2. STUDENT: Student_Profile_ID của đơn phải bằng của người gọi. RECRUITER: Account_ID của người gọi phải là OrganizationMember đang hoạt động của Organization_ID của tin. Sai thì trả ERR_AUTH_CROSS_TENANT_ACCESS (BR-AUTH-003, BR-AUTH-004).",
+            "3. Đọc ApplicationStatusHistory của Application_ID, sắp xếp Changed_At tăng dần; Changed_By_Account_ID = NULL được gắn actorType = SYSTEM, ngược lại USER.",
+            "4. Đọc các Interview của đơn (Round_Number, Interview_Status, Starts_At, Ends_At, Interview_Result) và Offer của đơn (Offer_Status, Sent_At, Expires_At) để hiển thị cạnh dòng thời gian.",
+            "5. Trả trạng thái hiện tại, danh sách mốc, danh sách ca và Offer.",
+        ],
+        "steps_en": [
+            "1. Authenticate the JWT; load the Application with TermEnrollment.Student_Profile_ID and JobPosting.Organization_ID; return ERR_NOT_FOUND if absent.",
+            "2. STUDENT: the application's Student_Profile_ID must equal the caller's. RECRUITER: the caller's Account_ID must be an active OrganizationMember of the posting's Organization_ID. Otherwise return ERR_AUTH_CROSS_TENANT_ACCESS (BR-AUTH-003, BR-AUTH-004).",
+            "3. Read ApplicationStatusHistory for the Application_ID ordered by Changed_At ascending; Changed_By_Account_ID = NULL maps to actorType = SYSTEM, otherwise USER.",
+            "4. Read the application's Interview rows (Round_Number, Interview_Status, Starts_At, Ends_At, Interview_Result) and Offer rows (Offer_Status, Sent_At, Expires_At) to show beside the timeline.",
+            "5. Return the current status, the events, the interviews and the offer.",
+        ],
+        "success": {
+            "status": 200,
+            "message_vi": "Lấy dòng thời gian đơn thành công.",
+            "message_en": "Application timeline retrieved successfully.",
+            "data_example": {
+                "applicationId": 5012, "applicationStatus": "INTERVIEW_SCHEDULED",
+                "events": [
+                    {"fromStatus": None, "toStatus": "SUBMITTED", "changedAt": "2026-12-02T09:15:30Z", "actorType": "USER", "changeReason": "Sinh viên nộp đơn"},
+                    {"fromStatus": "SHORTLISTED", "toStatus": "INTERVIEW_SCHEDULED", "changedAt": "2026-12-05T02:00:00Z", "actorType": "SYSTEM", "changeReason": "Sinh viên xác nhận ca phỏng vấn"},
+                ],
+                "interviews": [{"interviewId": 77, "roundNumber": 1, "interviewStatus": "CONFIRMED", "startsAt": "2026-12-08T03:00:00Z", "endsAt": "2026-12-08T04:00:00Z", "interviewResult": None}],
+                "offer": None,
+            },
+            "data_fields": [
+                {"name": "applicationId", "type": "integer", "desc": "Mã đơn."},
+                {"name": "applicationStatus", "type": "string", "desc": "Trạng thái hiện tại."},
+                {"name": "events[].fromStatus", "type": "string | null", "desc": "ApplicationStatusHistory.From_Status; NULL ở mốc khởi tạo."},
+                {"name": "events[].toStatus", "type": "string", "desc": "ApplicationStatusHistory.To_Status."},
+                {"name": "events[].changedAt", "type": "string (ISO 8601)", "desc": "ApplicationStatusHistory.Changed_At."},
+                {"name": "events[].actorType", "type": "string", "desc": "SYSTEM khi Changed_By_Account_ID NULL, ngược lại USER."},
+                {"name": "events[].changeReason", "type": "string | null", "desc": "ApplicationStatusHistory.Change_Reason."},
+                {"name": "interviews[]", "type": "array", "desc": "Các ca phỏng vấn của đơn: interviewId, roundNumber, interviewStatus, startsAt, endsAt, interviewResult."},
+                {"name": "offer", "type": "object | null", "desc": "Offer mới nhất của đơn: offerId, offerStatus, sentAt, expiresAt."},
+            ],
+        },
+        "errors": [
+            {"code": "ERR_NOT_FOUND", "when_vi": "Không có đơn với applicationId.", "when_en": "No application with this id."},
+            {"code": "ERR_AUTH_CROSS_TENANT_ACCESS", "when_vi": "Sinh viên xem đơn của người khác hoặc đơn vị xem đơn không thuộc tin của mình.", "when_en": "A student reads another's application or an organization reads one outside its postings."},
+        ],
+        "db": [
+            "SELECT Application JOIN TermEnrollment (Student_Profile_ID) JOIN JobPosting (Organization_ID)",
+            "SELECT OrganizationMember (Account_ID, Organization_ID, Is_Active, Deleted_At) khi vai trò RECRUITER",
+            "SELECT ApplicationStatusHistory WHERE Application_ID ORDER BY Changed_At",
+            "SELECT Interview WHERE Application_ID ORDER BY Round_Number, Starts_At",
+            "SELECT Offer WHERE Application_ID ORDER BY Sent_At DESC",
+        ],
+        "ai_call": None,
+    },
+    # ------------------------------------------------------------------ FN-APP-04
+    "FN-APP-04": {
+        "created_by": ANH,
+        "description_vi": "Sinh viên chủ động rút đơn ứng tuyển khi đơn chưa được chốt hoặc kết thúc. Đơn chuyển sang WITHDRAWN, ghi lịch sử, giải phóng suất giữ chỗ nếu đơn đang có Offer OFFERED và đưa TermEnrollment về ELIGIBLE khi không còn đơn hoạt động.",
+        "description_en": "A student voluntarily withdraws an application that has not been accepted or ended. The application becomes WITHDRAWN with a history row, any OFFERED offer releases its held quota, and the TermEnrollment returns to ELIGIBLE when no active application remains.",
+        "preconditions": [
+            _AUTH,
+            "PRE-2. Vai trò STUDENT và là chủ đơn.",
+            "PRE-3. Application_Status thuộc tập đang hoạt động: SUBMITTED, UNDER_REVIEW, SHORTLISTED, INTERVIEW_SCHEDULED, INTERVIEWED_PASSED, OFFERED (BR-STU-APP-005).",
+        ],
+        "postconditions": [
+            "POST-1. Application_Status = WITHDRAWN và có một dòng ApplicationStatusHistory (To_Status = WITHDRAWN) trong cùng transaction (BR-STU-APP-004).",
+            "POST-2. Các Interview của đơn ở PROPOSED, CONFIRMED, RESCHEDULE_REQUESTED chuyển sang CANCELLED; Offer OFFERED của đơn chuyển sang WITHDRAWN và giải phóng chỉ tiêu (BR-REC-OFR-004).",
+            "POST-3. TermEnrollment ACTIVE trở về ELIGIBLE nếu sinh viên không còn đơn hoạt động nào (C-08).",
+        ],
+        "request": {
+            "content_type": "application/json",
+            "params": [_APP_ID],
+            "body": [
+                {"name": "reason", "type": "string", "required": False, "rule": "Tối đa 500 ký tự", "desc": "Lý do rút đơn, lưu vào ApplicationStatusHistory.Change_Reason."},
+            ],
+            "example": {"reason": "Đã tìm được vị trí phù hợp hơn"},
+        },
+        "steps_vi": [
+            "1. Xác thực JWT, vai trò STUDENT; kiểm tra reason không quá 500 ký tự (ERR_VALIDATION nếu vượt).",
+            "2. Mở transaction; đọc Application kèm TermEnrollment bằng UPDLOCK. Không có thì ERR_NOT_FOUND; Student_Profile_ID khác người gọi thì ERR_AUTH_CROSS_TENANT_ACCESS (BR-AUTH-003).",
+            "3. Kiểm tra Application_Status nằm trong tập đang hoạt động (BR-STU-APP-005). Đã ACCEPTED hoặc đã kết thúc (REJECTED, INTERVIEWED_FAILED, DECLINED, EXPIRED, CANCELLED, VOIDED, WITHDRAWN) thì trả ERR_STATE_INVALID_TRANSITION.",
+            "4. UPDATE Application SET Application_Status = WITHDRAWN; INSERT ApplicationStatusHistory (From_Status = trạng thái cũ, To_Status = WITHDRAWN, Changed_By_Account_ID = người gọi, Change_Reason = reason) (BR-STU-APP-004).",
+            "5. Nếu đơn có Offer OFFERED thì UPDATE Offer_Status = WITHDRAWN, Responded_At = SYSDATETIME(); chỉ tiêu tự giải phóng vì chỉ tiêu còn lại tính từ Offer OFFERED/ACCEPTED (D1, BR-REC-OFR-004).",
+            "6. UPDATE Interview của đơn có Interview_Status IN (PROPOSED, CONFIRMED, RESCHEDULE_REQUESTED) sang CANCELLED.",
+            "7. Đếm đơn hoạt động còn lại của Term_Enrollment_ID; bằng 0 và Enrollment_Status = ACTIVE thì UPDATE sang ELIGIBLE (C-08).",
+            "8. Tạo Notification IN_APP loại STATUS_CHANGED cho thành viên đơn vị phụ trách tin (Deduplication_Key = STATUS_CHANGED:{applicationId}:WITHDRAWN). Commit và trả 200.",
+        ],
+        "steps_en": [
+            "1. Authenticate the JWT, require STUDENT; reason must not exceed 500 characters (ERR_VALIDATION otherwise).",
+            "2. Open a transaction; read the Application with its TermEnrollment using UPDLOCK. Absent returns ERR_NOT_FOUND; a different Student_Profile_ID returns ERR_AUTH_CROSS_TENANT_ACCESS (BR-AUTH-003).",
+            "3. Check Application_Status is in the active set (BR-STU-APP-005). ACCEPTED or an ended status (REJECTED, INTERVIEWED_FAILED, DECLINED, EXPIRED, CANCELLED, VOIDED, WITHDRAWN) returns ERR_STATE_INVALID_TRANSITION.",
+            "4. UPDATE Application SET Application_Status = WITHDRAWN; INSERT ApplicationStatusHistory (From_Status = old status, To_Status = WITHDRAWN, Changed_By_Account_ID = caller, Change_Reason = reason) (BR-STU-APP-004).",
+            "5. If the application has an OFFERED offer, UPDATE Offer_Status = WITHDRAWN and Responded_At = SYSDATETIME(); the quota is released automatically because remaining quota counts only OFFERED/ACCEPTED offers (D1, BR-REC-OFR-004).",
+            "6. UPDATE the application's Interview rows with Interview_Status IN (PROPOSED, CONFIRMED, RESCHEDULE_REQUESTED) to CANCELLED.",
+            "7. Count the remaining active applications of the Term_Enrollment_ID; if 0 and Enrollment_Status = ACTIVE, UPDATE it to ELIGIBLE (C-08).",
+            "8. Create an IN_APP Notification of type STATUS_CHANGED for the organization members in charge of the posting (Deduplication_Key = STATUS_CHANGED:{applicationId}:WITHDRAWN). Commit and return 200.",
+        ],
+        "success": {
+            "status": 200,
+            "message_vi": "Đã rút đơn ứng tuyển.",
+            "message_en": "Application withdrawn.",
+            "data_example": {"applicationId": 5012, "applicationStatus": "WITHDRAWN", "enrollmentStatus": "ELIGIBLE"},
+            "data_fields": [
+                {"name": "applicationId", "type": "integer", "desc": "Mã đơn."},
+                {"name": "applicationStatus", "type": "string", "desc": "Luôn là WITHDRAWN."},
+                {"name": "enrollmentStatus", "type": "string", "desc": "Trạng thái TermEnrollment sau khi rút (ELIGIBLE hoặc ACTIVE)."},
+            ],
+        },
+        "errors": [
+            {"code": "ERR_VALIDATION", "when_vi": "reason vượt 500 ký tự.", "when_en": "reason exceeds 500 characters."},
+            {"code": "ERR_NOT_FOUND", "when_vi": "Không có đơn với applicationId.", "when_en": "No application with this id."},
+            {"code": "ERR_AUTH_CROSS_TENANT_ACCESS", "when_vi": "Đơn không thuộc sinh viên đang đăng nhập.", "when_en": "The application belongs to another student."},
+            {"code": "ERR_STATE_INVALID_TRANSITION", "when_vi": "Đơn đã ACCEPTED hoặc đã ở trạng thái kết thúc.", "when_en": "The application is ACCEPTED or in an ended status."},
+        ],
+        "db": [
+            "SELECT Application JOIN TermEnrollment WITH (UPDLOCK)",
+            "UPDATE Application SET Application_Status = 'WITHDRAWN'",
+            "INSERT ApplicationStatusHistory (From_Status, To_Status = 'WITHDRAWN', Changed_By_Account_ID, Change_Reason)",
+            "UPDATE Offer SET Offer_Status = 'WITHDRAWN', Responded_At WHERE Application_ID AND Offer_Status = 'OFFERED'",
+            "UPDATE Interview SET Interview_Status = 'CANCELLED' WHERE Application_ID AND Interview_Status IN ('PROPOSED','CONFIRMED','RESCHEDULE_REQUESTED')",
+            "SELECT COUNT(Application) WHERE Term_Enrollment_ID AND Application_Status IN (tập đang hoạt động)",
+            "UPDATE TermEnrollment SET Enrollment_Status = 'ELIGIBLE' WHERE Enrollment_Status = 'ACTIVE' AND không còn đơn hoạt động",
+            "INSERT Notification (Account_ID, Notification_Channel = 'IN_APP', Notification_Type = 'STATUS_CHANGED', Related_Entity_Type = 'APPLICATION', Deduplication_Key, Delivery_Status = 'PENDING')",
+        ],
+        "ai_call": None,
+    },
+    # ------------------------------------------------------------------ FN-APP-05
+    "FN-APP-05": {
+        "created_by": ANH,
+        "description_vi": "Nhà tuyển dụng xem danh sách ứng viên đã nộp đơn vào một tin của đơn vị mình, có phân trang và lọc theo trạng thái đơn. Điểm AI (nếu có) chỉ là gợi ý, không tự xếp hạng hay loại ứng viên.",
+        "description_en": "A recruiter lists the applicants of one of their organization's postings with paging and an application-status filter. AI scores, if any, are suggestions only and never rank or reject candidates automatically.",
+        "preconditions": [
+            _AUTH,
+            _ORG,
+        ],
+        "postconditions": [
+            "POST-1. Không thay đổi dữ liệu (chỉ đọc); danh sách không làm đổi trạng thái đơn (kể cả SUBMITTED).",
+            "POST-2. Không trả số điện thoại hay email cá nhân của sinh viên trong danh sách.",
+        ],
+        "request": {
+            "content_type": None,
+            "params": [
+                {"name": "postingId", "in": "path", "type": "integer", "required": True, "rule": "> 0", "desc": "Mã tin tuyển dụng của đơn vị người gọi."},
+            ] + _PAGE + [
+                {"name": "status", "in": "query", "type": "string", "required": False, "rule": "Một giá trị Application_Status hợp lệ", "desc": "Lọc theo trạng thái đơn, ví dụ SHORTLISTED."},
+            ],
+            "body": [],
+            "example": None,
+        },
+        "steps_vi": [
+            "1. Xác thực JWT, vai trò RECRUITER; lấy Organization_ID của người gọi qua OrganizationMember đang hoạt động (BR-AUTH-004).",
+            "2. Đọc JobPosting theo postingId; không có thì ERR_NOT_FOUND; Organization_ID của tin khác của người gọi thì ERR_AUTH_CROSS_TENANT_ACCESS (BR-AUTH-004).",
+            "3. Kiểm tra page, pageSize, status (ERR_VALIDATION nếu sai).",
+            "4. Truy vấn Application JOIN TermEnrollment JOIN StudentProfile JOIN CV theo Job_Posting_ID, áp bộ lọc status, sắp xếp Submitted_At giảm dần, phân trang.",
+            "5. Trả họ tên, mã sinh viên, GPA, trạng thái đơn, cvId; không trả Phone_Number (BR-AUTH-004). Việc xếp hạng do người dùng quyết định, hệ thống không tự loại ứng viên (BR-AI-HUM-001).",
+        ],
+        "steps_en": [
+            "1. Authenticate the JWT, require RECRUITER; resolve the caller's Organization_ID through an active OrganizationMember (BR-AUTH-004).",
+            "2. Read the JobPosting by postingId; absent returns ERR_NOT_FOUND; a posting of another Organization_ID returns ERR_AUTH_CROSS_TENANT_ACCESS (BR-AUTH-004).",
+            "3. Validate page, pageSize and status (ERR_VALIDATION otherwise).",
+            "4. Query Application JOIN TermEnrollment JOIN StudentProfile JOIN CV by Job_Posting_ID, apply the status filter, order by Submitted_At descending and page.",
+            "5. Return full name, student code, GPA, application status and cvId; never Phone_Number (BR-AUTH-004). Ranking is a human decision and the system never rejects candidates automatically (BR-AI-HUM-001).",
+        ],
+        "success": {
+            "status": 200,
+            "message_vi": "Lấy danh sách ứng viên thành công.",
+            "message_en": "Applicants retrieved successfully.",
+            "data_example": {
+                "items": [{"applicationId": 5012, "studentProfileId": 901, "fullName": "Nguyễn Văn A", "studentCode": "SE123456", "gpaValue": 8.1, "applicationStatus": "SUBMITTED", "submittedAt": "2026-12-02T09:15:30Z", "cvId": 128}],
+                "page": 1, "pageSize": 20, "totalItems": 1, "totalPages": 1,
+            },
+            "data_fields": [
+                {"name": "items[].applicationId", "type": "integer", "desc": "Mã đơn."},
+                {"name": "items[].studentProfileId", "type": "integer", "desc": "StudentProfile.Student_Profile_ID."},
+                {"name": "items[].fullName", "type": "string", "desc": "StudentProfile.Full_Name."},
+                {"name": "items[].studentCode", "type": "string", "desc": "StudentProfile.Student_Code."},
+                {"name": "items[].gpaValue", "type": "number | null", "desc": "StudentProfile.Gpa_Value."},
+                {"name": "items[].applicationStatus", "type": "string", "desc": "Application.Application_Status."},
+                {"name": "items[].submittedAt", "type": "string (ISO 8601)", "desc": "Application.Submitted_At."},
+                {"name": "items[].cvId", "type": "integer", "desc": "CV đã nộp kèm đơn."},
+            ] + _PAGING_FIELDS,
+        },
+        "errors": [
+            {"code": "ERR_VALIDATION", "when_vi": "Tham số phân trang hoặc status không hợp lệ.", "when_en": "Invalid paging parameters or status."},
+            {"code": "ERR_NOT_FOUND", "when_vi": "Không có tin với postingId.", "when_en": "No posting with this id."},
+            {"code": "ERR_AUTH_CROSS_TENANT_ACCESS", "when_vi": "Tin không thuộc đơn vị của người gọi.", "when_en": "The posting belongs to another organization."},
+        ],
+        "db": [
+            "SELECT OrganizationMember (Organization_ID) WHERE Account_ID AND Is_Active = 1 AND Deleted_At IS NULL",
+            "SELECT JobPosting (Job_Posting_ID, Organization_ID)",
+            "SELECT Application (Application_ID, Application_Status, Submitted_At, CV_ID) JOIN TermEnrollment JOIN StudentProfile (Full_Name, Student_Code, Gpa_Value) JOIN CV WHERE Job_Posting_ID",
+        ],
+        "ai_call": None,
+    },
+    # ------------------------------------------------------------------ FN-APP-06
+    "FN-APP-06": {
+        "created_by": DUONG,
+        "description_vi": "Xem chi tiết một đơn ứng tuyển. Sinh viên xem đơn của mình; nhà tuyển dụng xem hồ sơ ứng viên của tin thuộc đơn vị, kèm CV (Signed URL), kỹ năng và các phân tích AI tham khảo. Lần mở đầu tiên của nhà tuyển dụng chuyển đơn từ SUBMITTED sang UNDER_REVIEW.",
+        "description_en": "Shows the detail of one application. A student sees their own application; a recruiter sees the candidate profile of a posting owned by their organization, with the CV (signed URL), skills and advisory AI analyses. The recruiter's first open moves the application from SUBMITTED to UNDER_REVIEW.",
+        "preconditions": [
+            _AUTH,
+            "PRE-2. Vai trò STUDENT (chủ đơn) hoặc RECRUITER thuộc đơn vị sở hữu tin (BR-AUTH-003, BR-AUTH-004).",
+        ],
+        "postconditions": [
+            "POST-1. Với STUDENT: không thay đổi dữ liệu.",
+            "POST-2. Với RECRUITER mở đơn SUBMITTED: Application_Status = UNDER_REVIEW và có một dòng ApplicationStatusHistory trong cùng transaction (BR-REC-SCR-001, BR-STU-APP-004).",
+            "POST-3. Liên kết CV là Signed URL có thời hạn SIGNED_URL_TTL_SECONDS (BR-AUTH-005).",
+        ],
+        "request": {
+            "content_type": None,
+            "params": [_APP_ID],
+            "body": [],
+            "example": None,
+        },
+        "steps_vi": [
+            "1. Xác thực JWT; đọc Application kèm TermEnrollment, JobPosting, CV, StudentProfile; không có thì ERR_NOT_FOUND.",
+            "2. Kiểm tra quyền: STUDENT phải là chủ đơn; RECRUITER phải là OrganizationMember đang hoạt động của Organization_ID của tin; sai thì ERR_AUTH_CROSS_TENANT_ACCESS (BR-AUTH-003, BR-AUTH-004).",
+            "3. Nếu là RECRUITER và Application_Status = SUBMITTED: trong một transaction UPDATE sang UNDER_REVIEW và INSERT ApplicationStatusHistory (From_Status = SUBMITTED, To_Status = UNDER_REVIEW, Changed_By_Account_ID = người gọi) (BR-REC-SCR-001, BR-STU-APP-004). Trạng thái khác SUBMITTED thì không đổi.",
+            "4. Đọc hồ sơ: StudentProfile (Full_Name, Student_Code, Gpa_Value, Summary_Text, Language_Proficiency_Text), CV (Original_File_Name, Storage_Path) và kỹ năng qua CV_Skill JOIN Skill.",
+            "5. Tạo Signed URL cho CV với thời hạn SIGNED_URL_TTL_SECONDS (mặc định 300 giây) (BR-AUTH-005); không trả Storage_Path.",
+            "6. Với RECRUITER: đọc AiAnalysis của Application_ID cùng AiAnalysisItem (Review_Status, Score_Value, Summary_Text); gắn rõ là gợi ý tham khảo, AI không tự đổi trạng thái đơn (BR-AI-HUM-001). Với STUDENT bỏ qua phần này.",
+            "7. Đọc ApplicationStatusHistory và trả toàn bộ chi tiết.",
+        ],
+        "steps_en": [
+            "1. Authenticate the JWT; read the Application with TermEnrollment, JobPosting, CV and StudentProfile; absent returns ERR_NOT_FOUND.",
+            "2. Authorize: a STUDENT must own the application; a RECRUITER must be an active OrganizationMember of the posting's Organization_ID; otherwise ERR_AUTH_CROSS_TENANT_ACCESS (BR-AUTH-003, BR-AUTH-004).",
+            "3. If the caller is a RECRUITER and Application_Status = SUBMITTED: in one transaction UPDATE it to UNDER_REVIEW and INSERT ApplicationStatusHistory (From_Status = SUBMITTED, To_Status = UNDER_REVIEW, Changed_By_Account_ID = caller) (BR-REC-SCR-001, BR-STU-APP-004). Any other status is left unchanged.",
+            "4. Read the profile: StudentProfile (Full_Name, Student_Code, Gpa_Value, Summary_Text, Language_Proficiency_Text), CV (Original_File_Name, Storage_Path) and skills through CV_Skill JOIN Skill.",
+            "5. Create a CV Signed URL valid for SIGNED_URL_TTL_SECONDS (default 300 s) (BR-AUTH-005); never return Storage_Path.",
+            "6. For a RECRUITER: read AiAnalysis of the Application_ID with AiAnalysisItem (Review_Status, Score_Value, Summary_Text), flagged as advisory; AI never changes the application status (BR-AI-HUM-001). Skip this for a STUDENT.",
+            "7. Read ApplicationStatusHistory and return the whole detail.",
+        ],
+        "success": {
+            "status": 200,
+            "message_vi": "Lấy chi tiết đơn ứng tuyển thành công.",
+            "message_en": "Application detail retrieved successfully.",
+            "data_example": {
+                "applicationId": 5012, "applicationStatus": "UNDER_REVIEW", "submittedAt": "2026-12-02T09:15:30Z",
+                "posting": {"postingId": 301, "postingTitle": "Thực tập sinh .NET Backend"},
+                "student": {"studentProfileId": 901, "fullName": "Nguyễn Văn A", "studentCode": "SE123456", "gpaValue": 8.1, "summaryText": "Quan tâm backend", "languageProficiencyText": "IELTS 6.5"},
+                "cv": {"cvId": 128, "originalFileName": "SE123456_NGUYEN VAN A.pdf", "signedUrl": "https://res.cloudinary.com/.../signed", "signedUrlExpiresInSeconds": 300},
+                "skills": ["C#", "SQL Server"],
+                "aiAnalyses": [{"aiAnalysisId": 41, "analysisType": "EVIDENCE_MATCH", "reviewStatus": "DRAFT", "scoreValue": 78.5, "summaryText": "Phù hợp 78%, chỉ mang tính tham khảo"}],
+                "history": [{"fromStatus": None, "toStatus": "SUBMITTED", "changedAt": "2026-12-02T09:15:30Z"}],
+            },
+            "data_fields": [
+                {"name": "applicationId", "type": "integer", "desc": "Mã đơn."},
+                {"name": "applicationStatus", "type": "string", "desc": "Trạng thái sau khi xử lý (UNDER_REVIEW nếu recruiter vừa mở đơn SUBMITTED)."},
+                {"name": "submittedAt", "type": "string (ISO 8601)", "desc": "Application.Submitted_At."},
+                {"name": "posting", "type": "object", "desc": "postingId, postingTitle."},
+                {"name": "student", "type": "object", "desc": "studentProfileId, fullName, studentCode, gpaValue, summaryText, languageProficiencyText."},
+                {"name": "cv", "type": "object", "desc": "cvId, originalFileName, signedUrl, signedUrlExpiresInSeconds."},
+                {"name": "skills[]", "type": "string[]", "desc": "Skill.Skill_Name của CV."},
+                {"name": "aiAnalyses[]", "type": "array", "desc": "Chỉ cho RECRUITER: aiAnalysisId, analysisType, reviewStatus, scoreValue, summaryText (gợi ý tham khảo)."},
+                {"name": "history[]", "type": "array", "desc": "ApplicationStatusHistory: fromStatus, toStatus, changedAt."},
+            ],
+        },
+        "errors": [
+            {"code": "ERR_NOT_FOUND", "when_vi": "Không có đơn với applicationId.", "when_en": "No application with this id."},
+            {"code": "ERR_AUTH_CROSS_TENANT_ACCESS", "when_vi": "Sinh viên xem đơn của người khác hoặc đơn vị xem đơn không thuộc tin của mình.", "when_en": "A student reads another's application or an organization reads one outside its postings."},
+            {"code": "ERR_FILE_STORAGE_UNAVAILABLE", "when_vi": "Không tạo được Signed URL do kho tệp không khả dụng.", "when_en": "The signed URL cannot be created because file storage is unavailable."},
+        ],
+        "db": [
+            "SELECT Application JOIN TermEnrollment JOIN JobPosting JOIN CV JOIN StudentProfile",
+            "SELECT OrganizationMember (Account_ID, Organization_ID, Is_Active) khi RECRUITER",
+            "UPDATE Application SET Application_Status = 'UNDER_REVIEW' WHERE Application_Status = 'SUBMITTED' (chỉ RECRUITER)",
+            "INSERT ApplicationStatusHistory (From_Status = 'SUBMITTED', To_Status = 'UNDER_REVIEW', Changed_By_Account_ID)",
+            "SELECT CV_Skill JOIN Skill (Skill_Name) WHERE CV_ID",
+            "SELECT AiAnalysis (Analysis_Type, Review_Status, Score_Value, Summary_Text) JOIN AiAnalysisItem WHERE Application_ID",
+            "SELECT ApplicationStatusHistory WHERE Application_ID ORDER BY Changed_At",
+        ],
+        "ai_call": None,
+    },
+    # ------------------------------------------------------------------ FN-APP-07
+    "FN-APP-07": {
+        "created_by": DUONG,
+        "description_vi": "Nhà tuyển dụng chuyển đơn UNDER_REVIEW sang SHORTLISTED hoặc REJECTED. Đây là quyết định của con người; AI không được tự thực hiện (BR-AI-HUM-001). Khi đơn bị REJECTED, TermEnrollment trở về ELIGIBLE nếu sinh viên không còn đơn hoạt động.",
+        "description_en": "A recruiter moves an UNDER_REVIEW application to SHORTLISTED or REJECTED. This is a human decision that AI must never perform (BR-AI-HUM-001). On REJECTED, the TermEnrollment returns to ELIGIBLE if the student has no other active application.",
+        "preconditions": [
+            _AUTH,
+            _ORG,
+            "PRE-3. Application_Status hiện tại là UNDER_REVIEW (BR-REC-SCR-001).",
+        ],
+        "postconditions": [
+            "POST-1. Application_Status = SHORTLISTED hoặc REJECTED và có một dòng ApplicationStatusHistory trong cùng transaction (BR-STU-APP-004).",
+            "POST-2. Sinh viên nhận Notification IN_APP loại STATUS_CHANGED.",
+            "POST-3. Khi REJECTED, TermEnrollment ACTIVE trở về ELIGIBLE nếu không còn đơn hoạt động (C-08); sinh viên có tổng số đơn bị từ chối/đánh rớt đạt AUTO_AWAITING_ASSIGNMENT_REJECTION_COUNT được gợi ý sang AWAITING_ASSIGNMENT (BR-STU-OFR-003).",
+        ],
+        "request": {
+            "content_type": "application/json",
+            "params": [_APP_ID],
+            "body": [
+                {"name": "status", "type": "string", "required": True, "rule": "SHORTLISTED hoặc REJECTED", "desc": "Trạng thái đích của đơn."},
+                {"name": "reason", "type": "string", "required": False, "rule": "Tối đa 500 ký tự; khuyến nghị bắt buộc khi REJECTED", "desc": "Lý do, lưu vào ApplicationStatusHistory.Change_Reason."},
+            ],
+            "example": {"status": "SHORTLISTED", "reason": "Phù hợp yêu cầu kỹ thuật"},
+        },
+        "steps_vi": [
+            "1. Xác thực JWT, vai trò RECRUITER; kiểm tra status chỉ nhận SHORTLISTED hoặc REJECTED, reason không quá 500 ký tự (ERR_VALIDATION).",
+            "2. Mở transaction; đọc Application kèm JobPosting bằng UPDLOCK; không có thì ERR_NOT_FOUND; người gọi không phải OrganizationMember đang hoạt động của Organization_ID của tin thì ERR_AUTH_CROSS_TENANT_ACCESS (BR-AUTH-004).",
+            "3. Kiểm tra máy trạng thái: chỉ cho UNDER_REVIEW -> SHORTLISTED/REJECTED (BR-REC-SCR-001). Đơn SUBMITTED hoặc trạng thái khác (nhảy cóc) thì trả ERR_STATE_INVALID_TRANSITION.",
+            "4. UPDATE Application_Status = status; INSERT ApplicationStatusHistory (From_Status = UNDER_REVIEW, To_Status = status, Changed_By_Account_ID = người gọi, Change_Reason = reason) (BR-STU-APP-004).",
+            "5. Khi REJECTED: đếm đơn hoạt động còn lại của Term_Enrollment_ID, bằng 0 và Enrollment_Status = ACTIVE thì UPDATE sang ELIGIBLE (C-08); đếm tổng đơn REJECTED hoặc INTERVIEWED_FAILED, đạt AUTO_AWAITING_ASSIGNMENT_REJECTION_COUNT thì UPDATE Enrollment_Status = AWAITING_ASSIGNMENT hoặc ghi gợi ý cho Admin (BR-STU-OFR-003, mức [SHOULD]).",
+            "6. INSERT Notification IN_APP cho sinh viên (Notification_Type = STATUS_CHANGED, Related_Entity_Type = APPLICATION, Deduplication_Key = STATUS_CHANGED:{applicationId}:{status}) (BR-SYS-NOT-003). Commit và trả 200.",
+        ],
+        "steps_en": [
+            "1. Authenticate the JWT, require RECRUITER; status accepts only SHORTLISTED or REJECTED and reason at most 500 characters (ERR_VALIDATION).",
+            "2. Open a transaction; read the Application with its JobPosting using UPDLOCK; absent returns ERR_NOT_FOUND; a caller who is not an active OrganizationMember of the posting's Organization_ID gets ERR_AUTH_CROSS_TENANT_ACCESS (BR-AUTH-004).",
+            "3. Enforce the state machine: only UNDER_REVIEW -> SHORTLISTED/REJECTED (BR-REC-SCR-001). A SUBMITTED application or any other status (skipping steps) returns ERR_STATE_INVALID_TRANSITION.",
+            "4. UPDATE Application_Status = status; INSERT ApplicationStatusHistory (From_Status = UNDER_REVIEW, To_Status = status, Changed_By_Account_ID = caller, Change_Reason = reason) (BR-STU-APP-004).",
+            "5. On REJECTED: count the remaining active applications of the Term_Enrollment_ID, if 0 and Enrollment_Status = ACTIVE UPDATE it to ELIGIBLE (C-08); count total REJECTED or INTERVIEWED_FAILED applications and, when AUTO_AWAITING_ASSIGNMENT_REJECTION_COUNT is reached, UPDATE Enrollment_Status = AWAITING_ASSIGNMENT or flag it for the Admin (BR-STU-OFR-003, a [SHOULD] rule).",
+            "6. INSERT an IN_APP Notification for the student (Notification_Type = STATUS_CHANGED, Related_Entity_Type = APPLICATION, Deduplication_Key = STATUS_CHANGED:{applicationId}:{status}) (BR-SYS-NOT-003). Commit and return 200.",
+        ],
+        "success": {
+            "status": 200,
+            "message_vi": "Cập nhật trạng thái đơn thành công.",
+            "message_en": "Application status updated successfully.",
+            "data_example": {"applicationId": 5012, "fromStatus": "UNDER_REVIEW", "applicationStatus": "SHORTLISTED", "changedAt": "2026-12-04T03:20:00Z"},
+            "data_fields": [
+                {"name": "applicationId", "type": "integer", "desc": "Mã đơn."},
+                {"name": "fromStatus", "type": "string", "desc": "Luôn là UNDER_REVIEW."},
+                {"name": "applicationStatus", "type": "string", "desc": "SHORTLISTED hoặc REJECTED."},
+                {"name": "changedAt", "type": "string (ISO 8601)", "desc": "Thời điểm đổi trạng thái."},
+            ],
+        },
+        "errors": [
+            {"code": "ERR_VALIDATION", "when_vi": "status ngoài {SHORTLISTED, REJECTED} hoặc reason quá dài.", "when_en": "status outside {SHORTLISTED, REJECTED} or reason too long."},
+            {"code": "ERR_NOT_FOUND", "when_vi": "Không có đơn với applicationId.", "when_en": "No application with this id."},
+            {"code": "ERR_AUTH_CROSS_TENANT_ACCESS", "when_vi": "Đơn thuộc tin của đơn vị khác.", "when_en": "The application belongs to another organization's posting."},
+            {"code": "ERR_STATE_INVALID_TRANSITION", "when_vi": "Đơn không ở UNDER_REVIEW (nhảy cóc hoặc đã xử lý).", "when_en": "The application is not UNDER_REVIEW (skipped step or already handled)."},
+        ],
+        "db": [
+            "SELECT Application JOIN JobPosting WITH (UPDLOCK)",
+            "SELECT OrganizationMember WHERE Account_ID AND Organization_ID AND Is_Active = 1",
+            "UPDATE Application SET Application_Status = @status WHERE Application_Status = 'UNDER_REVIEW'",
+            "INSERT ApplicationStatusHistory (From_Status, To_Status, Changed_By_Account_ID, Change_Reason)",
+            "SELECT COUNT(Application) WHERE Term_Enrollment_ID (đơn hoạt động / đơn REJECTED, INTERVIEWED_FAILED)",
+            "UPDATE TermEnrollment SET Enrollment_Status = 'ELIGIBLE' hoặc 'AWAITING_ASSIGNMENT' (theo điều kiện)",
+            "SELECT TermSetting (Setting_Code = 'AUTO_AWAITING_ASSIGNMENT_REJECTION_COUNT')",
+            "INSERT Notification (Account_ID, Notification_Channel = 'IN_APP', Notification_Type = 'STATUS_CHANGED', Deduplication_Key)",
+        ],
+        "ai_call": None,
+    },
+}
