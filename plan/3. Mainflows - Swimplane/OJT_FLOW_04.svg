@@ -1,0 +1,200 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 4148" width="1200" height="4148" style="background-color: #ffffff; font-family: -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif;">
+<defs>
+  <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <path d="M 1.5 1.5 L 8 5 L 1.5 8.5" fill="none" stroke="#000000" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" />
+  </marker>
+</defs>
+<rect x="40" y="40" width="1120" height="4068" fill="#ffffff" stroke="#333333" stroke-width="1.5" />
+<rect x="40" y="40" width="1120" height="32" fill="#f1f3f4" stroke="#333333" stroke-width="1.5" />
+<text x="600.0" y="61" font-size="14" font-weight="bold" fill="#202124" text-anchor="middle">[OJT-FLOW-04] Đơn vị gửi Offer, Sinh viên Accept hoặc Decline, Admin theo dõi để chốt đúng một vị trí OJT</text>
+<rect x="40" y="72" width="280" height="80" fill="#f8f9fa" stroke="#666666" stroke-width="1" />
+<text x="180.0" y="88" font-size="12.5" font-weight="bold" fill="#3c4043" text-anchor="middle">Actor</text><text x="180.0" y="104" font-size="10.5" font-weight="normal" fill="#3c4043" text-anchor="middle">Sinh viên (Student)</text><text x="180.0" y="120" font-size="10.5" font-weight="normal" fill="#3c4043" text-anchor="middle">Đơn vị tiếp nhận (Recruiter)</text><text x="180.0" y="136" font-size="10.5" font-weight="normal" fill="#3c4043" text-anchor="middle">Admin / P. QHDN</text>
+<line x1="320" y1="72" x2="320" y2="4108" stroke="#d0d7de" stroke-width="1.2" stroke-dasharray="4,4" />
+<rect x="320" y="72" width="280" height="80" fill="#f8f9fa" stroke="#666666" stroke-width="1" />
+<text x="460.0" y="88" font-size="12.5" font-weight="bold" fill="#3c4043" text-anchor="middle">Giao diện</text><text x="460.0" y="104" font-size="10.5" font-weight="normal" fill="#3c4043" text-anchor="middle">Web Client (React / Web)</text><text x="460.0" y="120" font-size="10.5" font-weight="normal" fill="#3c4043" text-anchor="middle">Form, hiển thị, kiểm tra sơ bộ</text>
+<line x1="600" y1="72" x2="600" y2="4108" stroke="#d0d7de" stroke-width="1.2" stroke-dasharray="4,4" />
+<rect x="600" y="72" width="280" height="80" fill="#f8f9fa" stroke="#666666" stroke-width="1" />
+<text x="740.0" y="88" font-size="12.5" font-weight="bold" fill="#3c4043" text-anchor="middle">Backend</text><text x="740.0" y="104" font-size="10.5" font-weight="normal" fill="#3c4043" text-anchor="middle">ASP.NET Core (.NET C#)</text><text x="740.0" y="120" font-size="10.5" font-weight="normal" fill="#3c4043" text-anchor="middle">Nghiệp vụ, transaction, Scheduler</text>
+<line x1="880" y1="72" x2="880" y2="4108" stroke="#d0d7de" stroke-width="1.2" stroke-dasharray="4,4" />
+<rect x="880" y="72" width="280" height="80" fill="#f8f9fa" stroke="#666666" stroke-width="1" />
+<text x="1020.0" y="88" font-size="12.5" font-weight="bold" fill="#3c4043" text-anchor="middle">CSDL và Bên thứ 3</text><text x="1020.0" y="104" font-size="10.5" font-weight="normal" fill="#3c4043" text-anchor="middle">SQL DB, Vector DB, Google OAuth</text><text x="1020.0" y="120" font-size="10.5" font-weight="normal" fill="#3c4043" text-anchor="middle">Gemini AI, Object Storage, Email/Push, FAP</text>
+<path d="M 180.0 196 L 180.0 240" fill="none" stroke="#222222" stroke-width="1.3" marker-end="url(#arrow)" />
+<path d="M 287.0 264.0 L 460.0 264.0 L 460.0 332" fill="none" stroke="#222222" stroke-width="1.3" marker-end="url(#arrow)" />
+<path d="M 567.0 356.0 L 740.0 356.0 L 740.0 424" fill="none" stroke="#222222" stroke-width="1.3" marker-end="url(#arrow)" />
+<path d="M 720.0 440.0 L 460.0 440.0 L 460.0 530" fill="none" stroke="#222222" stroke-width="1.3" marker-end="url(#arrow)" />
+<path d="M 740.0 456 L 740.0 710" fill="none" stroke="#222222" stroke-width="1.3" marker-end="url(#arrow)" />
+<path d="M 460.0 578 L 460.0 622" fill="none" stroke="#222222" stroke-width="1.3" marker-end="url(#arrow)" />
+<path d="M 847.0 734.0 L 1020.0 734.0 L 1020.0 802" fill="none" stroke="#222222" stroke-width="1.3" marker-end="url(#arrow)" />
+<path d="M 913.0 826.0 L 740.0 826.0 L 740.0 894" fill="none" stroke="#222222" stroke-width="1.3" marker-end="url(#arrow)" />
+<path d="M 740.0 940 L 740.0 984" fill="none" stroke="#222222" stroke-width="1.3" marker-end="url(#arrow)" />
+<path d="M 718.0 1008.0 L 460.0 1008.0 L 460.0 1102" fill="none" stroke="#222222" stroke-width="1.3" marker-end="url(#arrow)" />
+<path d="M 353.0 1126.0 L 180.0 1126.0 L 180.0 1194" fill="none" stroke="#222222" stroke-width="1.3" marker-end="url(#arrow)" />
+<path d="M 287.0 1218.0 L 460.0 1218.0 L 460.0 1286" fill="none" stroke="#222222" stroke-width="1.3" marker-end="url(#arrow)" />
+<path d="M 567.0 1310.0 L 740.0 1310.0 L 740.0 1378" fill="none" stroke="#222222" stroke-width="1.3" marker-end="url(#arrow)" />
+<path d="M 740.0 1410 L 740.0 1484" fill="none" stroke="#222222" stroke-width="1.3" marker-end="url(#arrow)" />
+<path d="M 760.0 1394.0 L 868 1394.0 L 868 1734 L 740.0 1734 L 740.0 1756" fill="none" stroke="#222222" stroke-width="1.3" marker-end="url(#arrow)" />
+<path d="M 847.0 1508.0 L 1020.0 1508.0 L 1020.0 1576" fill="none" stroke="#222222" stroke-width="1.3" marker-end="url(#arrow)" />
+<path d="M 1020.0 1624 L 1020.0 1668" fill="none" stroke="#222222" stroke-width="1.3" marker-end="url(#arrow)" />
+<path d="M 740.0 1788 L 740.0 1862" fill="none" stroke="#222222" stroke-width="1.3" marker-end="url(#arrow)" />
+<path d="M 760.0 1772.0 L 860 1772.0 L 860 2112 L 740.0 2112 L 740.0 2134" fill="none" stroke="#222222" stroke-width="1.3" marker-end="url(#arrow)" />
+<path d="M 847.0 1886.0 L 1020.0 1886.0 L 1020.0 1954" fill="none" stroke="#222222" stroke-width="1.3" marker-end="url(#arrow)" />
+<path d="M 1020.0 2002 L 1020.0 2046" fill="none" stroke="#222222" stroke-width="1.3" marker-end="url(#arrow)" />
+<path d="M 740.0 2182 L 740.0 2228" fill="none" stroke="#222222" stroke-width="1.3" marker-end="url(#arrow)" />
+<path d="M 740.0 2234 L 740.0 2286" fill="none" stroke="#222222" stroke-width="1.3" marker-end="url(#arrow)" />
+<path d="M 790.0 2234 L 790.0 2260.0 L 1020.0 2260.0 L 1020.0 2286" fill="none" stroke="#222222" stroke-width="1.3" marker-end="url(#arrow)" />
+<path d="M 740.0 2334 L 740.0 2363.0 L 690.0 2363.0 L 690.0 2392" fill="none" stroke="#222222" stroke-width="1.3" marker-end="url(#arrow)" />
+<path d="M 1020.0 2334 L 1020.0 2363.0 L 790.0 2363.0 L 790.0 2392" fill="none" stroke="#222222" stroke-width="1.3" marker-end="url(#arrow)" />
+<path d="M 640.0 2395.0 L 180.0 2395.0 L 180.0 2450" fill="none" stroke="#222222" stroke-width="1.3" marker-end="url(#arrow)" />
+<path d="M 280.0 2472.0 L 460.0 2472.0 L 460.0 2538" fill="none" stroke="#222222" stroke-width="1.3" marker-end="url(#arrow)" />
+<path d="M 353.0 2562.0 L 180.0 2562.0 L 180.0 2630" fill="none" stroke="#222222" stroke-width="1.3" marker-end="url(#arrow)" />
+<path d="M 287.0 2654.0 L 460.0 2654.0 L 460.0 2722" fill="none" stroke="#222222" stroke-width="1.3" marker-end="url(#arrow)" />
+<path d="M 567.0 2746.0 L 740.0 2746.0 L 740.0 2814" fill="none" stroke="#222222" stroke-width="1.3" marker-end="url(#arrow)" />
+<path d="M 847.0 2838.0 L 1020.0 2838.0 L 1020.0 2906" fill="none" stroke="#222222" stroke-width="1.3" marker-end="url(#arrow)" />
+<path d="M 913.0 2930.0 L 460.0 2930.0 L 460.0 2998" fill="none" stroke="#222222" stroke-width="1.3" marker-end="url(#arrow)" />
+<path d="M 353.0 3022.0 L 180.0 3022.0 L 180.0 3090" fill="none" stroke="#222222" stroke-width="1.3" marker-end="url(#arrow)" />
+<path d="M 287.0 3114.0 L 460.0 3114.0 L 460.0 3182" fill="none" stroke="#222222" stroke-width="1.3" marker-end="url(#arrow)" />
+<path d="M 567.0 3206.0 L 740.0 3206.0 L 740.0 3274" fill="none" stroke="#222222" stroke-width="1.3" marker-end="url(#arrow)" />
+<path d="M 740.0 3322 L 740.0 3366" fill="none" stroke="#222222" stroke-width="1.3" marker-end="url(#arrow)" />
+<path d="M 843.0 3389.0 L 1020.0 3389.0 L 1020.0 3456" fill="none" stroke="#222222" stroke-width="1.3" marker-end="url(#arrow)" />
+<path d="M 1020.0 3504 L 1020.0 3548" fill="none" stroke="#222222" stroke-width="1.3" marker-end="url(#arrow)" />
+<path d="M 917.0 3571.0 L 460.0 3571.0 L 460.0 3638" fill="none" stroke="#222222" stroke-width="1.3" marker-end="url(#arrow)" />
+<path d="M 353.0 3662.0 L 180.0 3662.0 L 180.0 3730" fill="none" stroke="#222222" stroke-width="1.3" marker-end="url(#arrow)" />
+<path d="M 287.0 3754.0 L 740.0 3754.0 L 740.0 3822" fill="none" stroke="#222222" stroke-width="1.3" marker-end="url(#arrow)" />
+<path d="M 847.0 3846.0 L 1020.0 3846.0 L 1020.0 3914" fill="none" stroke="#222222" stroke-width="1.3" marker-end="url(#arrow)" />
+<path d="M 917.0 3937.0 L 180.0 3937.0 L 180.0 4004" fill="none" stroke="#222222" stroke-width="1.3" marker-end="url(#arrow)" />
+<circle cx="180.0" cy="184.0" r="12.0" fill="#000000" />
+<rect x="73.0" y="240" width="214" height="48" fill="#ffffff" stroke="#000000" stroke-width="1.3" rx="16" ry="16" />
+<text x="180.0" y="261.0" font-size="10.5" fill="#111111" text-anchor="middle">1. [Đơn vị] Soạn</text>
+<text x="180.0" y="275.0" font-size="10.5" fill="#111111" text-anchor="middle">Offer kèm hạn phản hồi</text>
+<rect x="353.0" y="332" width="214" height="48" fill="#ffffff" stroke="#000000" stroke-width="1.3" rx="16" ry="16" />
+<text x="460.0" y="353.0" font-size="10.5" fill="#111111" text-anchor="middle">2. Kiểm tra form và</text>
+<text x="460.0" y="367.0" font-size="10.5" fill="#111111" text-anchor="middle">gửi yêu cầu tạo Offer</text>
+<polygon points="740.0,424 760.0,440.0 740.0,456 720.0,440.0" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+<rect x="353.0" y="530" width="214" height="48" fill="#ffffff" stroke="#000000" stroke-width="1.3" rx="16" ry="16" />
+<text x="460.0" y="551.0" font-size="10.5" fill="#111111" text-anchor="middle">2a. Báo lỗi và</text>
+<text x="460.0" y="565.0" font-size="10.5" fill="#111111" text-anchor="middle">yêu cầu sửa Offer</text>
+<circle cx="460.0" cy="635.0" r="13.0" fill="#ffffff" stroke="#000000" stroke-width="1.5" />
+<line x1="452.85" y1="627.85" x2="467.15" y2="642.15" stroke="#000000" stroke-width="1.5" />
+<line x1="467.15" y1="627.85" x2="452.85" y2="642.15" stroke="#000000" stroke-width="1.5" />
+<text x="460.0" y="662" font-size="10" font-weight="bold" fill="#444444" text-anchor="middle">Dừng nhánh: Offer chưa hợp lệ</text>
+<rect x="633.0" y="710" width="214" height="48" fill="#ffffff" stroke="#000000" stroke-width="1.3" rx="16" ry="16" />
+<text x="740.0" y="731.0" font-size="10.5" fill="#111111" text-anchor="middle">3. Tạo Offer OFFERED</text>
+<text x="740.0" y="745.0" font-size="10.5" fill="#111111" text-anchor="middle">và bắt đầu tính hạn</text>
+<rect x="913.0" y="802" width="214" height="48" fill="#ffffff" stroke="#000000" stroke-width="1.3" rx="16" ry="16" />
+<text x="1020.0" y="830.0" font-size="10.5" fill="#111111" text-anchor="middle">4. Lưu Offer vào SQL DB</text>
+<polygon points="637.0,894 827.0,894 843.0,917.0 827.0,940 637.0,940" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+<text x="734.0" y="914.5" font-size="10.5" fill="#111111" text-anchor="middle">5. Gửi Offer cho sinh</text>
+<text x="734.0" y="927.5" font-size="10.5" fill="#111111" text-anchor="middle">viên qua Email/Push</text>
+<polygon points="726.0,988 754.0,988 740.0,1008.0 754.0,1028 726.0,1028 740.0,1008.0" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+<line x1="724.0" y1="988" x2="756.0" y2="988" stroke="#000000" stroke-width="1.5" />
+<line x1="724.0" y1="1028" x2="756.0" y2="1028" stroke="#000000" stroke-width="1.5" />
+<text x="740.0" y="1046" font-size="10" font-weight="bold" fill="#222222" text-anchor="middle">Hẹn nhắc trước hạn
+24 giờ và 1 giờ</text>
+<rect x="353.0" y="1102" width="214" height="48" fill="#ffffff" stroke="#000000" stroke-width="1.3" rx="16" ry="16" />
+<text x="460.0" y="1123.0" font-size="10.5" fill="#111111" text-anchor="middle">6. Hiển thị Offer</text>
+<text x="460.0" y="1137.0" font-size="10.5" fill="#111111" text-anchor="middle">với đồng hồ đếm ngược</text>
+<rect x="73.0" y="1194" width="214" height="48" fill="#ffffff" stroke="#000000" stroke-width="1.3" rx="16" ry="16" />
+<text x="180.0" y="1215.0" font-size="10.5" fill="#111111" text-anchor="middle">7. [Sinh viên] Xem Offer</text>
+<text x="180.0" y="1229.0" font-size="10.5" fill="#111111" text-anchor="middle">và chọn Accept hoặc Decline</text>
+<rect x="353.0" y="1286" width="214" height="48" fill="#ffffff" stroke="#000000" stroke-width="1.3" rx="16" ry="16" />
+<text x="460.0" y="1307.0" font-size="10.5" fill="#111111" text-anchor="middle">8. Gửi phản hồi</text>
+<text x="460.0" y="1321.0" font-size="10.5" fill="#111111" text-anchor="middle">Offer của sinh viên</text>
+<polygon points="740.0,1378 760.0,1394.0 740.0,1410 720.0,1394.0" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+<rect x="633.0" y="1484" width="214" height="48" fill="#ffffff" stroke="#000000" stroke-width="1.3" rx="16" ry="16" />
+<text x="740.0" y="1505.0" font-size="10.5" fill="#111111" text-anchor="middle">8a. Đặt EXPIRED và thu hồi</text>
+<text x="740.0" y="1519.0" font-size="10.5" fill="#111111" text-anchor="middle">Offer, giải phóng chỉ tiêu</text>
+<rect x="913.0" y="1576" width="214" height="48" fill="#ffffff" stroke="#000000" stroke-width="1.3" rx="16" ry="16" />
+<text x="1020.0" y="1597.0" font-size="10.5" fill="#111111" text-anchor="middle">8b. Lưu trạng thái</text>
+<text x="1020.0" y="1611.0" font-size="10.5" fill="#111111" text-anchor="middle">Offer vào SQL DB</text>
+<circle cx="1020.0" cy="1681.0" r="13.0" fill="#ffffff" stroke="#000000" stroke-width="1.5" />
+<line x1="1012.85" y1="1673.85" x2="1027.15" y2="1688.15" stroke="#000000" stroke-width="1.5" />
+<line x1="1027.15" y1="1673.85" x2="1012.85" y2="1688.15" stroke="#000000" stroke-width="1.5" />
+<text x="1020.0" y="1708" font-size="10" font-weight="bold" fill="#444444" text-anchor="middle">Dừng nhánh: Offer hết hạn</text>
+<polygon points="740.0,1756 760.0,1772.0 740.0,1788 720.0,1772.0" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+<rect x="633.0" y="1862" width="214" height="48" fill="#ffffff" stroke="#000000" stroke-width="1.3" rx="16" ry="16" />
+<text x="740.0" y="1883.0" font-size="10.5" fill="#111111" text-anchor="middle">9a. Đặt DECLINED và thu hồi</text>
+<text x="740.0" y="1897.0" font-size="10.5" fill="#111111" text-anchor="middle">Offer, giải phóng chỉ tiêu</text>
+<rect x="913.0" y="1954" width="214" height="48" fill="#ffffff" stroke="#000000" stroke-width="1.3" rx="16" ry="16" />
+<text x="1020.0" y="1975.0" font-size="10.5" fill="#111111" text-anchor="middle">9b. Lưu trạng thái</text>
+<text x="1020.0" y="1989.0" font-size="10.5" fill="#111111" text-anchor="middle">Offer vào SQL DB</text>
+<circle cx="1020.0" cy="2059.0" r="13.0" fill="#ffffff" stroke="#000000" stroke-width="1.5" />
+<line x1="1012.85" y1="2051.85" x2="1027.15" y2="2066.15" stroke="#000000" stroke-width="1.5" />
+<line x1="1027.15" y1="2051.85" x2="1012.85" y2="2066.15" stroke="#000000" stroke-width="1.5" />
+<text x="1020.0" y="2086" font-size="10" font-weight="bold" fill="#444444" text-anchor="middle">Dừng nhánh: sinh viên từ chối</text>
+<rect x="633.0" y="2134" width="214" height="48" fill="#ffffff" stroke="#000000" stroke-width="1.3" rx="16" ry="16" />
+<text x="740.0" y="2155.0" font-size="10.5" fill="#111111" text-anchor="middle">10. Mở giao dịch chốt</text>
+<text x="740.0" y="2169.0" font-size="10.5" fill="#111111" text-anchor="middle">vị trí cho sinh viên</text>
+<rect x="640.0" y="2228" width="200" height="6" fill="#000000" rx="2" ry="2" />
+<rect x="633.0" y="2286" width="214" height="48" fill="#ffffff" stroke="#000000" stroke-width="1.3" rx="16" ry="16" />
+<text x="740.0" y="2307.0" font-size="10.5" fill="#111111" text-anchor="middle">11a. Vô hiệu các</text>
+<text x="740.0" y="2321.0" font-size="10.5" fill="#111111" text-anchor="middle">Offer và đơn còn lại</text>
+<rect x="913.0" y="2286" width="214" height="48" fill="#ffffff" stroke="#000000" stroke-width="1.3" rx="16" ry="16" />
+<text x="1020.0" y="2307.0" font-size="10.5" fill="#111111" text-anchor="middle">11b. Lưu ACCEPTED và kết</text>
+<text x="1020.0" y="2321.0" font-size="10.5" fill="#111111" text-anchor="middle">quả vô hiệu vào SQL DB</text>
+<rect x="640.0" y="2392" width="200" height="6" fill="#000000" rx="2" ry="2" />
+<rect x="80.0" y="2450" width="200" height="44" fill="#ffffff" stroke="#000000" stroke-width="1.3" rx="0" ry="0" />
+<text x="180.0" y="2469.5" font-size="10" font-weight="bold" fill="#222222" text-anchor="middle">Vị trí OJT</text>
+<text x="180.0" y="2482.5" font-size="10" font-weight="bold" fill="#222222" text-anchor="middle">[ACCEPTED]</text>
+<rect x="353.0" y="2538" width="214" height="48" fill="#ffffff" stroke="#000000" stroke-width="1.3" rx="16" ry="16" />
+<text x="460.0" y="2559.0" font-size="10.5" fill="#111111" text-anchor="middle">12. Hiển thị thông</text>
+<text x="460.0" y="2573.0" font-size="10.5" fill="#111111" text-anchor="middle">báo đã chốt vị trí</text>
+<rect x="73.0" y="2630" width="214" height="48" fill="#ffffff" stroke="#000000" stroke-width="1.3" rx="16" ry="16" />
+<text x="180.0" y="2651.0" font-size="10.5" fill="#111111" text-anchor="middle">13. [Đơn vị] Mở danh sách</text>
+<text x="180.0" y="2665.0" font-size="10.5" fill="#111111" text-anchor="middle">sinh viên đã xác nhận</text>
+<rect x="353.0" y="2722" width="214" height="48" fill="#ffffff" stroke="#000000" stroke-width="1.3" rx="16" ry="16" />
+<text x="460.0" y="2743.0" font-size="10.5" fill="#111111" text-anchor="middle">14. Gửi yêu cầu lấy</text>
+<text x="460.0" y="2757.0" font-size="10.5" fill="#111111" text-anchor="middle">danh sách xác nhận</text>
+<rect x="633.0" y="2814" width="214" height="48" fill="#ffffff" stroke="#000000" stroke-width="1.3" rx="16" ry="16" />
+<text x="740.0" y="2835.0" font-size="10.5" fill="#111111" text-anchor="middle">15. Truy vấn sinh viên</text>
+<text x="740.0" y="2849.0" font-size="10.5" fill="#111111" text-anchor="middle">ACCEPTED và chỉ tiêu còn lại</text>
+<rect x="913.0" y="2906" width="214" height="48" fill="#ffffff" stroke="#000000" stroke-width="1.3" rx="16" ry="16" />
+<text x="1020.0" y="2927.0" font-size="10.5" fill="#111111" text-anchor="middle">16. Lấy dữ liệu</text>
+<text x="1020.0" y="2941.0" font-size="10.5" fill="#111111" text-anchor="middle">xác nhận từ SQL DB</text>
+<rect x="353.0" y="2998" width="214" height="48" fill="#ffffff" stroke="#000000" stroke-width="1.3" rx="16" ry="16" />
+<text x="460.0" y="3019.0" font-size="10.5" fill="#111111" text-anchor="middle">17. Hiển thị sinh viên</text>
+<text x="460.0" y="3033.0" font-size="10.5" fill="#111111" text-anchor="middle">đã xác nhận và chỉ tiêu</text>
+<rect x="73.0" y="3090" width="214" height="48" fill="#ffffff" stroke="#000000" stroke-width="1.3" rx="16" ry="16" />
+<text x="180.0" y="3111.0" font-size="10.5" fill="#111111" text-anchor="middle">18. [Admin] Mở bảng</text>
+<text x="180.0" y="3125.0" font-size="10.5" fill="#111111" text-anchor="middle">thống kê tổng quan</text>
+<rect x="353.0" y="3182" width="214" height="48" fill="#ffffff" stroke="#000000" stroke-width="1.3" rx="16" ry="16" />
+<text x="460.0" y="3203.0" font-size="10.5" fill="#111111" text-anchor="middle">19. Gửi yêu cầu thống</text>
+<text x="460.0" y="3217.0" font-size="10.5" fill="#111111" text-anchor="middle">kê và thiếu hụt kỹ năng</text>
+<rect x="633.0" y="3274" width="214" height="48" fill="#ffffff" stroke="#000000" stroke-width="1.3" rx="16" ry="16" />
+<text x="740.0" y="3295.0" font-size="10.5" fill="#111111" text-anchor="middle">20. Tổng hợp số đơn</text>
+<text x="740.0" y="3309.0" font-size="10.5" fill="#111111" text-anchor="middle">và tỷ lệ chốt vị trí</text>
+<polygon points="637.0,3366 827.0,3366 843.0,3389.0 827.0,3412 637.0,3412" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+<text x="734.0" y="3386.5" font-size="10.5" fill="#111111" text-anchor="middle">21. Gửi dữ liệu kỹ</text>
+<text x="734.0" y="3399.5" font-size="10.5" fill="#111111" text-anchor="middle">năng tới AI phân tích</text>
+<rect x="913.0" y="3456" width="214" height="48" fill="#ffffff" stroke="#000000" stroke-width="1.3" rx="16" ry="16" />
+<text x="1020.0" y="3477.0" font-size="10.5" fill="#111111" text-anchor="middle">21a. Truy vấn vector</text>
+<text x="1020.0" y="3491.0" font-size="10.5" fill="#111111" text-anchor="middle">kỹ năng từ Vector DB</text>
+<polygon points="917.0,3548 1123.0,3548 1123.0,3594 917.0,3594 933.0,3571.0" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+<text x="1026.0" y="3568.5" font-size="10.5" fill="#111111" text-anchor="middle">22. Nhận kết quả thiếu</text>
+<text x="1026.0" y="3581.5" font-size="10.5" fill="#111111" text-anchor="middle">hụt kỹ năng từ AI</text>
+<rect x="353.0" y="3638" width="214" height="48" fill="#ffffff" stroke="#000000" stroke-width="1.3" rx="16" ry="16" />
+<text x="460.0" y="3659.0" font-size="10.5" fill="#111111" text-anchor="middle">23. Hiển thị biểu đồ</text>
+<text x="460.0" y="3673.0" font-size="10.5" fill="#111111" text-anchor="middle">thống kê và kỹ năng thiếu</text>
+<rect x="73.0" y="3730" width="214" height="48" fill="#ffffff" stroke="#000000" stroke-width="1.3" rx="16" ry="16" />
+<text x="180.0" y="3751.0" font-size="10.5" fill="#111111" text-anchor="middle">24. [Admin] Bấm xuất</text>
+<text x="180.0" y="3765.0" font-size="10.5" fill="#111111" text-anchor="middle">file kết quả OJT</text>
+<rect x="633.0" y="3822" width="214" height="48" fill="#ffffff" stroke="#000000" stroke-width="1.3" rx="16" ry="16" />
+<text x="740.0" y="3850.0" font-size="10.5" fill="#111111" text-anchor="middle">25. Tạo file kết quả OJT</text>
+<polygon points="917.0,3914 1107.0,3914 1123.0,3937.0 1107.0,3960 917.0,3960" fill="#ffffff" stroke="#000000" stroke-width="1.3" />
+<text x="1014.0" y="3934.5" font-size="10.5" fill="#111111" text-anchor="middle">26. Gửi file kết</text>
+<text x="1014.0" y="3947.5" font-size="10.5" fill="#111111" text-anchor="middle">quả OJT sang FAP</text>
+<circle cx="180.0" cy="4017.0" r="13.0" fill="#ffffff" stroke="#000000" stroke-width="1.6" />
+<circle cx="180.0" cy="4017.0" r="8.0" fill="#000000" stroke="none" />
+<text x="180.0" y="4044" font-size="10" font-weight="bold" fill="#444444" text-anchor="middle">Kết thúc: sinh viên đã chốt một vị trí OJT</text>
+<rect x="543" y="432" width="167" height="16" fill="#ffffff"/>
+<text x="626" y="444" font-size="10.5" font-weight="bold" fill="#000000" text-anchor="middle">[Chưa PASSED hoặc hạn sai]</text>
+<rect x="709" y="489" width="61" height="16" fill="#ffffff"/>
+<text x="740" y="501" font-size="10.5" font-weight="bold" fill="#000000" text-anchor="middle">[Hợp lệ]</text>
+<rect x="662" y="1439" width="156" height="16" fill="#ffffff"/>
+<text x="740" y="1451" font-size="10.5" font-weight="bold" fill="#000000" text-anchor="middle">[Quá hạn không phản hồi]</text>
+<rect x="769" y="1386" width="91" height="16" fill="#ffffff"/>
+<text x="814" y="1398" font-size="10.5" font-weight="bold" fill="#000000" text-anchor="middle">[Có phản hồi]</text>
+<rect x="706" y="1817" width="67" height="16" fill="#ffffff"/>
+<text x="740" y="1829" font-size="10.5" font-weight="bold" fill="#000000" text-anchor="middle">[Decline]</text>
+<rect x="770" y="1764" width="61" height="16" fill="#ffffff"/>
+<text x="801" y="1776" font-size="10.5" font-weight="bold" fill="#000000" text-anchor="middle">[Accept]</text>
+</svg>
