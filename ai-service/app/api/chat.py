@@ -1,0 +1,50 @@
+"""Internal endpoints for RAG Chatbot (SV-AI3) and Knowledge Base (FN-ADM-22/23)."""
+
+from fastapi import APIRouter, Depends
+
+from app.api.deps import get_llm_client, get_vector_store
+from app.clients.llm import GeminiClient
+from app.clients.vector_store import QdrantVectorStore
+from app.core.config import Settings, get_settings
+from app.core.security import verify_internal_key
+from app.modules.knowledge_base.service import ingest_knowledge, remove_knowledge
+from app.modules.rag_chat.service import answer_rag_chat
+from app.schemas.chat import (
+    ChatRequest,
+    ChatResponse,
+    KnowledgeIngestRequest,
+    KnowledgeIngestResponse,
+    KnowledgeRemoveRequest,
+    KnowledgeRemoveResponse,
+)
+
+router = APIRouter(prefix="/internal", dependencies=[Depends(verify_internal_key)])
+
+
+@router.post("/chat", response_model=ChatResponse)
+def post_chat(
+    req: ChatRequest,
+    llm: GeminiClient = Depends(get_llm_client),
+    vector_store: QdrantVectorStore = Depends(get_vector_store),
+) -> ChatResponse:
+    return answer_rag_chat(req, llm=llm, vector_store=vector_store)
+
+
+@router.post("/knowledge/ingest", response_model=KnowledgeIngestResponse)
+async def post_knowledge_ingest(
+    req: KnowledgeIngestRequest,
+    llm: GeminiClient = Depends(get_llm_client),
+    vector_store: QdrantVectorStore = Depends(get_vector_store),
+    settings: Settings = Depends(get_settings),
+) -> KnowledgeIngestResponse:
+    return await ingest_knowledge(
+        req, llm=llm, vector_store=vector_store, settings=settings
+    )
+
+
+@router.post("/knowledge/remove", response_model=KnowledgeRemoveResponse)
+def post_knowledge_remove(
+    req: KnowledgeRemoveRequest,
+    vector_store: QdrantVectorStore = Depends(get_vector_store),
+) -> KnowledgeRemoveResponse:
+    return remove_knowledge(req, vector_store=vector_store)
