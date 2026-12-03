@@ -628,6 +628,91 @@ public sealed class AiService : IAiService
             false);
     }
 
+    public async Task<AskChatbotResultDto> EscalateDirectToQhdnAsync(
+        CurrentUserContext user, int sessionId, AskChatbotRequest request, CancellationToken ct = default)
+    {
+        if (sessionId <= 0 || request is null || string.IsNullOrWhiteSpace(request.Message))
+            throw new BusinessException(400, ErrorCodes.Validation, "Câu hỏi gửi Phòng QHDN không được để trống.");
+
+        var trimmed = request.Message.Trim();
+        if (trimmed.Length > 1000)
+            throw new BusinessException(400, ErrorCodes.Validation, "Câu hỏi không được vượt quá 1000 ký tự.");
+
+        var profileId = await _db.StudentProfiles.AsNoTracking()
+            .Where(s => s.AccountId == user.AccountId && s.DeletedAt == null)
+            .Select(s => (int?)s.StudentProfileId)
+            .FirstOrDefaultAsync(ct)
+            ?? throw new BusinessException(404, ErrorCodes.NotFound, "Không tìm thấy hồ sơ sinh viên.");
+
+        var termCode = await _db.ChatSessions.AsNoTracking()
+            .Where(s => s.ChatSessionId == sessionId && s.StudentProfileId == profileId)
+            .Select(s => s.ContextTermCode)
+            .FirstOrDefaultAsync(ct)
+            ?? await _db.OjtTerms.AsNoTracking().Where(t => t.IsCurrent).Select(t => t.TermCode).FirstOrDefaultAsync(ct);
+
+        var now = DateTime.UtcNow;
+        // Tạo phiên riêng cho câu hỏi gửi trực tiếp P. QHDN để không xen vào luồng chat AI hiện tại
+        var directSession = new ChatSession
+        {
+            StudentProfileId = profileId,
+            ContextTermCode = termCode,
+            IsClosed = false,
+            CreatedAt = now,
+            UpdatedAt = now
+        };
+        _db.ChatSessions.Add(directSession);
+        await _db.SaveChangesAsync(ct);
+
+        var questionMsg = new ChatMessage
+        {
+            ChatSessionId = directSession.ChatSessionId,
+            SenderRole = ChatSenderRole.STUDENT,
+            MessageText = trimmed,
+            IsEscalated = true,
+            HandlingStatus = ChatHandlingStatus.PENDING,
+            EscalatedAt = now,
+            SentAt = now
+        };
+        _db.ChatMessages.Add(questionMsg);
+        await _db.SaveChangesAsync(ct);
+
+        var adminIds = await _db.Accounts.AsNoTracking()
+            .Where(a => a.AccountRole == AccountRole.ADMIN && a.AccountStatus == AccountStatus.ACTIVE && a.DeletedAt == null)
+            .Select(a => a.AccountId)
+            .ToListAsync(ct);
+        foreach (var adminId in adminIds)
+        {
+            _db.Notifications.Add(new Notification
+            {
+                AccountId = adminId,
+                NotificationChannel = NotificationChannel.IN_APP,
+                NotificationType = "CHAT_ESCALATED",
+                TitleText = "Sinh viên gửi câu hỏi trực tiếp tới P. QHDN",
+                BodyText = trimmed.Length <= 200 ? trimmed : trimmed[..200],
+                RelatedEntityType = "CHAT_MESSAGE",
+                RelatedEntityId = questionMsg.ChatMessageId,
+                DeduplicationKey = $"CHAT_ESCALATED:{questionMsg.ChatMessageId}:{adminId}",
+                ScheduledAt = now,
+                SentAt = now,
+                DeliveryStatus = NotificationDeliveryStatus.SENT,
+                RetryCount = 0,
+                CreatedAt = now,
+                UpdatedAt = now
+            });
+        }
+
+        await _db.SaveChangesAsync(ct);
+
+        return new AskChatbotResultDto(
+            questionMsg.ChatMessageId,
+            questionMsg.ChatMessageId,
+            trimmed,
+            new List<ChatCitationDto>(),
+            true,
+            ChatHandlingStatus.PENDING.ToString(),
+            false);
+    }
+
     public async Task<PagedResult<ChatHistoryItemDto>> GetChatHistoryAsync(
         CurrentUserContext user, int sessionId, int page, int pageSize, CancellationToken ct = default)
     {
@@ -1228,14 +1313,39 @@ public sealed class AiService : IAiService
             if (sp.StartsWith("drive/dn_ojt/", StringComparison.OrdinalIgnoreCase))
             {
                 var name = sp["drive/dn_ojt/".Length..];
-                path = Path.Combine(drive, "OJT UPDATE", "DN TIẾP NHẬN OJT ( DS NÀY CÒN CẬP NHẬT LIÊN TỤC )", name);
+                var dnOjtDir = Path.Combine(drive, "OJT UPDATE", "DN TIẾP NHẬN OJT ( DS NÀY CÒN CẬP NHẬT LIÊN TỤC )");
+                var candidate = Path.Combine(dnOjtDir, name);
+                if (File.Exists(candidate))
+                {
+                    path = candidate;
+                }
+                else if (Directory.Exists(dnOjtDir))
+                {
+                    var numMatch = System.Text.RegularExpressions.Regex.Match(name, @"^(\d+)[._\s]");
+                    if (numMatch.Success)
+                    {
+                        var prefix = numMatch.Groups[1].Value;
+                        path = Directory.GetFiles(dnOjtDir, "*.pdf")
+                            .FirstOrDefault(f =>
+                            {
+                                var fn = Path.GetFileName(f);
+                                var fm = System.Text.RegularExpressions.Regex.Match(fn, @"^(\d+)[._\s]");
+                                return fm.Success && fm.Groups[1].Value == prefix;
+                            });
+                    }
+                }
             }
             else if (vp == "vec-kdoc-reg-01")
                 path = Path.Combine(drive, "OJT UPDATE", "TÀI LIỆU VÀ FORM ĐÁNH GIÁ OJT", "TÀI LIỆU HƯỚNG DẪN SV OJT.pdf");
             else if (vp.StartsWith("vec-kdoc-faq-", StringComparison.OrdinalIgnoreCase) || sp.EndsWith("faq_ojt.xlsx", StringComparison.OrdinalIgnoreCase))
                 path = Path.Combine(drive, "OJT UPDATE", "TÀI LIỆU VÀ FORM ĐÁNH GIÁ OJT", "FAQ_OJT.xlsx");
             else if (vp == "vec-kdoc-reg-03")
-                path = Path.Combine(drive, "OJT UPDATE", "TÀI LIỆU VÀ FORM ĐÁNH GIÁ OJT", "ĐÁNH GIÁ CUỐI KỲ SV OJT.xlsx");
+            {
+                var pdfPath = Path.Combine(drive, "OJT UPDATE", "TÀI LIỆU VÀ FORM ĐÁNH GIÁ OJT", "ĐÁNH GIÁ CUỐI KỲ SV OJT.pdf");
+                path = File.Exists(pdfPath)
+                    ? pdfPath
+                    : Path.Combine(drive, "OJT UPDATE", "TÀI LIỆU VÀ FORM ĐÁNH GIÁ OJT", "ĐÁNH GIÁ CUỐI KỲ SV OJT.xlsx");
+            }
             else if (vp == "vec-kdoc-ann-01")
                 path = Path.Combine(drive, "OJT UPDATE", "Timeline OJT.jpg");
             else if (vp == "vec-kdoc-ann-02")
@@ -1258,7 +1368,12 @@ public sealed class AiService : IAiService
                 path ??= FindGmailPdf(gmailDir, "[OJT SPRING 2027] ĐĂNG KÝ DOANH NGHIỆP") ?? FindGmailPdf(gmailDir, "ĐĂNG KÝ DOANH NGHIỆP");
             }
             else if (vp == "vec-kdoc-reg-02")
-                path = Path.Combine(drive, "OJT UPDATE", "FORM ĐƠN ĐỀ XUẤT DOANH NGHIỆP", "BIÊN BẢN THỎA THUẬN OJT- MOU.docx");
+            {
+                var pdfPath = Path.Combine(drive, "OJT UPDATE", "FORM ĐƠN ĐỀ XUẤT DOANH NGHIỆP", "BIÊN BẢN THỎA THUẬN OJT- MOU.pdf");
+                path = File.Exists(pdfPath)
+                    ? pdfPath
+                    : Path.Combine(drive, "OJT UPDATE", "FORM ĐƠN ĐỀ XUẤT DOANH NGHIỆP", "BIÊN BẢN THỎA THUẬN OJT- MOU.docx");
+            }
         }
 
         if (path is null && !string.IsNullOrWhiteSpace(sp) && _fileStorage is LocalFileStorage lfs)

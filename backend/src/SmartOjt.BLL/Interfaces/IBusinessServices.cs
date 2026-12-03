@@ -103,6 +103,7 @@ public interface IAiService
     Task<NlRescheduleResultDto> SuggestRescheduleSlotsAsync(CurrentUserContext user, NlRescheduleRequest request, CancellationToken ct = default);
     Task<ChatSessionDto> CreateChatSessionAsync(CurrentUserContext user, CancellationToken ct = default);
     Task<AskChatbotResultDto> AskChatbotAsync(CurrentUserContext user, int sessionId, AskChatbotRequest request, CancellationToken ct = default);
+    Task<AskChatbotResultDto> EscalateDirectToQhdnAsync(CurrentUserContext user, int sessionId, AskChatbotRequest request, CancellationToken ct = default);
     Task<PagedResult<ChatHistoryItemDto>> GetChatHistoryAsync(CurrentUserContext user, int sessionId, int page, int pageSize, CancellationToken ct = default);
     Task<RateChatbotResultDto> RateChatbotAnswerAsync(CurrentUserContext user, long messageId, RateChatbotAnswerRequest request, CancellationToken ct = default);
     Task<object> GetKnowledgeDocumentAsync(int documentId, CancellationToken ct = default);
@@ -150,7 +151,7 @@ public interface IReportService
 
 public interface IKnowledgeService
 {
-    Task<PagedResult<KnowledgeDocumentItemDto>> ListKnowledgeDocumentsAsync(int page, int pageSize, string? documentType, bool? isActive, string? applicableTermCode, string? keyword, CancellationToken ct = default);
+    Task<PagedResult<KnowledgeDocumentItemDto>> ListKnowledgeDocumentsAsync(int page, int pageSize, string? documentType, bool? isActive, string? applicableTermCode, string? keyword, CancellationToken ct = default, bool? isMandatory = null);
     Task<UploadKnowledgeDocumentResultDto> UploadKnowledgeDocumentAsync(Stream fileStream, string fileName, long fileSize, string documentTitle, string sourceName, string documentType, string? applicableTermCode, DateTime effectiveFromAt, DateTime? effectiveToAt, string? confidenceLevel, bool isMandatory = false, CancellationToken ct = default);
     Task<DeactivateKnowledgeDocumentResultDto> DeactivateKnowledgeDocumentAsync(int documentId, CancellationToken ct = default);
     Task<DeactivateKnowledgeDocumentResultDto> ReactivateKnowledgeDocumentAsync(int documentId, CancellationToken ct = default);

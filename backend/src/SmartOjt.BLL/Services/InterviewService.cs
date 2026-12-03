@@ -160,7 +160,7 @@ public sealed class InterviewService : IInterviewService
         Br06CrossTenantIsolationRule.EnsureSameOwner(iv.Application.TermEnrollment.StudentProfileId, profileId, "Ca phỏng vấn không thuộc sinh viên này.");
 
         if (!InterviewStateMachine.CanTransition(iv.InterviewStatus, InterviewStatus.CONFIRMED)
-            || iv.Application.ApplicationStatus != ApplicationStatus.SHORTLISTED)
+            || iv.Application.ApplicationStatus is not (ApplicationStatus.SHORTLISTED or ApplicationStatus.INTERVIEW_SCHEDULED))
         {
             throw new BusinessException(422, ErrorCodes.StateInvalidTransition, "Ca phỏng vấn hoặc đơn không ở trạng thái hợp lệ để xác nhận.");
         }
@@ -181,18 +181,21 @@ public sealed class InterviewService : IInterviewService
         iv.UpdatedAt = now;
 
         var prevAppStatus = iv.Application.ApplicationStatus;
-        iv.Application.ApplicationStatus = ApplicationStatus.INTERVIEW_SCHEDULED;
-        iv.Application.UpdatedAt = now;
-
-        _db.ApplicationStatusHistories.Add(new ApplicationStatusHistory
+        if (prevAppStatus != ApplicationStatus.INTERVIEW_SCHEDULED)
         {
-            ApplicationId = iv.ApplicationId,
-            FromStatus = prevAppStatus,
-            ToStatus = ApplicationStatus.INTERVIEW_SCHEDULED,
-            ChangedByAccountId = user.AccountId,
-            ChangeReason = "Sinh viên xác nhận ca phỏng vấn",
-            ChangedAt = now
-        });
+            iv.Application.ApplicationStatus = ApplicationStatus.INTERVIEW_SCHEDULED;
+            iv.Application.UpdatedAt = now;
+
+            _db.ApplicationStatusHistories.Add(new ApplicationStatusHistory
+            {
+                ApplicationId = iv.ApplicationId,
+                FromStatus = prevAppStatus,
+                ToStatus = ApplicationStatus.INTERVIEW_SCHEDULED,
+                ChangedByAccountId = user.AccountId,
+                ChangeReason = "Sinh viên xác nhận ca phỏng vấn",
+                ChangedAt = now
+            });
+        }
 
         await _db.SaveChangesAsync(ct);
 
