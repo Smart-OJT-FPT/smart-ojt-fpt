@@ -120,12 +120,13 @@ public sealed class AuthService : IAuthService
 
     public async Task<FeidLoginResultDto> LogInWithFeidAsync(FeidLoginRequest request, string? clientIp, CancellationToken ct = default)
     {
-        if (string.IsNullOrWhiteSpace(request.Username) || request.Username.Length > 50 || string.IsNullOrWhiteSpace(request.Password))
+        if (string.IsNullOrWhiteSpace(request.Username) || request.Username.Length > 254 || string.IsNullOrWhiteSpace(request.Password))
             throw new BusinessException(400, ErrorCodes.Validation, "Tên đăng nhập và mật khẩu là bắt buộc.");
 
         var username = request.Username.Trim();
         var account = await _db.Accounts
-            .FirstOrDefaultAsync(a => a.FeidUsername == username && a.LoginProvider == LoginProvider.FEID && a.DeletedAt == null, ct);
+            .FirstOrDefaultAsync(a => (username.Contains('@') ? a.Email.ToLower() == username.ToLower() : a.FeidUsername == username)
+                && a.LoginProvider == LoginProvider.FEID && a.DeletedAt == null, ct);
 
         if (account is null)
         {
@@ -237,8 +238,8 @@ public sealed class AuthService : IAuthService
             .FirstOrDefaultAsync(a => a.AccountId == user.AccountId && a.DeletedAt == null, ct)
             ?? throw new BusinessException(404, ErrorCodes.NotFound, "Không tìm thấy tài khoản.");
 
-        if (account.LoginProvider != LoginProvider.FEID || account.AccountRole != AccountRole.STUDENT)
-            throw new BusinessException(403, ErrorCodes.Forbidden, "Chỉ tài khoản FEID của sinh viên mới hỗ trợ đổi mật khẩu.");
+        if (account.LoginProvider != LoginProvider.FEID || (account.AccountRole != AccountRole.STUDENT && account.AccountRole != AccountRole.RECRUITER))
+            throw new BusinessException(403, ErrorCodes.Forbidden, "Tài khoản này không hỗ trợ đổi mật khẩu.");
 
         if (string.IsNullOrEmpty(account.PasswordHash) || !BCrypt.Net.BCrypt.Verify(request.CurrentPassword, account.PasswordHash))
             throw new BusinessException(422, ErrorCodes.AuthCurrentPasswordIncorrect, "Mật khẩu hiện tại không chính xác.");
@@ -400,8 +401,8 @@ public sealed class AuthService : IAuthService
         var account = await _db.Accounts.FirstOrDefaultAsync(a => a.AccountId == accountId && a.DeletedAt == null, ct)
             ?? throw new BusinessException(404, ErrorCodes.NotFound, "Không tìm thấy tài khoản.");
 
-        if (account.LoginProvider == LoginProvider.FEID && targetRole.HasValue && targetRole.Value != AccountRole.STUDENT)
-            throw new BusinessException(409, ErrorCodes.Conflict, "Tài khoản FEID chỉ dành cho sinh viên.");
+        if (account.LoginProvider == LoginProvider.FEID && targetRole.HasValue && targetRole.Value == AccountRole.ADMIN)
+            throw new BusinessException(409, ErrorCodes.Conflict, "Tài khoản dùng mật khẩu chỉ hỗ trợ vai trò sinh viên hoặc doanh nghiệp.");
 
         var losingAdminActive = account.AccountRole == AccountRole.ADMIN && account.AccountStatus == AccountStatus.ACTIVE
             && (targetStatus == AccountStatus.LOCKED || (targetRole.HasValue && targetRole.Value != AccountRole.ADMIN));

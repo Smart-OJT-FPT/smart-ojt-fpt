@@ -15,11 +15,11 @@ public sealed class OrganizationsController : BaseApiController
     public OrganizationsController(IOrganizationService orgService) => _orgService = orgService;
 
     /// <summary>FN-ORG-01: Đăng ký đơn vị tiếp nhận chờ Admin duyệt (UC-38, BR-ADM-ORG-001).</summary>
-    [HttpPost("organizations/registrations")]
-    [AllowAnonymous]
+    [HttpPost("admin/organizations")]
+    [Authorize(Policy = RolePolicies.Admin)]
     [ProducesResponseType(typeof(ApiResponse<RegisterOrganizationResultDto>), StatusCodes.Status201Created)]
-    public async Task<IActionResult> RegisterOrganization([FromBody] RegisterOrganizationRequest request, CancellationToken ct)
-        => CreatedEnvelope(await _orgService.RegisterOrganizationAsync(request, ct), "Đăng ký đơn vị thành công. Hồ sơ đang chờ Quản trị viên phê duyệt.");
+    public async Task<IActionResult> CreateOrganization([FromBody] AdminCreateOrganizationRequest request, CancellationToken ct)
+        => CreatedEnvelope(await _orgService.AdminCreateOrganizationAsync(GetCurrentUser(), request, ct), "Tạo đơn vị thành công.");
 
     /// <summary>FN-ORG-02: Xem hồ sơ đơn vị của tôi (UC-17, BR-AUTH-004).</summary>
     [HttpGet("organizations/me")]
