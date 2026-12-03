@@ -442,22 +442,41 @@ public sealed class PostingService : IPostingService
         }
 
         var total = await query.CountAsync(ct);
-        var items = await query
+        var rawItems = await query
             .OrderByDescending(p => p.UpdatedAt)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
-            .Select(p => new AdminPostingItemDto(
+            .Select(p => new
+            {
                 p.JobPostingId,
                 p.PostingTitle,
                 p.OrganizationId,
-                p.Organization.OrganizationName,
-                p.Organization.ApprovalStatus.ToString(),
+                OrganizationName = p.Organization.OrganizationName,
+                OrganizationApprovalStatus = p.Organization.ApprovalStatus.ToString(),
                 p.OjtTermId,
                 p.QuotaCount,
                 p.DeadlineAt,
-                p.PostingStatus.ToString(),
-                p.UpdatedAt))
+                PostingStatus = p.PostingStatus.ToString(),
+                p.UpdatedAt,
+                HeldOffersCount = _db.Offers.Count(o => o.Application.JobPostingId == p.JobPostingId && (o.OfferStatus == OfferStatus.OFFERED || o.OfferStatus == OfferStatus.ACCEPTED)),
+                AcceptedCount = _db.Offers.Count(o => o.Application.JobPostingId == p.JobPostingId && o.OfferStatus == OfferStatus.ACCEPTED),
+            })
             .ToListAsync(ct);
+
+        var items = rawItems.Select(p => new AdminPostingItemDto(
+            p.JobPostingId,
+            p.PostingTitle,
+            p.OrganizationId,
+            p.OrganizationName,
+            p.OrganizationApprovalStatus,
+            p.OjtTermId,
+            p.QuotaCount,
+            p.DeadlineAt,
+            p.PostingStatus,
+            p.UpdatedAt,
+            p.HeldOffersCount,
+            p.AcceptedCount,
+            Math.Max(0, p.QuotaCount - p.HeldOffersCount))).ToList();
 
         var totalPages = (int)Math.Ceiling(total / (double)pageSize);
         return new AdminPostingListDto(requiresApproval, items, page, pageSize, total, totalPages);

@@ -11102,3 +11102,106 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+  /admin/proposals:
+    get:
+      tags:
+      - ADM
+      operationId: adminListProposals
+      summary: Danh sách đề xuất doanh nghiệp ngoài danh sách
+      description: 'Quản trị viên xem danh sách hồ sơ đề xuất doanh nghiệp của sinh viên theo kỳ và trạng thái. Auth: ADMIN.'
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: page
+        in: query
+        schema:
+          type: integer
+          default: 1
+      - name: pageSize
+        in: query
+        schema:
+          type: integer
+          default: 20
+      - name: status
+        in: query
+        schema:
+          type: string
+      - name: keyword
+        in: query
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Lấy danh sách đề xuất thành công.
+  /admin/proposals/{proposalId}/decision:
+    patch:
+      tags:
+      - ADM
+      operationId: adminDecideProposal
+      summary: Duyệt / Từ chối / Yêu cầu bổ sung đề xuất doanh nghiệp
+      description: 'Quản trị viên quyết định APPROVE, REJECT, NEED_SUPPLEMENT hoặc CONFIRM_HARDCOPY và tự động gửi thông báo cho sinh viên. Auth: ADMIN.'
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: proposalId
+        in: path
+        required: true
+        schema:
+          type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decision]
+              properties:
+                decision:
+                  type: string
+                  enum: [APPROVE, NEED_SUPPLEMENT, CONFIRM_HARDCOPY, REJECT]
+                reviewNote:
+                  type: string
+                  nullable: true
+      responses:
+        '200':
+          description: Cập nhật quyết định đề xuất thành công.
+  /proposals/{proposalId}:
+    get:
+      tags:
+      - ADM
+      operationId: getProposalById
+      summary: Chi tiết hồ sơ đề xuất doanh nghiệp
+      description: 'Sinh viên chủ hồ sơ hoặc Quản trị viên xem chi tiết đề xuất doanh nghiệp và tài liệu đính kèm. Auth: STUDENT hoặc ADMIN.'
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: proposalId
+        in: path
+        required: true
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Lấy chi tiết đề xuất thành công.
+  /proposals/{proposalId}/documents/{documentId}/signed-url:
+    get:
+      tags:
+      - ADM
+      operationId: getProposalDocumentSignedUrl
+      summary: Lấy Signed URL tải tài liệu đề xuất doanh nghiệp
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: proposalId
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: documentId
+        in: path
+        required: true
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Tạo Signed URL thành công.

@@ -138,7 +138,10 @@ public sealed record AdminPostingItemDto(
     int QuotaCount,
     DateTime DeadlineAt,
     string PostingStatus,
-    DateTime? UpdatedAt);
+    DateTime? UpdatedAt,
+    int HeldOffersCount = 0,
+    int AcceptedCount = 0,
+    int RemainingQuota = 0);
 
 public sealed record AdminPostingListDto(
     bool RequiresAdminApproval,
@@ -315,9 +318,10 @@ public sealed record KnowledgeDocumentItemDto(
     DateTime? EffectiveToAt,
     string ConfidenceLevel,
     bool IsIndexed,
-    bool IsActive);
+    bool IsActive,
+    bool IsMandatory = false);
 
-public sealed record UploadKnowledgeDocumentResultDto(int DocumentId, string DocumentTitle, string? VectorPointId, bool IsActive);
+public sealed record UploadKnowledgeDocumentResultDto(int DocumentId, string DocumentTitle, string? VectorPointId, bool IsActive, bool IsMandatory = false);
 public sealed record DeactivateKnowledgeDocumentResultDto(int DocumentId, bool IsActive, bool VectorRemoved);
 
 public sealed record EscalatedQuestionItemDto(
@@ -328,7 +332,9 @@ public sealed record EscalatedQuestionItemDto(
     string? ContextTermCode,
     string QuestionText,
     string? HandlingStatus,
-    DateTime? EscalatedAt);
+    DateTime? EscalatedAt,
+    string? AnswerText = null,
+    DateTime? AnsweredAt = null);
 
 public sealed record AnswerEscalatedQuestionRequest(
     string AnswerText,
@@ -353,3 +359,85 @@ public sealed record ExportOjtResultsResultDto(
     int PlacedCount,
     int AwaitingAssignmentCount,
     string FileName);
+
+// --- Admin Student Approvals, AI Screening, 3-Wish FPT Software, Interviews & FAP Check ---
+public sealed record AdminStudentDetailDto(
+    int StudentProfileId,
+    int TermEnrollmentId,
+    string StudentCode,
+    string FullName,
+    string Email,
+    string MajorCode,
+    decimal? GpaValue,
+    string? PhoneNumber,
+    IReadOnlyList<string> Skills,
+    string? CvFileName,
+    string? CvSignedUrl,
+    string EnrollmentStatus,
+    string? EligibilityNote);
+
+public sealed record AdminUpdateEnrollmentStatusRequest(string Decision, string? Reason);
+public sealed record AdminUpdateEnrollmentStatusResultDto(int TermEnrollmentId, string EnrollmentStatus, string? EligibilityNote);
+
+public sealed record AdminAiCriteriaBreakdownDto(int SkillsScore, bool MajorMatch, int GpaScore, int WishPriority);
+public sealed record AdminAiRecommendationDto(
+    long AnalysisId,
+    int StudentProfileId,
+    string StudentCode,
+    string StudentName,
+    string MajorCode,
+    decimal Gpa,
+    int WishOrder,
+    int PostingId,
+    string PostingTitle,
+    string OrganizationName,
+    int MatchScore,
+    AdminAiCriteriaBreakdownDto CriteriaBreakdown,
+    string ReasonVi,
+    string ReasonEn,
+    string AdminDecision);
+
+public sealed record AdminAiDecisionRequest(string Decision);
+
+public sealed record AdminStudentWishSummaryDto(
+    int StudentProfileId,
+    string StudentCode,
+    string FullName,
+    string MajorCode,
+    int TotalWishes,
+    int RejectedCount,
+    string Status,
+    DateTime? AssignedInterviewAt);
+
+public sealed record AdminAssignFptSoftwareRequest(IReadOnlyList<int> StudentProfileIds, DateTime InterviewStartsAt, string? MeetingUrl = null);
+public sealed record AdminAssignFptSoftwareResultDto(int AssignedCount, string TargetOrganization, DateTime InterviewStartsAt);
+
+public sealed record AdminInterviewItemDto(
+    int InterviewId,
+    int ApplicationId,
+    string StudentCode,
+    string StudentName,
+    string OrganizationName,
+    string PostingTitle,
+    DateTime StartsAt,
+    DateTime EndsAt,
+    string? MeetingUrl,
+    bool FapConflictChecked,
+    string Status);
+
+public sealed record FapConflictItemDto(string CourseCode, string SlotLabel, DateTime StartsAt, DateTime EndsAt);
+public sealed record FapSuggestedSlotDto(DateTime StartsAt, DateTime EndsAt, string Label);
+public sealed record AdminFapConflictCheckRequest(string StudentCode, DateTime StartsAt, DateTime EndsAt);
+public sealed record AdminFapConflictCheckResultDto(bool HasConflict, IReadOnlyList<FapConflictItemDto> Conflicts, IReadOnlyList<FapSuggestedSlotDto> SuggestedSlots);
+
+public sealed record AdminCreateInterviewRequest(string StudentCode, int? OrganizationId, DateTime StartsAt, DateTime EndsAt, string MeetingUrl, string? Note = null);
+
+public sealed record ProposalPolicyCheckDto(string Criterion, bool Passed, string Detail);
+public sealed record AdminProposalAiReviewDto(
+    int EnterpriseProposalId,
+    int Score,
+    string Verdict,
+    string MajorFitSummary,
+    string Summary,
+    bool UsedAiService,
+    IReadOnlyList<ProposalPolicyCheckDto> PolicyChecks);

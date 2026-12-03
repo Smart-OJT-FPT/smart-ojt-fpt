@@ -42,6 +42,7 @@ public class AppDbContext : DbContext
     public DbSet<ChatMessageKnowledgeDocument> ChatMessageKnowledgeDocuments => Set<ChatMessageKnowledgeDocument>();
     public DbSet<EnterpriseProposal> EnterpriseProposals => Set<EnterpriseProposal>();
     public DbSet<EnterpriseProposalDocument> EnterpriseProposalDocuments => Set<EnterpriseProposalDocument>();
+    public DbSet<StudentFapSchedule> StudentFapSchedules => Set<StudentFapSchedule>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -76,6 +77,7 @@ public class AppDbContext : DbContext
         modelBuilder.ApplyConfiguration(new ChatMessageKnowledgeDocumentConfiguration());
         modelBuilder.ApplyConfiguration(new EnterpriseProposalConfiguration());
         modelBuilder.ApplyConfiguration(new EnterpriseProposalDocumentConfiguration());
+        modelBuilder.ApplyConfiguration(new StudentFapScheduleConfiguration());
 
         modelBuilder.Entity<Account>()
             .HasOne(a => a.StudentProfile)

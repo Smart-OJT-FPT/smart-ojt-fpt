@@ -16,6 +16,7 @@ public sealed class AdminController : BaseApiController
     private readonly ITermService _termService;
     private readonly IReportService _reportService;
     private readonly IKnowledgeService _knowledgeService;
+    private readonly IAdminWorkflowService _workflowService;
 
     public AdminController(
         IOrganizationService orgService,
@@ -23,7 +24,8 @@ public sealed class AdminController : BaseApiController
         IAuthService authService,
         ITermService termService,
         IReportService reportService,
-        IKnowledgeService knowledgeService)
+        IKnowledgeService knowledgeService,
+        IAdminWorkflowService workflowService)
     {
         _orgService = orgService;
         _postingService = postingService;
@@ -31,6 +33,7 @@ public sealed class AdminController : BaseApiController
         _termService = termService;
         _reportService = reportService;
         _knowledgeService = knowledgeService;
+        _workflowService = workflowService;
     }
 
     /// <summary>FN-ADM-01: Danh sách đơn vị tiếp nhận (UC-30).</summary>
@@ -207,7 +210,8 @@ public sealed class AdminController : BaseApiController
         [FromForm] DateTime effectiveFromAt,
         [FromForm] DateTime? effectiveToAt,
         [FromForm] string? confidenceLevel,
-        CancellationToken ct)
+        [FromForm] bool isMandatory = false,
+        CancellationToken ct = default)
     {
         if (file is null)
             throw new BusinessException(400, ErrorCodes.Validation, "Thiếu tệp tài liệu tri thức (file).");
@@ -215,7 +219,7 @@ public sealed class AdminController : BaseApiController
         await using var stream = file.OpenReadStream();
         var data = await _knowledgeService.UploadKnowledgeDocumentAsync(
             stream, file.FileName, file.Length, documentTitle, sourceName, documentType,
-            applicableTermCode, effectiveFromAt, effectiveToAt, confidenceLevel, ct);
+            applicableTermCode, effectiveFromAt, effectiveToAt, confidenceLevel, isMandatory, ct);
         return CreatedEnvelope(data, "Tải lên và lập chỉ mục tài liệu tri thức thành công.");
     }
 
@@ -225,6 +229,13 @@ public sealed class AdminController : BaseApiController
     [ProducesResponseType(typeof(ApiResponse<DeactivateKnowledgeDocumentResultDto>), StatusCodes.Status200OK)]
     public async Task<IActionResult> DeactivateKnowledgeDocument(int documentId, CancellationToken ct)
         => OkEnvelope(await _knowledgeService.DeactivateKnowledgeDocumentAsync(documentId, ct), "Đã vô hiệu hóa tài liệu tri thức.");
+
+    /// <summary>Kích hoạt lại tài liệu tri thức đã vô hiệu.</summary>
+    [HttpPatch("admin/knowledge-documents/{documentId:int}/reactivate")]
+    [Authorize(Policy = RolePolicies.Admin)]
+    [ProducesResponseType(typeof(ApiResponse<DeactivateKnowledgeDocumentResultDto>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> ReactivateKnowledgeDocument(int documentId, CancellationToken ct)
+        => OkEnvelope(await _knowledgeService.ReactivateKnowledgeDocumentAsync(documentId, ct), "Đã kích hoạt lại tài liệu tri thức.");
 
     /// <summary>FN-ADM-24: Danh sách câu hỏi chatbot chuyển tiếp lên QHDN (UC-42, BR-AI-RAG-002).</summary>
     [HttpGet("admin/chat-escalations")]
@@ -247,4 +258,74 @@ public sealed class AdminController : BaseApiController
     [ProducesResponseType(typeof(ApiResponse<ExportOjtResultsResultDto>), StatusCodes.Status200OK)]
     public async Task<IActionResult> ExportOjtResultsToFap(int termId, [FromBody] ExportOjtResultsRequest? request, CancellationToken ct)
         => OkEnvelope(await _reportService.ExportOjtResultsToFapAsync(termId, request ?? new ExportOjtResultsRequest(), ct), "Xuất kết quả OJT sang FAP thành công.");
+
+    /// <summary>Xem chi tiết hồ sơ sinh viên & CV cho Admin.</summary>
+    [HttpGet("admin/students/{studentProfileId:int}")]
+    [Authorize(Policy = RolePolicies.Admin)]
+    [ProducesResponseType(typeof(ApiResponse<AdminStudentDetailDto>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetAdminStudentDetail(int studentProfileId, CancellationToken ct)
+        => OkEnvelope(await _workflowService.GetStudentDetailAsync(studentProfileId, ct), "Lấy hồ sơ sinh viên thành công.");
+
+    /// <summary>Duyệt / Từ chối hồ sơ sinh viên tham gia kỳ OJT kèm thông báo.</summary>
+    [HttpPatch("admin/enrollments/{termEnrollmentId:int}/status")]
+    [Authorize(Policy = RolePolicies.Admin)]
+    [ProducesResponseType(typeof(ApiResponse<AdminUpdateEnrollmentStatusResultDto>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> UpdateEnrollmentStatus(int termEnrollmentId, [FromBody] AdminUpdateEnrollmentStatusRequest request, CancellationToken ct)
+        => OkEnvelope(await _workflowService.UpdateEnrollmentStatusAsync(GetCurrentUser(), termEnrollmentId, request, ct), "Đã cập nhật trạng thái hồ sơ sinh viên.");
+
+    /// <summary>AI sàng lọc & gợi ý doanh nghiệp phù hợp cho sinh viên.</summary>
+    [HttpPost("admin/ai/student-recommendations")]
+    [Authorize(Policy = RolePolicies.Admin)]
+    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<AdminAiRecommendationDto>>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetAiStudentRecommendations([FromQuery] int? termId = null, CancellationToken ct = default)
+        => OkEnvelope(await _workflowService.GetAiStudentRecommendationsAsync(GetCurrentUser(), termId, ct), "Phân tích gợi ý AI thành công.");
+
+    /// <summary>Admin xác nhận / từ chối kết quả AI sàng lọc.</summary>
+    [HttpPatch("admin/ai/student-recommendations/{analysisId:long}/decision")]
+    [Authorize(Policy = RolePolicies.Admin)]
+    [ProducesResponseType(typeof(ApiResponse<AdminAiRecommendationDto>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> DecideAiRecommendation(long analysisId, [FromBody] AdminAiDecisionRequest request, CancellationToken ct)
+        => OkEnvelope(await _workflowService.DecideAiRecommendationAsync(GetCurrentUser(), analysisId, request, ct), "Đã cập nhật quyết định AI.");
+
+    /// <summary>Danh sách nguyện vọng & điều kiện đẩy FPT Software theo kỳ.</summary>
+    [HttpGet("admin/terms/{termId:int}/fpt-software-assignments")]
+    [Authorize(Policy = RolePolicies.Admin)]
+    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<AdminStudentWishSummaryDto>>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> ListStudentWishSummaries(int termId, CancellationToken ct)
+        => OkEnvelope(await _workflowService.ListStudentWishSummariesAsync(termId, ct), "Lấy danh sách nguyện vọng thành công.");
+
+    /// <summary>Đẩy sinh viên trượt 3 nguyện vọng vào FPT Software kèm lịch phỏng vấn.</summary>
+    [HttpPost("admin/terms/{termId:int}/fpt-software-assignments")]
+    [Authorize(Policy = RolePolicies.Admin)]
+    [ProducesResponseType(typeof(ApiResponse<AdminAssignFptSoftwareResultDto>), StatusCodes.Status201Created)]
+    public async Task<IActionResult> AssignFptSoftwareFallback(int termId, [FromBody] AdminAssignFptSoftwareRequest request, CancellationToken ct)
+        => CreatedEnvelope(await _workflowService.AssignFptSoftwareFallbackAsync(GetCurrentUser(), termId, request, ct), "Đã phân bổ sinh viên vào FPT Software.");
+
+    /// <summary>Danh sách lịch phỏng vấn toàn hệ thống cho Admin.</summary>
+    [HttpGet("admin/interviews")]
+    [Authorize(Policy = RolePolicies.Admin)]
+    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<AdminInterviewItemDto>>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> ListAdminInterviews(CancellationToken ct)
+        => OkEnvelope(await _workflowService.ListAdminInterviewsAsync(ct), "Lấy danh sách lịch phỏng vấn thành công.");
+
+    /// <summary>Kiểm tra trùng lịch học FAP & lịch phỏng vấn của sinh viên.</summary>
+    [HttpPost("admin/interviews/fap-conflict-check")]
+    [Authorize(Policy = RolePolicies.Admin)]
+    [ProducesResponseType(typeof(ApiResponse<AdminFapConflictCheckResultDto>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> CheckFapConflict([FromBody] AdminFapConflictCheckRequest request, CancellationToken ct)
+        => OkEnvelope(await _workflowService.CheckFapConflictAsync(request, ct), "Kiểm tra lịch FAP thành công.");
+
+    /// <summary>Admin tạo lịch phỏng vấn Google Meet & gửi thông báo sinh viên.</summary>
+    [HttpPost("admin/interviews")]
+    [Authorize(Policy = RolePolicies.Admin)]
+    [ProducesResponseType(typeof(ApiResponse<AdminInterviewItemDto>), StatusCodes.Status201Created)]
+    public async Task<IActionResult> CreateAdminInterview([FromBody] AdminCreateInterviewRequest request, CancellationToken ct)
+        => CreatedEnvelope(await _workflowService.CreateAdminInterviewAsync(GetCurrentUser(), request, ct), "Đã tạo cuộc họp Google Meet và gửi thông báo.");
+
+    /// <summary>AI thẩm định đề xuất doanh nghiệp theo quy chế OJT và chuyên ngành sinh viên.</summary>
+    [HttpPost("admin/proposals/{proposalId:int}/ai-review")]
+    [Authorize(Policy = RolePolicies.Admin)]
+    [ProducesResponseType(typeof(ApiResponse<AdminProposalAiReviewDto>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> ReviewProposalWithAi(int proposalId, CancellationToken ct)
+        => OkEnvelope(await _workflowService.ReviewProposalWithAiAsync(proposalId, ct), "AI thẩm định hồ sơ đề xuất thành công.");
 }

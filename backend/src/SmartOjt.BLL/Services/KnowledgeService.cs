@@ -71,7 +71,8 @@ public sealed class KnowledgeService : IKnowledgeService
                 d.EffectiveToAt,
                 d.ConfidenceLevel.ToString(),
                 d.VectorPointId != null,
-                d.IsActive))
+                d.IsActive,
+                d.IsMandatory))
             .ToListAsync(ct);
 
         var totalPages = (int)Math.Ceiling(total / (double)pageSize);
@@ -89,6 +90,7 @@ public sealed class KnowledgeService : IKnowledgeService
         DateTime effectiveFromAt,
         DateTime? effectiveToAt,
         string? confidenceLevel,
+        bool isMandatory = false,
         CancellationToken ct = default)
     {
         if (fileSize <= 0 || fileSize > 20L * 1024L * 1024L
@@ -125,6 +127,7 @@ public sealed class KnowledgeService : IKnowledgeService
             StoragePath = storagePath,
             VectorPointId = null,
             IsActive = true,
+            IsMandatory = isMandatory,
             CreatedAt = now
         };
         _db.KnowledgeDocuments.Add(doc);
@@ -162,7 +165,7 @@ public sealed class KnowledgeService : IKnowledgeService
         }
 
         await _cache.RemoveByPrefixAsync(RedisKeys.AiChatPrefix, ct);
-        return new UploadKnowledgeDocumentResultDto(doc.KnowledgeDocumentId, doc.DocumentTitle, doc.VectorPointId, doc.IsActive);
+        return new UploadKnowledgeDocumentResultDto(doc.KnowledgeDocumentId, doc.DocumentTitle, doc.VectorPointId, doc.IsActive, doc.IsMandatory);
     }
 
     public async Task<DeactivateKnowledgeDocumentResultDto> DeactivateKnowledgeDocumentAsync(int documentId, CancellationToken ct = default)
@@ -197,6 +200,22 @@ public sealed class KnowledgeService : IKnowledgeService
         return new DeactivateKnowledgeDocumentResultDto(doc.KnowledgeDocumentId, doc.IsActive, vectorRemoved);
     }
 
+    public async Task<DeactivateKnowledgeDocumentResultDto> ReactivateKnowledgeDocumentAsync(int documentId, CancellationToken ct = default)
+    {
+        if (documentId <= 0)
+            throw new BusinessException(400, ErrorCodes.Validation, "documentId không hợp lệ.");
+
+        var doc = await _db.KnowledgeDocuments.FirstOrDefaultAsync(d => d.KnowledgeDocumentId == documentId && d.DeletedAt == null, ct)
+            ?? throw new BusinessException(404, ErrorCodes.NotFound, "Không tìm thấy tài liệu tri thức.");
+
+        doc.IsActive = true;
+        doc.UpdatedAt = DateTime.UtcNow;
+        await _db.SaveChangesAsync(ct);
+
+        await _cache.RemoveByPrefixAsync(RedisKeys.AiChatPrefix, ct);
+        return new DeactivateKnowledgeDocumentResultDto(doc.KnowledgeDocumentId, doc.IsActive, false);
+    }
+
     public async Task<PagedResult<EscalatedQuestionItemDto>> ListEscalatedQuestionsAsync(
         int page, int pageSize, string? handlingStatus, string? termCode, CancellationToken ct = default)
     {
@@ -224,19 +243,39 @@ public sealed class KnowledgeService : IKnowledgeService
         var items = await ordered
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
-            .Select(m => new EscalatedQuestionItemDto(
+            .Select(m => new
+            {
                 m.ChatMessageId,
                 m.ChatSessionId,
                 m.ChatSession.StudentProfile.StudentCode,
-                m.ChatSession.StudentProfile.FullName,
+                StudentName = m.ChatSession.StudentProfile.FullName,
                 m.ChatSession.ContextTermCode,
                 m.MessageText,
-                m.HandlingStatus != null ? m.HandlingStatus.ToString() : null,
-                m.EscalatedAt))
+                HandlingStatus = m.HandlingStatus != null ? m.HandlingStatus.ToString() : null,
+                m.EscalatedAt,
+                m.SentAt,
+                Answer = _db.ChatMessages
+                    .Where(a => a.ChatSessionId == m.ChatSessionId && a.SenderRole == ChatSenderRole.ADMIN && a.SentAt >= m.SentAt)
+                    .OrderByDescending(a => a.SentAt)
+                    .Select(a => new { a.MessageText, a.SentAt })
+                    .FirstOrDefault()
+            })
             .ToListAsync(ct);
 
+        var dtos = items.Select(m => new EscalatedQuestionItemDto(
+            m.ChatMessageId,
+            m.ChatSessionId,
+            m.StudentCode,
+            m.StudentName,
+            m.ContextTermCode,
+            m.MessageText,
+            m.HandlingStatus,
+            m.EscalatedAt,
+            m.Answer?.MessageText,
+            m.Answer?.SentAt)).ToList();
+
         var totalPages = (int)Math.Ceiling(total / (double)pageSize);
-        return new PagedResult<EscalatedQuestionItemDto>(items, page, pageSize, total, totalPages);
+        return new PagedResult<EscalatedQuestionItemDto>(dtos, page, pageSize, total, totalPages);
     }
 
     public async Task<AnswerEscalatedQuestionResultDto> AnswerEscalatedQuestionAsync(

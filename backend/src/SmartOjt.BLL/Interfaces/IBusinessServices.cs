@@ -150,8 +150,9 @@ public interface IReportService
 public interface IKnowledgeService
 {
     Task<PagedResult<KnowledgeDocumentItemDto>> ListKnowledgeDocumentsAsync(int page, int pageSize, string? documentType, bool? isActive, string? applicableTermCode, string? keyword, CancellationToken ct = default);
-    Task<UploadKnowledgeDocumentResultDto> UploadKnowledgeDocumentAsync(Stream fileStream, string fileName, long fileSize, string documentTitle, string sourceName, string documentType, string? applicableTermCode, DateTime effectiveFromAt, DateTime? effectiveToAt, string? confidenceLevel, CancellationToken ct = default);
+    Task<UploadKnowledgeDocumentResultDto> UploadKnowledgeDocumentAsync(Stream fileStream, string fileName, long fileSize, string documentTitle, string sourceName, string documentType, string? applicableTermCode, DateTime effectiveFromAt, DateTime? effectiveToAt, string? confidenceLevel, bool isMandatory = false, CancellationToken ct = default);
     Task<DeactivateKnowledgeDocumentResultDto> DeactivateKnowledgeDocumentAsync(int documentId, CancellationToken ct = default);
+    Task<DeactivateKnowledgeDocumentResultDto> ReactivateKnowledgeDocumentAsync(int documentId, CancellationToken ct = default);
     Task<PagedResult<EscalatedQuestionItemDto>> ListEscalatedQuestionsAsync(int page, int pageSize, string? handlingStatus, string? termCode, CancellationToken ct = default);
     Task<AnswerEscalatedQuestionResultDto> AnswerEscalatedQuestionAsync(int messageId, AnswerEscalatedQuestionRequest request, CancellationToken ct = default);
 }
@@ -174,4 +175,18 @@ public interface IEnterpriseProposalService
     Task<EnterpriseProposalDto> WithdrawProposalAsync(CurrentUserContext user, int proposalId, CancellationToken ct = default);
     Task<PagedResult<EnterpriseProposalSummaryDto>> AdminListProposalsAsync(int page, int pageSize, string? status, string? keyword, CancellationToken ct = default);
     Task<EnterpriseProposalDto> AdminDecideProposalAsync(CurrentUserContext user, int proposalId, AdminProposalDecisionRequest request, CancellationToken ct = default);
+}
+
+public interface IAdminWorkflowService
+{
+    Task<AdminStudentDetailDto> GetStudentDetailAsync(int studentProfileId, CancellationToken ct = default);
+    Task<AdminUpdateEnrollmentStatusResultDto> UpdateEnrollmentStatusAsync(CurrentUserContext admin, int termEnrollmentId, AdminUpdateEnrollmentStatusRequest request, CancellationToken ct = default);
+    Task<IReadOnlyList<AdminAiRecommendationDto>> GetAiStudentRecommendationsAsync(CurrentUserContext admin, int? termId, CancellationToken ct = default);
+    Task<AdminAiRecommendationDto> DecideAiRecommendationAsync(CurrentUserContext admin, long analysisId, AdminAiDecisionRequest request, CancellationToken ct = default);
+    Task<IReadOnlyList<AdminStudentWishSummaryDto>> ListStudentWishSummariesAsync(int termId, CancellationToken ct = default);
+    Task<AdminAssignFptSoftwareResultDto> AssignFptSoftwareFallbackAsync(CurrentUserContext admin, int termId, AdminAssignFptSoftwareRequest request, CancellationToken ct = default);
+    Task<IReadOnlyList<AdminInterviewItemDto>> ListAdminInterviewsAsync(CancellationToken ct = default);
+    Task<AdminFapConflictCheckResultDto> CheckFapConflictAsync(AdminFapConflictCheckRequest request, CancellationToken ct = default);
+    Task<AdminInterviewItemDto> CreateAdminInterviewAsync(CurrentUserContext admin, AdminCreateInterviewRequest request, CancellationToken ct = default);
+    Task<AdminProposalAiReviewDto> ReviewProposalWithAiAsync(int proposalId, CancellationToken ct = default);
 }

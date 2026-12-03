@@ -30,6 +30,8 @@ public class KnowledgeDocument
     public string? VectorPointId { get; set; }
     /// <summary>Cờ tài liệu còn được chatbot sử dụng. (SQL: Is_Active BIT)</summary>
     public bool IsActive { get; set; }
+    /// <summary>Cờ tài liệu bắt buộc sinh viên phải đọc. (SQL: Is_Mandatory BIT)</summary>
+    public bool IsMandatory { get; set; }
     /// <summary>Thời điểm tạo bản ghi trong cơ sở dữ liệu. (SQL: Created_At DATETIME2(7))</summary>
     public DateTime CreatedAt { get; set; }
     /// <summary>Thời điểm cập nhật gần nhất của bản ghi. (SQL: Updated_At DATETIME2(7))</summary>
