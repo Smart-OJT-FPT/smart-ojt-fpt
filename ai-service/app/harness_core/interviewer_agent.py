@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from typing import Literal
 from pydantic import BaseModel, Field
 
 from app.clients.llm import GeminiClient
@@ -24,6 +25,7 @@ class _LlmBaselineOutput(BaseModel):
 
 
 class _LlmInterviewerTurnOutput(BaseModel):
+    studentBehavior: Literal["COOPERATIVE", "OFF_TOPIC", "DISRESPECTFUL"] = "COOPERATIVE"
     decision: TurnDecision
     spokenResponse: str
     targetSkill: str = ""
@@ -43,12 +45,14 @@ class InterviewerAgent:
         safe_cv: str,
         safe_jd: str,
         locale: str,
+        gender: str = "female",
         previous_weaknesses: list[dict],
     ) -> _LlmBaselineOutput:
         """Measure step: summarize CV & JD, detect skill gaps, and craft the opening question."""
         payload = {
             "task": "MEASURE_AND_GREET",
             "locale": locale,
+            "interviewerGender": gender,
             "studentName": student_name,
             "postingTitle": posting_title,
             "previousWeaknesses": previous_weaknesses,
@@ -78,6 +82,7 @@ class InterviewerAgent:
         recent_turns: list[TurnRecord],
         latest_transcript: str,
         word_count: int,
+        required_decision: TurnDecision = "NEXT_QUESTION",
     ) -> _LlmInterviewerTurnOutput:
         """Generate the next spoken interview turn based on stage, CV/JD, and recent context."""
         trimmed = trim_recent_history(recent_turns, keep_last=4)
@@ -93,7 +98,12 @@ class InterviewerAgent:
         payload = {
             "task": "NEXT_INTERVIEW_TURN",
             "locale": state.locale,
+            "interviewerGender": state.gender,
+            "difficultyLevel": state.difficultyLevel,
+            "requiredDecision": required_decision,
             "currentStage": state.currentStage,
+            "warningCount": state.warningCount,
+            "awaitingBehaviorAck": state.awaitingBehaviorAck,
             "turnCount": state.turnCount,
             "maxTurns": state.maxTurns,
             "followupCount": state.followupCount,
