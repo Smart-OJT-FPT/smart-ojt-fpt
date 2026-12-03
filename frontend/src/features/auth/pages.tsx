@@ -14,6 +14,7 @@ declare global { interface Window { google?: any } }
 const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined
 const DEV_ACCOUNTS = [
   { vi: 'Sinh viên SE203202', en: 'Student SE203202', email: 'nvmtamm@gmail.com' },
+  { vi: 'Sinh viên SE203060', en: 'Student SE203060', email: 'sv.se203060@fpt.edu.vn' },
   { vi: 'Doanh nghiệp: FPT Software', en: 'Recruiter: FPT Software', email: 'recruiter.org02@ojt-partner.vn' },
   { vi: 'Admin P. QHDN', en: 'Admin (Industry Relations)', email: 'qhdn.admin@fe.edu.vn' },
 ]
