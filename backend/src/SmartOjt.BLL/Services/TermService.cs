@@ -56,8 +56,8 @@ public sealed class TermService : ITermService
         CurrentUserContext user, string catalogType, bool includeInactive, string? category, string? keyword, CancellationToken ct = default)
     {
         var ctLower = catalogType.Trim().ToLowerInvariant();
-        if (ctLower is not ("majors" or "skills"))
-            throw new BusinessException(400, ErrorCodes.Validation, "catalogType chỉ nhận majors hoặc skills.");
+        if (ctLower is not ("majors" or "skills" or "organizations"))
+            throw new BusinessException(400, ErrorCodes.Validation, "catalogType chỉ nhận majors, skills hoặc organizations.");
 
         if (!string.Equals(user.Role, "ADMIN", StringComparison.OrdinalIgnoreCase))
             includeInactive = false;
@@ -75,6 +75,22 @@ public sealed class TermService : ITermService
                 .Select(m => new CatalogItemDto(m.MajorId, m.MajorCode, m.MajorName, null, m.IsActive))
                 .ToListAsync(ct);
             return new CatalogListDto("majors", items);
+        }
+        else if (ctLower == "organizations")
+        {
+            var q = _db.Organizations.AsNoTracking().Where(o => o.DeletedAt == null);
+            if (!includeInactive) q = q.Where(o => o.ApprovalStatus == OrganizationApprovalStatus.APPROVED);
+            if (!string.IsNullOrWhiteSpace(category))
+                q = q.Where(o => o.IndustryField != null && o.IndustryField.ToLower() == category.Trim().ToLower());
+            if (!string.IsNullOrWhiteSpace(keyword))
+            {
+                var kw = keyword.Trim().ToLower();
+                q = q.Where(o => o.OrganizationName.ToLower().Contains(kw));
+            }
+            var items = await q.OrderBy(o => o.OrganizationName)
+                .Select(o => new CatalogItemDto(o.OrganizationId, null, o.OrganizationName, o.IndustryField, o.ApprovalStatus == OrganizationApprovalStatus.APPROVED))
+                .ToListAsync(ct);
+            return new CatalogListDto("organizations", items);
         }
         else
         {

@@ -74,9 +74,16 @@ public sealed class AiController : BaseApiController
     /// <summary>Tải hoặc xem trực tiếp tệp gốc (PDF, Excel, Ảnh) của tài liệu nguồn.</summary>
     [HttpGet("chat/knowledge-documents/{documentId:int}/file")]
     [Authorize(Policy = RolePolicies.Student)]
-    public async Task<IActionResult> GetKnowledgeDocumentFile([FromRoute] int documentId, CancellationToken ct = default)
+    public async Task<IActionResult> GetKnowledgeDocumentFile([FromRoute] int documentId, [FromQuery] string? q = null, CancellationToken ct = default)
     {
-        var (fullPath, contentType, fileName) = await _aiService.GetKnowledgeDocumentFileAsync(documentId, ct);
+        var (bytes, fullPath, contentType, fileName, page, count) = await _aiService.GetKnowledgeDocumentHighlightedFileAsync(documentId, q, ct);
+        if (bytes is not null)
+        {
+            Response.Headers["Access-Control-Expose-Headers"] = "X-Highlight-Page, X-Highlight-Count";
+            if (!string.IsNullOrEmpty(page)) Response.Headers["X-Highlight-Page"] = page;
+            if (!string.IsNullOrEmpty(count)) Response.Headers["X-Highlight-Count"] = count;
+            return File(bytes, contentType, fileName, enableRangeProcessing: true);
+        }
         return PhysicalFile(fullPath, contentType, fileName, enableRangeProcessing: true);
     }
 
