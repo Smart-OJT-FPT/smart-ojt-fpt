@@ -190,7 +190,7 @@ export function StudentDashboard() {
 
                 {/* Blob cam tròn đè mép trái ảnh */}
                 <div
-                  className="relative sm:absolute z-20 mt-4 sm:mt-0 sm:-left-16 lg:-left-24 sm:top-1/2 sm:-translate-y-1/2 w-[210px] h-[210px] sm:w-[248px] sm:h-[248px] mx-auto sm:mx-0 rounded-full bg-gradient-to-br from-[#FF6B1A] to-[#FF8A42] text-white flex flex-col items-center justify-center text-center px-6 shadow-[0_14px_34px_rgba(255,107,26,0.42)]"
+                  className="relative sm:absolute z-20 mt-4 sm:mt-0 sm:-left-50 lg:-left-20 sm:top-1/2 sm:-translate-y-1/2 w-[210px] h-[210px] sm:w-[248px] sm:h-[248px] mx-auto sm:mx-0 rounded-full bg-gradient-to-br from-[#FF6B1A] to-[#FF8A42] text-white flex flex-col items-center justify-center text-center px-6 shadow-[0_14px_34px_rgba(255,107,26,0.42)]"
                 >
                   <span className="text-[36px] sm:text-[40px] font-extrabold leading-none tracking-tight">KỲ OJT</span>
                   <span className="mt-2 text-[17px] sm:text-[18px] font-bold leading-snug">
@@ -206,7 +206,7 @@ export function StudentDashboard() {
 
               {/* Thẻ nổi góc trên phải */}
               <div className="hero-float-a hidden lg:flex items-center gap-3 bg-white rounded-[16px] p-[14px] shadow-[0_10px_30px_rgba(20,20,43,0.10)] border border-[#F2E6DE] absolute -top-5 -right-3 z-30 max-w-[260px]">
-                <div className="w-10 h-10 rounded-[12px] bg-gradient-to-br from-[#8B5CF6] to-[#6D4AFF] text-white flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-[12px] bg-gradient-to-br from-[#0B5FB0] to-[#257EE0] text-white flex items-center justify-center shrink-0">
                   <Icon name="auto_awesome" className="text-[20px]" />
                 </div>
                 <div className="min-w-0">
@@ -217,7 +217,7 @@ export function StudentDashboard() {
 
               {/* Thẻ nổi góc dưới trái */}
               <div className="hero-float-b hidden lg:flex items-center gap-3 bg-white rounded-[16px] p-[14px] shadow-[0_10px_30px_rgba(20,20,43,0.10)] border border-[#F2E6DE] absolute -bottom-5 -left-4 z-30 max-w-[270px]">
-                <div className="w-10 h-10 rounded-[12px] bg-gradient-to-br from-[#FF6B1A] to-[#FF9A55] text-white flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-[12px] bg-gradient-to-br from-[#1F9D48] to-[#2DBE5C] text-white flex items-center justify-center shrink-0">
                   <Icon name="track_changes" className="text-[20px]" />
                 </div>
                 <div className="min-w-0">
@@ -230,7 +230,7 @@ export function StudentDashboard() {
             {/* Responsive < 1024px: xếp 2 thẻ nổi gọn bên dưới ảnh */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4 lg:hidden">
               <div className="flex items-center gap-3 bg-white rounded-[16px] p-[14px] shadow-[0_10px_30px_rgba(20,20,43,0.10)] border border-[#F2E6DE]">
-                <div className="w-10 h-10 rounded-[12px] bg-gradient-to-br from-[#8B5CF6] to-[#6D4AFF] text-white flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-[12px] bg-gradient-to-br from-[#0B5FB0] to-[#257EE0] text-white flex items-center justify-center shrink-0">
                   <Icon name="auto_awesome" className="text-[20px]" />
                 </div>
                 <div className="min-w-0">
@@ -239,7 +239,7 @@ export function StudentDashboard() {
                 </div>
               </div>
               <div className="flex items-center gap-3 bg-white rounded-[16px] p-[14px] shadow-[0_10px_30px_rgba(20,20,43,0.10)] border border-[#F2E6DE]">
-                <div className="w-10 h-10 rounded-[12px] bg-gradient-to-br from-[#FF6B1A] to-[#FF9A55] text-white flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-[12px] bg-gradient-to-br from-[#1F9D48] to-[#2DBE5C] text-white flex items-center justify-center shrink-0">
                   <Icon name="track_changes" className="text-[20px]" />
                 </div>
                 <div className="min-w-0">
