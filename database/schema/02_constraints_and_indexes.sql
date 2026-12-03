@@ -19,6 +19,13 @@ ALTER TABLE dbo.TermEnrollment
     ON DELETE NO ACTION;
 GO
 
+ALTER TABLE dbo.TermEnrollment
+    ADD CONSTRAINT FK_TermEnrollment_PlacedProposal
+    FOREIGN KEY (Placed_Proposal_ID)
+    REFERENCES dbo.EnterpriseProposal(Enterprise_Proposal_ID)
+    ON DELETE NO ACTION;
+GO
+
 -- -----------------------------------------------------------------------------
 -- 2. Filtered Unique Indexes (theo docs/06 Phần 3: các UNIQUE có điều kiện lọc)
 -- -----------------------------------------------------------------------------
@@ -103,4 +110,21 @@ GO
 CREATE NONCLUSTERED INDEX IX_ChatMessage_Escalation_Queue
     ON dbo.ChatMessage (Is_Escalated, Handling_Status, Escalated_At)
     WHERE Is_Escalated = 1;
+GO
+
+-- TermEnrollment: mỗi đề xuất được duyệt chỉ gắn tối đa 1 TermEnrollment (BR-01)
+CREATE UNIQUE NONCLUSTERED INDEX UQ_TermEnrollment_PlacedProposal
+    ON dbo.TermEnrollment (Placed_Proposal_ID)
+    WHERE Placed_Proposal_ID IS NOT NULL;
+GO
+
+-- EnterpriseProposal: mỗi sinh viên trong kỳ chỉ có tối đa 1 đề xuất đang hiệu lực
+CREATE UNIQUE NONCLUSTERED INDEX UQ_EnterpriseProposal_Active
+    ON dbo.EnterpriseProposal (Term_Enrollment_ID)
+    WHERE Proposal_Status IN ('SUBMITTED', 'NEED_SUPPLEMENT', 'APPROVED_PENDING_HARDCOPY', 'COMPLETED');
+GO
+
+-- EnterpriseProposal: Admin lọc theo trạng thái & theo dõi SLA 7 ngày làm việc
+CREATE NONCLUSTERED INDEX IX_EnterpriseProposal_Status_Sla
+    ON dbo.EnterpriseProposal (Proposal_Status, Sla_Deadline_At);
 GO
