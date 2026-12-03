@@ -86,7 +86,7 @@ public sealed class ApplicationService : IApplicationService
         if (duplicate)
             throw new BusinessException(409, ErrorCodes.AppDuplicatePosting, "Bạn đã nộp đơn vào vị trí này trong kỳ hiện tại.");
 
-        var maxConcurrent = await _config.GetTermIntAsync(posting.OjtTermId, "MAX_CONCURRENT_APPLICATIONS", 1, ct);
+        var maxConcurrent = await _config.GetTermIntAsync(posting.OjtTermId, "MAX_CONCURRENT_APPLICATIONS", 3, ct);
         var activeCount = await _db.Applications.CountAsync(
             a => a.TermEnrollmentId == enrollment!.TermEnrollmentId
                  && Br02MaxConcurrentApplicationsRule.ActiveStatuses.Contains(a.ApplicationStatus), ct);
