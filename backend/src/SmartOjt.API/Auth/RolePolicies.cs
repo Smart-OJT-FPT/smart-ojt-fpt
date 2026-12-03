@@ -10,5 +10,6 @@ public static class RolePolicies
     public const string Admin = "ADMIN";
 
     public const string StudentOrRecruiter = "STUDENT_OR_RECRUITER";
+    public const string StudentOrAdmin = "STUDENT_OR_ADMIN";
     public const string AuthenticatedAll = "AUTHENTICATED_ALL";
 }
