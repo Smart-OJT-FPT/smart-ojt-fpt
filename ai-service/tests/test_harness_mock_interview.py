@@ -117,7 +117,7 @@ class _FakeGemini:
     model_name = "gemini-test"
     is_configured = True
 
-    def generate_structured(self, *, system_instruction, user_prompt, response_schema, temperature=0.2):
+    def generate_structured(self, *, system_instruction, user_prompt, response_schema, temperature=0.2, **kwargs):
         if response_schema is _LlmBaselineOutput:
             return _LlmBaselineOutput(
                 cvSummary="Sinh viên làm dự án Node.js & PostgreSQL.",

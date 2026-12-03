@@ -11,6 +11,7 @@ import logging
 import time
 from typing import Any, TypeVar
 
+import httpx
 from google import genai
 from google.genai import types
 from pydantic import BaseModel
@@ -54,14 +55,25 @@ class GeminiClient:
         user_prompt: str,
         response_schema: type[TModel],
         temperature: float = 0.2,
+        prefer_fast_groq: bool = False,
     ) -> TModel:
-        """Call Gemini and parse JSON output into a strict Pydantic model."""
+        """Call LLM and parse JSON output into a strict Pydantic model."""
+        if prefer_fast_groq and self._settings.stt_provider == "groq" and self._settings.stt_api_key.strip():
+            try:
+                return self._generate_structured_groq(
+                    system_instruction=system_instruction,
+                    user_prompt=user_prompt,
+                    response_schema=response_schema,
+                    temperature=temperature,
+                )
+            except Exception as exc:
+                logger.info("Fast Groq LLM failed (%s), falling back to Gemini...", type(exc).__name__)
+
         if not self._client:
             raise LlmClientError("GEMINI_API_KEY is not configured.")
 
         fallback_models = [
             self._settings.gemini_model,
-            "gemini-2.5-flash-lite",
             "gemini-flash-lite-latest",
         ]
         # Deduplicate while preserving order
@@ -92,6 +104,14 @@ class GeminiClient:
                         logger.info("Model %s failed (%s), trying fallback...", model_id, type(inner_exc).__name__)
                         continue
                     raise
+            if self._settings.stt_provider == "groq" and self._settings.stt_api_key.strip():
+                logger.info("All Gemini models failed; falling back to Groq Llama 3.3 70B...")
+                return self._generate_structured_groq(
+                    system_instruction=system_instruction,
+                    user_prompt=user_prompt,
+                    response_schema=response_schema,
+                    temperature=temperature,
+                )
             assert last_exc is not None
             raise last_exc
         except LlmClientError:
@@ -99,6 +119,41 @@ class GeminiClient:
         except Exception as exc:
             logger.warning("Gemini generate_structured failed: %s", type(exc).__name__)
             raise LlmClientError(f"Gemini call failed: {exc}") from exc
+
+    def _generate_structured_groq(
+        self,
+        *,
+        system_instruction: str,
+        user_prompt: str,
+        response_schema: type[TModel],
+        temperature: float,
+    ) -> TModel:
+        schema_hint = json.dumps(response_schema.model_json_schema(), ensure_ascii=False)
+        sys_msg = (
+            f"{system_instruction}\n\n"
+            f"Return ONLY a valid JSON object strictly matching this JSON Schema:\n{schema_hint}"
+        )
+        with httpx.Client(timeout=15.0) as client:
+            resp = client.post(
+                "https://api.groq.com/openai/v1/chat/completions",
+                headers={
+                    "Authorization": f"Bearer {self._settings.stt_api_key}",
+                    "Content-Type": "application/json",
+                },
+                json={
+                    "model": "openai/gpt-oss-120b",
+                    "temperature": temperature,
+                    "response_format": {"type": "json_object"},
+                    "messages": [
+                        {"role": "system", "content": sys_msg},
+                        {"role": "user", "content": user_prompt},
+                    ],
+                },
+            )
+        if resp.status_code >= 400:
+            raise LlmClientError(f"Groq LLM fallback failed ({resp.status_code})")
+        content = resp.json()["choices"][0]["message"]["content"]
+        return response_schema.model_validate_json(content)
 
     def generate_json_dict(
         self,

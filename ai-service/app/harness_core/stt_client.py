@@ -33,6 +33,7 @@ class SttClient:
         filename: str = "audio.webm",
         content_type: str = "audio/webm",
         locale: str = "vi",
+        domain_prompt: str = "",
     ) -> tuple[str, list[WordTimestamp], float]:
         """Transcribe audio bytes and return (text, words, duration_seconds)."""
         if not self.is_configured:
@@ -48,9 +49,16 @@ class SttClient:
 
         headers = {"Authorization": f"Bearer {self._settings.stt_api_key}"}
         files = {"file": (filename, audio_bytes, content_type)}
+        default_prompt = (
+            "Phỏng vấn thực tập sinh CNTT tại FPT Software. "
+            "Thuật ngữ: Speech-to-Text, Text-to-Speech, Whisper, Gemini 2.5 Flash, "
+            "Backend, Frontend, Entity Framework Core, SQL Server, React, Node.js, "
+            "RESTful API, JWT, Docker, 3-layer, GitHub, AI, SmartOJT."
+        )
         data: dict[str, str] = {
             "model": model,
             "language": "vi" if locale == "vi" else "en",
+            "prompt": (domain_prompt or default_prompt)[:400],
             "response_format": "verbose_json",
             "timestamp_granularities[]": "word",
         }

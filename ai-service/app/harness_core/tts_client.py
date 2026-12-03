@@ -36,9 +36,15 @@ class TtsClient:
                 audio_bytes = await self._synthesize_elevenlabs(text)
                 return base64.b64encode(audio_bytes).decode("ascii"), "audio/mpeg", False
 
-            # Default / Dev mode: edge-tts (no API key required)
-            audio_bytes = await self._synthesize_edge(text, locale)
-            return base64.b64encode(audio_bytes).decode("ascii"), "audio/mpeg", False
+            # Default / Dev mode: edge-tts (1.8s timeout), fallback to fast Google TTS MP3 (~0.4s)
+            import asyncio
+            try:
+                audio_bytes = await asyncio.wait_for(self._synthesize_edge(text, locale), timeout=1.8)
+                return base64.b64encode(audio_bytes).decode("ascii"), "audio/mpeg", False
+            except Exception as edge_exc:
+                logger.info("edge-tts failed (%s), using fast Google TTS fallback.", type(edge_exc).__name__)
+                audio_bytes = await self._synthesize_google_tts(text, locale)
+                return base64.b64encode(audio_bytes).decode("ascii"), "audio/mpeg", False
         except Exception as exc:
             logger.warning("TTS synthesis failed (%s), falling back to text-only.", type(exc).__name__)
             return None, None, True
@@ -87,7 +93,7 @@ class TtsClient:
         import edge_tts  # lazy import so tests without network don't fail
 
         voice = self._settings.tts_voice_vi if locale == "vi" else self._settings.tts_voice_en
-        comm = edge_tts.Communicate(text, voice)
+        comm = edge_tts.Communicate(text, voice, rate="+6%")
         chunks: list[bytes] = []
         async for chunk in comm.stream():
             if chunk["type"] == "audio":
@@ -95,3 +101,39 @@ class TtsClient:
         if not chunks:
             raise RuntimeError("Empty audio stream from edge-tts")
         return b"".join(chunks)
+
+    async def _synthesize_google_tts(self, text: str, locale: str) -> bytes:
+        import asyncio
+        import re
+        import urllib.parse
+
+        tl = "vi" if locale == "vi" else "en"
+        # Split text into <=180 char chunks along sentence/comma boundaries
+        parts = [p.strip() for p in re.split(r"(?<=[.!?,;])\s+", text.strip()) if p.strip()]
+        chunks_txt: list[str] = []
+        buf = ""
+        for p in parts:
+            if len(buf) + len(p) + 1 <= 180:
+                buf = f"{buf} {p}".strip()
+            else:
+                if buf:
+                    chunks_txt.append(buf)
+                buf = p[:180]
+        if buf:
+            chunks_txt.append(buf)
+
+        def _fetch_all() -> bytes:
+            out: list[bytes] = []
+            with httpx.Client(timeout=6.0) as client:
+                for chunk in chunks_txt:
+                    q = urllib.parse.quote(chunk)
+                    url = f"https://translate.google.com/translate_tts?ie=UTF-8&q={q}&tl={tl}&client=tw-ob"
+                    r = client.get(url, headers={"User-Agent": "Mozilla/5.0"})
+                    r.raise_for_status()
+                    out.append(r.content)
+            return b"".join(out)
+
+        audio = await asyncio.to_thread(_fetch_all)
+        if not audio:
+            raise RuntimeError("Empty audio from Google TTS")
+        return audio

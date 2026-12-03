@@ -14,8 +14,8 @@ STAGE_ORDER: tuple[InterviewStage, ...] = (
 
 STAGE_QUOTA: dict[InterviewStage, int] = {
     "GREETING_WARMUP": 1,
-    "CV_DEEP_DIVE": 2,
-    "JD_TECHNICAL": 3,
+    "CV_DEEP_DIVE": 1,
+    "JD_TECHNICAL": 1,
     "BEHAVIORAL_STAR": 1,
     "CLOSING": 1,
 }

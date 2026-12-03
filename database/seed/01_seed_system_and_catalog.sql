@@ -192,7 +192,7 @@ DECLARE @TermSettings TABLE (
 
 INSERT INTO @TermSettings (Setting_Code, Setting_Value, Value_Type, Description_Text)
 VALUES
-    ('MAX_CONCURRENT_APPLICATIONS',               N'1',         'INT',     N'Số đơn đang hoạt động tối đa cùng lúc (BR-STU-APP-002; mặc định 1 theo FAQ 10).'),
+    ('MAX_CONCURRENT_APPLICATIONS',               N'3',         'INT',     N'Số đơn đang hoạt động tối đa cùng lúc (BR-STU-APP-002; mặc định 3).'),
     ('OFFER_MIN_TTL_HOURS',                       N'24',        'INT',     N'Hạn phản hồi Offer tối thiểu tính bằng giờ (BR-REC-OFR-002).'),
     ('OFFER_DEFAULT_TTL_HOURS',                   N'72',        'INT',     N'Hạn phản hồi Offer mặc định tính bằng giờ (BR-REC-OFR-002).'),
     ('REMINDER_FIRST_HOURS',                      N'24',        'INT',     N'Mốc nhắc lịch phỏng vấn / hạn Offer lần 1 trước sự kiện (SYS-01, SYS-02).'),

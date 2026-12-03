@@ -460,7 +460,10 @@ public class AiServiceClient : IAiClient
 
         using var form = new MultipartFormDataContent();
         var fileContent = new ByteArrayContent(fileBytes);
-        fileContent.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue(contentType);
+        var cleanMime = contentType.Split(';')[0].Trim();
+        fileContent.Headers.ContentType = System.Net.Http.Headers.MediaTypeHeaderValue.TryParse(cleanMime, out var parsedMime)
+            ? parsedMime
+            : new System.Net.Http.Headers.MediaTypeHeaderValue("audio/webm");
         form.Add(fileContent, fileFieldName, fileName);
 
         foreach (var kv in formFields)

@@ -15,7 +15,7 @@ public sealed class TermService : ITermService
 {
     private static readonly (string Code, string DefaultVal, ConfigValueType Type, string Desc)[] DefaultTermSettings =
     {
-        ("MAX_CONCURRENT_APPLICATIONS", "1", ConfigValueType.INT, "Số đơn ứng tuyển hoạt động tối đa đồng thời"),
+        ("MAX_CONCURRENT_APPLICATIONS", "3", ConfigValueType.INT, "Số đơn ứng tuyển hoạt động tối đa đồng thời"),
         ("OFFER_MIN_TTL_HOURS", "24", ConfigValueType.INT, "Thời hạn phản hồi Offer tối thiểu (giờ)"),
         ("OFFER_DEFAULT_TTL_HOURS", "72", ConfigValueType.INT, "Thời hạn phản hồi Offer mặc định (giờ)"),
         ("REMINDER_FIRST_HOURS", "24", ConfigValueType.INT, "Mốc nhắc lần 1 trước lịch phỏng vấn / hạn Offer (giờ)"),

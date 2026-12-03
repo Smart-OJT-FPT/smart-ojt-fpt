@@ -40,11 +40,11 @@ class Settings(BaseSettings):
     tts_provider: str = "edge"  # azure | elevenlabs | edge
     tts_api_key: str = ""
     tts_region: str = "southeastasia"
-    tts_voice_vi: str = "vi-VN-NamMinhNeural"
-    tts_voice_en: str = "en-US-AndrewMultilingualNeural"
+    tts_voice_vi: str = "vi-VN-HoaiMyNeural"
+    tts_voice_en: str = "en-US-AvaMultilingualNeural"
     max_audio_size_bytes: int = 10 * 1024 * 1024  # 10 MB
-    mock_interview_max_turns: int = 8
-    mock_interview_max_followups: int = 1
+    mock_interview_max_turns: int = 5
+    mock_interview_max_followups: int = 0
 
 
 @lru_cache(maxsize=1)

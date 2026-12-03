@@ -114,18 +114,21 @@ class MockInterviewSupervisor:
             duration_seconds=duration_sec,
         )
 
+        # Advance stage BEFORE asking the next question so InterviewerAgent asks for the NEW stage
+        next_state, effective_decision, is_ended = advance_state(
+            state,
+            "NEXT_QUESTION",
+        )
+
         llm_turn = self._interviewer.generate_next_turn(
-            state=state,
+            state=next_state,
             recent_turns=history,
             latest_transcript=transcript,
             word_count=acoustic.wordCount,
         )
 
-        next_state, effective_decision, is_ended = advance_state(
-            state,
-            llm_turn.decision,
-            target_skill=llm_turn.targetSkill,
-        )
+        if llm_turn.targetSkill and llm_turn.targetSkill not in next_state.coveredTopics:
+            next_state.coveredTopics.append(llm_turn.targetSkill)
 
         audio_b64, audio_mime, tts_fallback = await self._tts.synthesize(
             text=llm_turn.spokenResponse,
