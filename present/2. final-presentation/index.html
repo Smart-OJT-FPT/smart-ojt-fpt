@@ -393,45 +393,60 @@
     }
 
 
-    /* Demonstration Flow Style (Slides 7..10 matching SWP Presentation) */
+    /* Demonstration Flow Style (Rich 2-Row SWP Presentation Style) */
     .demo-sub {
-      font-size: 20px;
+      font-size: 16.5px;
       font-weight: 700;
       color: var(--ink);
-      margin-bottom: 18px;
+      margin-bottom: 8px;
     }
     .demo-canvas {
       flex: 1;
       display: flex;
       flex-direction: column;
       justify-content: center;
-      padding: 8px 10px 14px;
+      gap: 14px;
+      padding: 2px 0;
+    }
+    .demo-lane-tag {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      color: var(--orange-dark);
+      margin-bottom: 4px;
     }
     .demo-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 6px;
+      gap: 2px;
     }
     .demo-node {
       display: flex;
       flex-direction: column;
       align-items: center;
       text-align: center;
-      width: 155px;
+      width: 132px;
       flex-shrink: 0;
     }
     .demo-node svg {
-      width: 82px;
-      height: 82px;
+      width: 56px;
+      height: 56px;
       display: block;
-      margin-bottom: 8px;
+      margin-bottom: 5px;
     }
     .demo-label {
-      font-size: 18px;
+      font-size: 15px;
       font-weight: 700;
       color: var(--ink);
-      line-height: 1.2;
+      line-height: 1.15;
+    }
+    .demo-sublabel {
+      font-size: 12.5px;
+      color: var(--ink-3);
+      line-height: 1.15;
+      margin-top: 2px;
     }
     .demo-arrow-h {
       flex: 1;
@@ -439,7 +454,7 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      min-width: 80px;
+      min-width: 52px;
       padding-bottom: 24px;
     }
     .demo-arrow-line {
@@ -447,7 +462,7 @@
       height: 2px;
       background: #f37021;
       position: relative;
-      margin-bottom: 8px;
+      margin-bottom: 5px;
     }
     .demo-arrow-line::after {
       content: "";
@@ -456,55 +471,17 @@
       top: -4px;
       border-top: 5px solid transparent;
       border-bottom: 5px solid transparent;
-      border-left: 9px solid #f37021;
+      border-left: 8px solid #f37021;
     }
     .demo-arrow-text {
-      font-size: 16px;
+      font-size: 12.5px;
       color: var(--ink-2);
       text-align: center;
-      line-height: 1.2;
-      white-space: nowrap;
+      line-height: 1.15;
     }
-    .demo-branch-row {
-      display: flex;
-      align-items: flex-start;
-      margin-top: 6px;
-    }
-    .demo-branch-slot {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-    }
-    .demo-arrow-v {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      margin-bottom: 8px;
-    }
-    .demo-arrow-vline {
-      width: 2px;
-      height: 44px;
-      background: #f37021;
-      position: relative;
-    }
-    .demo-arrow-vline::after {
-      content: "";
-      position: absolute;
-      bottom: -1px;
-      left: -4px;
-      border-left: 5px solid transparent;
-      border-right: 5px solid transparent;
-      border-top: 9px solid #f37021;
-    }
-    .demo-branch-node {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-    .demo-branch-node svg {
-      width: 72px;
-      height: 72px;
-      display: block;
+    .demo-divider {
+      height: 1px;
+      background: linear-gradient(90deg, transparent, #fed7aa 15%, #fed7aa 85%, transparent);
     }
 
     /* Slides 07..10 Demonstrate Flow Style */
@@ -905,32 +882,25 @@
         </div>
       </section>
 
-            <!-- SLIDE 07: MAIN FLOW 01 -->
+                        <!-- SLIDE 07: MAIN FLOW 01 -->
       <section class="slide" data-slide="7">
         <header class="slide-head">
           <div>
             <span class="kicker">Slide 07 · Main Flow 01</span>
-            <h2 class="slide-title">Main Flow 01 — Setup, Sign-In &amp; CV Upload</h2>
+            <h2 class="slide-title">Main Flow 01 — Setup, Auth, Proposals &amp; CV</h2>
           </div>
         </header>
-        <div class="demo-sub">Scenario 1: Admin configures term &amp; imports students; Partner &amp; Student sign in and upload CVs</div>
+        <div class="demo-sub">Scenario 1: Admin initializes term, knowledge &amp; quotas; Partners &amp; Students onboard, propose external orgs &amp; upload CVs</div>
         <div class="demo-canvas">
-          <div class="demo-row">
-            <div class="demo-node"><svg viewBox="0 0 80 80"><circle cx="40" cy="24" r="14" fill="#fed7aa" stroke="#111827" stroke-width="2.5"/><path d="M16 68c0-13 10.7-22 24-22s24 9 24 22" fill="#f37021" stroke="#111827" stroke-width="2.5"/><rect x="31" y="49" width="18" height="12" rx="2" fill="#ffffff" stroke="#111827" stroke-width="2"/></svg><div class="demo-label">Admin (QHDN)</div></div><div class="demo-arrow-h"><div class="demo-arrow-line"></div><div class="demo-arrow-text">Setup term &amp; Import FAP</div></div><div class="demo-node"><svg viewBox="0 0 80 80"><rect x="10" y="16" width="60" height="40" rx="5" fill="#fff7ed" stroke="#f37021" stroke-width="3"/><circle cx="40" cy="36" r="12" fill="none" stroke="#f37021" stroke-width="2.2"/><ellipse cx="40" cy="36" rx="5.5" ry="12" fill="none" stroke="#f37021" stroke-width="2"/><line x1="28" y1="36" x2="52" y2="36" stroke="#f37021" stroke-width="2"/><path d="M4 58h72l-4 7H8z" fill="#ffedd5" stroke="#f37021" stroke-width="2.5"/></svg><div class="demo-label">SmartOJT</div></div><div class="demo-arrow-h"><div class="demo-arrow-line"></div><div class="demo-arrow-text">Google / FEID Login</div></div><div class="demo-node"><svg viewBox="0 0 80 80"><circle cx="40" cy="26" r="13" fill="#fde68a" stroke="#111827" stroke-width="2.5"/><path d="M18 68c0-12 10-21 22-21s22 9 22 21" fill="#3b82f6" stroke="#111827" stroke-width="2.5"/><polygon points="40,6 64,15 40,22 16,15" fill="#111827"/><line x1="58" y1="17" x2="58" y2="29" stroke="#f37021" stroke-width="2.5"/></svg><div class="demo-label">Student</div></div><div class="demo-arrow-h"><div class="demo-arrow-line"></div><div class="demo-arrow-text">Upload PDF</div></div><div class="demo-node"><svg viewBox="0 0 80 80"><rect x="16" y="10" width="48" height="60" rx="6" fill="#ffffff" stroke="#111827" stroke-width="2.5"/><rect x="24" y="18" width="16" height="16" rx="3" fill="#fdba74" stroke="#111827" stroke-width="2"/><line x1="44" y1="22" x2="56" y2="22" stroke="#111827" stroke-width="2.5"/><line x1="44" y1="30" x2="56" y2="30" stroke="#111827" stroke-width="2.5"/><line x1="24" y1="44" x2="56" y2="44" stroke="#6b7280" stroke-width="2.5"/><line x1="24" y1="53" x2="56" y2="53" stroke="#6b7280" stroke-width="2.5"/><rect x="38" y="57" width="22" height="12" rx="3" fill="#ef4444"/><text x="49" y="66" font-size="8" font-weight="bold" fill="#fff" text-anchor="middle">PDF</text></svg><div class="demo-label">Verified CV</div></div>
+          <div>
+            <div class="demo-lane-tag">A. Admin Setup, Knowledge Base &amp; Partner Approval</div>
+            <div class="demo-row"><div class="demo-node"><svg viewBox="0 0 80 80"><circle cx="40" cy="24" r="14" fill="#fed7aa" stroke="#111827" stroke-width="2.5"/><path d="M16 68c0-13 10.7-22 24-22s24 9 24 22" fill="#f37021" stroke="#111827" stroke-width="2.5"/><rect x="31" y="49" width="18" height="12" rx="2" fill="#ffffff" stroke="#111827" stroke-width="2"/></svg><div class="demo-label">Admin (QHDN)</div><div class="demo-sublabel">Term, Quotas &amp; Config</div></div><div class="demo-arrow-h"><div class="demo-arrow-line"></div><div class="demo-arrow-text">Import Students</div></div><div class="demo-node"><svg viewBox="0 0 80 80"><rect x="14" y="14" width="52" height="52" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="2.5"/><path d="M40 24v22m0 0l-9-9m9 9l9-9" fill="none" stroke="#2563eb" stroke-width="3.2" stroke-linecap="round"/><line x1="24" y1="54" x2="56" y2="54" stroke="#111827" stroke-width="2.8"/></svg><div class="demo-label">FAP / Excel</div><div class="demo-sublabel">Issue FEID + SMTP</div></div><div class="demo-arrow-h"><div class="demo-arrow-line"></div><div class="demo-arrow-text">Index Docs</div></div><div class="demo-node"><svg viewBox="0 0 80 80"><path d="M14 18h22a6 6 0 0 1 6 6v40a4 4 0 0 0-4-4H14z" fill="#ffedd5" stroke="#111827" stroke-width="2.5"/><path d="M66 18H44a6 6 0 0 0-6 6v40a4 4 0 0 1 4-4h24z" fill="#fff7ed" stroke="#111827" stroke-width="2.5"/><circle cx="56" cy="24" r="10" fill="#f37021"/><text x="56" y="28" font-size="9" font-weight="bold" fill="#fff" text-anchor="middle">RAG</text></svg><div class="demo-label">RAG Knowledge</div><div class="demo-sublabel">Qdrant + Mandatory Docs</div></div><div class="demo-arrow-h"><div class="demo-arrow-line"></div><div class="demo-arrow-text">Approve Org</div></div><div class="demo-node"><svg viewBox="0 0 80 80"><rect x="14" y="18" width="34" height="50" rx="3" fill="#ffedd5" stroke="#111827" stroke-width="2.5"/><rect x="48" y="32" width="20" height="36" rx="3" fill="#fed7aa" stroke="#111827" stroke-width="2.5"/><rect x="22" y="26" width="7" height="7" fill="#f37021"/><rect x="33" y="26" width="7" height="7" fill="#f37021"/><rect x="22" y="38" width="7" height="7" fill="#f37021"/><rect x="33" y="38" width="7" height="7" fill="#f37021"/><rect x="26" y="52" width="10" height="16" fill="#111827"/></svg><div class="demo-label">Partner Org</div><div class="demo-sublabel">Google Register → Active</div></div></div>
           </div>
-        <div class="demo-branch-row">
-          <div style="width:25%;"></div>
-          <div class="demo-branch-slot">
-            <div class="demo-arrow-v">
-              <div class="demo-arrow-vline"></div>
-              <div class="demo-arrow-text">Register &amp; Approve Org</div>
-            </div>
-            <div class="demo-branch-node">
-              <svg viewBox="0 0 80 80"><rect x="14" y="18" width="34" height="50" rx="3" fill="#ffedd5" stroke="#111827" stroke-width="2.5"/><rect x="48" y="32" width="20" height="36" rx="3" fill="#fed7aa" stroke="#111827" stroke-width="2.5"/><rect x="22" y="26" width="7" height="7" fill="#f37021"/><rect x="33" y="26" width="7" height="7" fill="#f37021"/><rect x="22" y="38" width="7" height="7" fill="#f37021"/><rect x="33" y="38" width="7" height="7" fill="#f37021"/><rect x="26" y="52" width="10" height="16" fill="#111827"/></svg>
-              <div class="demo-label">Approved Partner</div>
-            </div>
+          <div class="demo-divider"></div>
+          <div>
+            <div class="demo-lane-tag">B. Student Sign-In, Profile, External Proposals &amp; CV</div>
+            <div class="demo-row"><div class="demo-node"><svg viewBox="0 0 80 80"><circle cx="40" cy="26" r="13" fill="#fde68a" stroke="#111827" stroke-width="2.5"/><path d="M18 68c0-12 10-21 22-21s22 9 22 21" fill="#3b82f6" stroke="#111827" stroke-width="2.5"/><polygon points="40,6 64,15 40,22 16,15" fill="#111827"/><line x1="58" y1="17" x2="58" y2="29" stroke="#f37021" stroke-width="2.5"/></svg><div class="demo-label">Student</div><div class="demo-sublabel">Google / FEID Login</div></div><div class="demo-arrow-h"><div class="demo-arrow-line"></div><div class="demo-arrow-text">First Change Pass</div></div><div class="demo-node"><svg viewBox="0 0 80 80"><rect x="10" y="16" width="60" height="40" rx="5" fill="#fff7ed" stroke="#f37021" stroke-width="3"/><circle cx="40" cy="36" r="12" fill="none" stroke="#f37021" stroke-width="2.2"/><ellipse cx="40" cy="36" rx="5.5" ry="12" fill="none" stroke="#f37021" stroke-width="2"/><line x1="28" y1="36" x2="52" y2="36" stroke="#f37021" stroke-width="2"/><path d="M4 58h72l-4 7H8z" fill="#ffedd5" stroke="#f37021" stroke-width="2.5"/></svg><div class="demo-label">Profile &amp; Wishes</div><div class="demo-sublabel">3 Wishes + Enrollment</div></div><div class="demo-arrow-h"><div class="demo-arrow-line"></div><div class="demo-arrow-text">Upload PDF</div></div><div class="demo-node"><svg viewBox="0 0 80 80"><rect x="16" y="10" width="48" height="60" rx="6" fill="#ffffff" stroke="#111827" stroke-width="2.5"/><rect x="24" y="18" width="16" height="16" rx="3" fill="#fdba74" stroke="#111827" stroke-width="2"/><line x1="44" y1="22" x2="56" y2="22" stroke="#111827" stroke-width="2.5"/><line x1="44" y1="30" x2="56" y2="30" stroke="#111827" stroke-width="2.5"/><line x1="24" y1="44" x2="56" y2="44" stroke="#6b7280" stroke-width="2.5"/><line x1="24" y1="53" x2="56" y2="53" stroke="#6b7280" stroke-width="2.5"/><rect x="38" y="57" width="22" height="12" rx="3" fill="#ef4444"/><text x="49" y="66" font-size="8" font-weight="bold" fill="#fff" text-anchor="middle">PDF</text></svg><div class="demo-label">Verified CV</div><div class="demo-sublabel">Cloudinary Signed URL</div></div><div class="demo-arrow-h"><div class="demo-arrow-line"></div><div class="demo-arrow-text">External Org?</div></div><div class="demo-node"><svg viewBox="0 0 80 80"><rect x="14" y="12" width="42" height="54" rx="5" fill="#fff7ed" stroke="#111827" stroke-width="2.5"/><line x1="22" y1="26" x2="48" y2="26" stroke="#111827" stroke-width="2.5"/><line x1="22" y1="36" x2="44" y2="36" stroke="#6b7280" stroke-width="2.5"/><circle cx="56" cy="54" r="14" fill="#f37021" stroke="#111827" stroke-width="2"/><text x="56" y="58" font-size="11" font-weight="bold" fill="#fff" text-anchor="middle">AI</text></svg><div class="demo-label">AI Proposal Review</div><div class="demo-sublabel">Admin Approves / Rejects</div></div></div>
           </div>
-        </div>
         </div>
       </section>
 
@@ -939,27 +909,20 @@
         <header class="slide-head">
           <div>
             <span class="kicker">Slide 08 · Main Flow 02</span>
-            <h2 class="slide-title">Main Flow 02 — Job Posting, AI &amp; Application</h2>
+            <h2 class="slide-title">Main Flow 02 — Postings, RAG, CV Coach &amp; Apply</h2>
           </div>
         </header>
-        <div class="demo-sub">Scenario 2: Recruiter publishes JD, Student uses AI assistance and submits application</div>
+        <div class="demo-sub">Scenario 2: Recruiter drafts &amp; AI-reviews JD; Student uses RAG Chat &amp; AI CV Coach before submitting application</div>
         <div class="demo-canvas">
-          <div class="demo-row">
-            <div class="demo-node"><svg viewBox="0 0 80 80"><circle cx="40" cy="24" r="13" fill="#fed7aa" stroke="#111827" stroke-width="2.5"/><path d="M16 68c0-12 11-21 24-21s24 9 24 21" fill="#1e293b" stroke="#111827" stroke-width="2.5"/><polygon points="40,48 35,58 40,66 45,58" fill="#f37021"/></svg><div class="demo-label">Recruiter</div></div><div class="demo-arrow-h"><div class="demo-arrow-line"></div><div class="demo-arrow-text">Draft &amp; AI Review JD</div></div><div class="demo-node"><svg viewBox="0 0 80 80"><rect x="10" y="16" width="60" height="40" rx="5" fill="#fff7ed" stroke="#f37021" stroke-width="3"/><circle cx="40" cy="36" r="12" fill="none" stroke="#f37021" stroke-width="2.2"/><ellipse cx="40" cy="36" rx="5.5" ry="12" fill="none" stroke="#f37021" stroke-width="2"/><line x1="28" y1="36" x2="52" y2="36" stroke="#f37021" stroke-width="2"/><path d="M4 58h72l-4 7H8z" fill="#ffedd5" stroke="#f37021" stroke-width="2.5"/></svg><div class="demo-label">SmartOJT</div></div><div class="demo-arrow-h"><div class="demo-arrow-line"></div><div class="demo-arrow-text">Search &amp; Filter Jobs</div></div><div class="demo-node"><svg viewBox="0 0 80 80"><circle cx="40" cy="26" r="13" fill="#fde68a" stroke="#111827" stroke-width="2.5"/><path d="M18 68c0-12 10-21 22-21s22 9 22 21" fill="#3b82f6" stroke="#111827" stroke-width="2.5"/><polygon points="40,6 64,15 40,22 16,15" fill="#111827"/><line x1="58" y1="17" x2="58" y2="29" stroke="#f37021" stroke-width="2.5"/></svg><div class="demo-label">Student</div></div><div class="demo-arrow-h"><div class="demo-arrow-line"></div><div class="demo-arrow-text">Submit App</div></div><div class="demo-node"><svg viewBox="0 0 80 80"><rect x="14" y="14" width="52" height="52" rx="8" fill="#ecfdf5" stroke="#15803d" stroke-width="2.5"/><polyline points="26,41 36,51 55,30" fill="none" stroke="#15803d" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><div class="demo-label">SUBMITTED</div></div>
+          <div>
+            <div class="demo-lane-tag">A. Recruiter Job Posting &amp; Admin Approval</div>
+            <div class="demo-row"><div class="demo-node"><svg viewBox="0 0 80 80"><circle cx="40" cy="24" r="13" fill="#fed7aa" stroke="#111827" stroke-width="2.5"/><path d="M16 68c0-12 11-21 24-21s24 9 24 21" fill="#1e293b" stroke="#111827" stroke-width="2.5"/><polygon points="40,48 35,58 40,66 45,58" fill="#f37021"/></svg><div class="demo-label">Recruiter</div><div class="demo-sublabel">Create JD Draft</div></div><div class="demo-arrow-h"><div class="demo-arrow-line"></div><div class="demo-arrow-text">Run AI Review</div></div><div class="demo-node"><svg viewBox="0 0 80 80"><rect x="16" y="20" width="48" height="40" rx="10" fill="#fff7ed" stroke="#f37021" stroke-width="2.8"/><circle cx="31" cy="38" r="5" fill="#f37021"/><circle cx="49" cy="38" r="5" fill="#f37021"/><path d="M30 50h20" stroke="#c2410c" stroke-width="2.5" stroke-linecap="round"/><line x1="40" y1="10" x2="40" y2="20" stroke="#f37021" stroke-width="2.8"/><circle cx="40" cy="9" r="4" fill="#f37021"/></svg><div class="demo-label">AI JD Review</div><div class="demo-sublabel">Score &amp; Rewrite Tips</div></div><div class="demo-arrow-h"><div class="demo-arrow-line"></div><div class="demo-arrow-text">Publish JD</div></div><div class="demo-node"><svg viewBox="0 0 80 80"><circle cx="40" cy="24" r="14" fill="#fed7aa" stroke="#111827" stroke-width="2.5"/><path d="M16 68c0-13 10.7-22 24-22s24 9 24 22" fill="#f37021" stroke="#111827" stroke-width="2.5"/><rect x="31" y="49" width="18" height="12" rx="2" fill="#ffffff" stroke="#111827" stroke-width="2"/></svg><div class="demo-label">Admin Approval</div><div class="demo-sublabel">Check Org Quota</div></div><div class="demo-arrow-h"><div class="demo-arrow-line"></div><div class="demo-arrow-text">Go Live</div></div><div class="demo-node"><svg viewBox="0 0 80 80"><rect x="14" y="12" width="52" height="56" rx="6" fill="#ffffff" stroke="#111827" stroke-width="2.5"/><rect x="22" y="20" width="36" height="10" rx="2" fill="#fed7aa"/><line x1="22" y1="38" x2="58" y2="38" stroke="#6b7280" stroke-width="2.5"/><line x1="22" y1="48" x2="50" y2="48" stroke="#6b7280" stroke-width="2.5"/><circle cx="56" cy="56" r="11" fill="#f37021"/><polyline points="51,56 55,60 62,52" fill="none" stroke="#fff" stroke-width="2.5"/></svg><div class="demo-label">PUBLISHED JD</div><div class="demo-sublabel">Auto-Close Scheduler</div></div></div>
           </div>
-        <div class="demo-branch-row">
-          <div style="width:52%;"></div>
-          <div class="demo-branch-slot">
-            <div class="demo-arrow-v">
-              <div class="demo-arrow-vline"></div>
-              <div class="demo-arrow-text">Ask Policy / Check Match %</div>
-            </div>
-            <div class="demo-branch-node">
-              <svg viewBox="0 0 80 80"><rect x="16" y="20" width="48" height="40" rx="10" fill="#fff7ed" stroke="#f37021" stroke-width="2.8"/><circle cx="31" cy="38" r="5" fill="#f37021"/><circle cx="49" cy="38" r="5" fill="#f37021"/><path d="M30 50h20" stroke="#c2410c" stroke-width="2.5" stroke-linecap="round"/><line x1="40" y1="10" x2="40" y2="20" stroke="#f37021" stroke-width="2.8"/><circle cx="40" cy="9" r="4" fill="#f37021"/></svg>
-              <div class="demo-label">RAG Chat &amp; CV Coach</div>
-            </div>
+          <div class="demo-divider"></div>
+          <div>
+            <div class="demo-lane-tag">B. Student Discovery, RAG Chatbot, CV Coach &amp; Apply</div>
+            <div class="demo-row"><div class="demo-node"><svg viewBox="0 0 80 80"><circle cx="34" cy="34" r="18" fill="#eff6ff" stroke="#2563eb" stroke-width="3"/><line x1="47" y1="47" x2="64" y2="64" stroke="#111827" stroke-width="5" stroke-linecap="round"/></svg><div class="demo-label">Job Search</div><div class="demo-sublabel">Filter Major &amp; Skills</div></div><div class="demo-arrow-h"><div class="demo-arrow-line"></div><div class="demo-arrow-text">Ask Policy</div></div><div class="demo-node"><svg viewBox="0 0 80 80"><path d="M14 18h22a6 6 0 0 1 6 6v40a4 4 0 0 0-4-4H14z" fill="#ffedd5" stroke="#111827" stroke-width="2.5"/><path d="M66 18H44a6 6 0 0 0-6 6v40a4 4 0 0 1 4-4h24z" fill="#fff7ed" stroke="#111827" stroke-width="2.5"/><circle cx="56" cy="24" r="10" fill="#f37021"/><text x="56" y="28" font-size="9" font-weight="bold" fill="#fff" text-anchor="middle">RAG</text></svg><div class="demo-label">RAG Chatbot</div><div class="demo-sublabel">Citations + Admin Escalation</div></div><div class="demo-arrow-h"><div class="demo-arrow-line"></div><div class="demo-arrow-text">Check Match %</div></div><div class="demo-node"><svg viewBox="0 0 80 80"><rect x="16" y="20" width="48" height="40" rx="10" fill="#fff7ed" stroke="#f37021" stroke-width="2.8"/><circle cx="31" cy="38" r="5" fill="#f37021"/><circle cx="49" cy="38" r="5" fill="#f37021"/><path d="M30 50h20" stroke="#c2410c" stroke-width="2.5" stroke-linecap="round"/><line x1="40" y1="10" x2="40" y2="20" stroke="#f37021" stroke-width="2.8"/><circle cx="40" cy="9" r="4" fill="#f37021"/></svg><div class="demo-label">Pre-Apply CV Coach</div><div class="demo-sublabel">PII Mask + Skill Gap</div></div><div class="demo-arrow-h"><div class="demo-arrow-line"></div><div class="demo-arrow-text">Submit App</div></div><div class="demo-node"><svg viewBox="0 0 80 80"><rect x="14" y="14" width="52" height="52" rx="8" fill="#ecfdf5" stroke="#15803d" stroke-width="2.5"/><polyline points="26,41 36,51 55,30" fill="none" stroke="#15803d" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><div class="demo-label">SUBMITTED</div><div class="demo-sublabel">Quota &amp; Eligibility OK</div></div></div>
           </div>
-        </div>
         </div>
       </section>
 
@@ -968,27 +931,20 @@
         <header class="slide-head">
           <div>
             <span class="kicker">Slide 09 · Main Flow 03</span>
-            <h2 class="slide-title">Main Flow 03 — AI Screening &amp; Interview</h2>
+            <h2 class="slide-title">Main Flow 03 — AI Screening, Virtual Room &amp; Interview</h2>
           </div>
         </header>
-        <div class="demo-sub">Scenario 3: Recruiter screens with AI, schedules conflict-free interview &amp; records result</div>
+        <div class="demo-sub">Scenario 3: Recruiter &amp; Admin screen via AI, schedule conflict-free Virtual Interview Rooms &amp; record evaluations</div>
         <div class="demo-canvas">
-          <div class="demo-row">
-            <div class="demo-node"><svg viewBox="0 0 80 80"><circle cx="40" cy="24" r="13" fill="#fed7aa" stroke="#111827" stroke-width="2.5"/><path d="M16 68c0-12 11-21 24-21s24 9 24 21" fill="#1e293b" stroke="#111827" stroke-width="2.5"/><polygon points="40,48 35,58 40,66 45,58" fill="#f37021"/></svg><div class="demo-label">Recruiter</div></div><div class="demo-arrow-h"><div class="demo-arrow-line"></div><div class="demo-arrow-text">AI Evidence Match</div></div><div class="demo-node"><svg viewBox="0 0 80 80"><circle cx="35" cy="35" r="18" fill="#fff7ed" stroke="#111827" stroke-width="2.8"/><line x1="48" y1="48" x2="66" y2="66" stroke="#f37021" stroke-width="5" stroke-linecap="round"/><polyline points="27,35 33,41 44,29" fill="none" stroke="#f37021" stroke-width="3.2" stroke-linecap="round"/></svg><div class="demo-label">Shortlisted</div></div><div class="demo-arrow-h"><div class="demo-arrow-line"></div><div class="demo-arrow-text">Propose Slot (2-Way)</div></div><div class="demo-node"><svg viewBox="0 0 80 80"><rect x="12" y="16" width="56" height="52" rx="7" fill="#ffffff" stroke="#111827" stroke-width="2.5"/><rect x="12" y="16" width="56" height="16" rx="5" fill="#f37021"/><line x1="26" y1="10" x2="26" y2="22" stroke="#111827" stroke-width="3"/><line x1="54" y1="10" x2="54" y2="22" stroke="#111827" stroke-width="3"/><circle cx="40" cy="49" r="11" fill="#fff7ed" stroke="#f37021" stroke-width="2.2"/><polyline points="40,43 40,49 45,52" fill="none" stroke="#111827" stroke-width="2.2"/></svg><div class="demo-label">Interview</div></div><div class="demo-arrow-h"><div class="demo-arrow-line"></div><div class="demo-arrow-text">Grade &amp; Rubric</div></div><div class="demo-node"><svg viewBox="0 0 80 80"><rect x="14" y="12" width="52" height="56" rx="6" fill="#ffffff" stroke="#111827" stroke-width="2.5"/><polyline points="24,30 30,36 40,24" fill="none" stroke="#15803d" stroke-width="3"/><line x1="44" y1="30" x2="58" y2="30" stroke="#111827" stroke-width="2.5"/><polyline points="24,48 30,54 40,42" fill="none" stroke="#f37021" stroke-width="3"/><line x1="44" y1="48" x2="58" y2="48" stroke="#111827" stroke-width="2.5"/></svg><div class="demo-label">PASSED / FAILED</div></div>
+          <div>
+            <div class="demo-lane-tag">A. AI Screening, Shortlisting &amp; 3-Wish FPT Software Fallback</div>
+            <div class="demo-row"><div class="demo-node"><svg viewBox="0 0 80 80"><circle cx="40" cy="24" r="13" fill="#fed7aa" stroke="#111827" stroke-width="2.5"/><path d="M16 68c0-12 11-21 24-21s24 9 24 21" fill="#1e293b" stroke="#111827" stroke-width="2.5"/><polygon points="40,48 35,58 40,66 45,58" fill="#f37021"/></svg><div class="demo-label">Recruiter</div><div class="demo-sublabel">Review UNDER_REVIEW</div></div><div class="demo-arrow-h"><div class="demo-arrow-line"></div><div class="demo-arrow-text">Run AI Match</div></div><div class="demo-node"><svg viewBox="0 0 80 80"><circle cx="35" cy="35" r="18" fill="#fff7ed" stroke="#111827" stroke-width="2.8"/><line x1="48" y1="48" x2="66" y2="66" stroke="#f37021" stroke-width="5" stroke-linecap="round"/><polyline points="27,35 33,41 44,29" fill="none" stroke="#f37021" stroke-width="3.2" stroke-linecap="round"/></svg><div class="demo-label">AI Evidence Match</div><div class="demo-sublabel">CV Quote Highlights</div></div><div class="demo-arrow-h"><div class="demo-arrow-line"></div><div class="demo-arrow-text">Shortlist / Reject</div></div><div class="demo-node"><svg viewBox="0 0 80 80"><circle cx="40" cy="24" r="14" fill="#fed7aa" stroke="#111827" stroke-width="2.5"/><path d="M16 68c0-13 10.7-22 24-22s24 9 24 22" fill="#f37021" stroke="#111827" stroke-width="2.5"/><rect x="31" y="49" width="18" height="12" rx="2" fill="#ffffff" stroke="#111827" stroke-width="2"/></svg><div class="demo-label">Admin AI Screening</div><div class="demo-sublabel">Recommend Orgs</div></div><div class="demo-arrow-h"><div class="demo-arrow-line"></div><div class="demo-arrow-text">3 Wishes Failed?</div></div><div class="demo-node"><svg viewBox="0 0 80 80"><rect x="12" y="14" width="56" height="52" rx="8" fill="#fff7ed" stroke="#f37021" stroke-width="2.5"/><circle cx="26" cy="30" r="5" fill="#f37021"/><line x1="36" y1="30" x2="58" y2="30" stroke="#111827" stroke-width="2.5"/><circle cx="26" cy="44" r="5" fill="#fdba74"/><line x1="36" y1="44" x2="58" y2="44" stroke="#111827" stroke-width="2.5"/><circle cx="26" cy="56" r="5" fill="#c2410c"/><line x1="36" y1="56" x2="58" y2="56" stroke="#111827" stroke-width="2.5"/></svg><div class="demo-label">FPT Software Push</div><div class="demo-sublabel">Auto-Assign + Meet Slot</div></div></div>
           </div>
-        <div class="demo-branch-row">
-          <div style="width:52%;"></div>
-          <div class="demo-branch-slot">
-            <div class="demo-arrow-v">
-              <div class="demo-arrow-vline"></div>
-              <div class="demo-arrow-text">Request Reschedule / Questions</div>
-            </div>
-            <div class="demo-branch-node">
-              <svg viewBox="0 0 80 80"><rect x="16" y="20" width="48" height="40" rx="10" fill="#fff7ed" stroke="#f37021" stroke-width="2.8"/><circle cx="31" cy="38" r="5" fill="#f37021"/><circle cx="49" cy="38" r="5" fill="#f37021"/><path d="M30 50h20" stroke="#c2410c" stroke-width="2.5" stroke-linecap="round"/><line x1="40" y1="10" x2="40" y2="20" stroke="#f37021" stroke-width="2.8"/><circle cx="40" cy="9" r="4" fill="#f37021"/></svg>
-              <div class="demo-label">AI Reschedule &amp; Assistant</div>
-            </div>
+          <div class="demo-divider"></div>
+          <div>
+            <div class="demo-lane-tag">B. Conflict Check, Virtual Interview Room &amp; AI Evaluation</div>
+            <div class="demo-row"><div class="demo-node"><svg viewBox="0 0 80 80"><rect x="12" y="16" width="56" height="52" rx="7" fill="#ffffff" stroke="#111827" stroke-width="2.5"/><rect x="12" y="16" width="56" height="16" rx="5" fill="#f37021"/><line x1="26" y1="10" x2="26" y2="22" stroke="#111827" stroke-width="3"/><line x1="54" y1="10" x2="54" y2="22" stroke="#111827" stroke-width="3"/><circle cx="40" cy="49" r="11" fill="#fff7ed" stroke="#f37021" stroke-width="2.2"/><polyline points="40,43 40,49 45,52" fill="none" stroke="#111827" stroke-width="2.2"/></svg><div class="demo-label">2-Way + FAP Check</div><div class="demo-sublabel">FAP Class Timetable</div></div><div class="demo-arrow-h"><div class="demo-arrow-line"></div><div class="demo-arrow-text">Busy? Ask AI</div></div><div class="demo-node"><svg viewBox="0 0 80 80"><rect x="16" y="20" width="48" height="40" rx="10" fill="#fff7ed" stroke="#f37021" stroke-width="2.8"/><circle cx="31" cy="38" r="5" fill="#f37021"/><circle cx="49" cy="38" r="5" fill="#f37021"/><path d="M30 50h20" stroke="#c2410c" stroke-width="2.5" stroke-linecap="round"/><line x1="40" y1="10" x2="40" y2="20" stroke="#f37021" stroke-width="2.8"/><circle cx="40" cy="9" r="4" fill="#f37021"/></svg><div class="demo-label">AI NL Reschedule</div><div class="demo-sublabel">Suggest Free Slots</div></div><div class="demo-arrow-h"><div class="demo-arrow-line"></div><div class="demo-arrow-text">Join Room</div></div><div class="demo-node"><svg viewBox="0 0 80 80"><rect x="10" y="20" width="44" height="40" rx="7" fill="#eff6ff" stroke="#2563eb" stroke-width="2.8"/><polygon points="54,32 70,22 70,58 54,48" fill="#3b82f6" stroke="#1d4ed8" stroke-width="2"/><circle cx="32" cy="36" r="7" fill="#f37021"/><path d="M21 52c0-6 5-10 11-10s11 4 11 10" fill="#f37021"/></svg><div class="demo-label">Virtual Room</div><div class="demo-sublabel">Google Meet + 24h/1h Alert</div></div><div class="demo-arrow-h"><div class="demo-arrow-line"></div><div class="demo-arrow-text">AI Questions</div></div><div class="demo-node"><svg viewBox="0 0 80 80"><rect x="14" y="12" width="52" height="56" rx="6" fill="#ffffff" stroke="#111827" stroke-width="2.5"/><polyline points="24,30 30,36 40,24" fill="none" stroke="#15803d" stroke-width="3"/><line x1="44" y1="30" x2="58" y2="30" stroke="#111827" stroke-width="2.5"/><polyline points="24,48 30,54 40,42" fill="none" stroke="#f37021" stroke-width="3"/><line x1="44" y1="48" x2="58" y2="48" stroke="#111827" stroke-width="2.5"/></svg><div class="demo-label">PASSED / FAILED</div><div class="demo-sublabel">AI Rubric &amp; Email Draft</div></div></div>
           </div>
-        </div>
         </div>
       </section>
 
@@ -997,27 +953,20 @@
         <header class="slide-head">
           <div>
             <span class="kicker">Slide 10 · Main Flow 04</span>
-            <h2 class="slide-title">Main Flow 04 — Offer, Placement &amp; FAP Export</h2>
+            <h2 class="slide-title">Main Flow 04 — Offer, Placement, Analytics &amp; FAP Export</h2>
           </div>
         </header>
-        <div class="demo-sub">Scenario 4: Recruiter sends Offer, Student accepts 1 position &amp; Admin exports to FAP</div>
+        <div class="demo-sub">Scenario 4: Recruiter sends TTL Offer, Student locks 1 placement in 1 transaction &amp; Admin exports results to FAP</div>
         <div class="demo-canvas">
-          <div class="demo-row">
-            <div class="demo-node"><svg viewBox="0 0 80 80"><circle cx="40" cy="24" r="13" fill="#fed7aa" stroke="#111827" stroke-width="2.5"/><path d="M16 68c0-12 11-21 24-21s24 9 24 21" fill="#1e293b" stroke="#111827" stroke-width="2.5"/><polygon points="40,48 35,58 40,66 45,58" fill="#f37021"/></svg><div class="demo-label">Recruiter</div></div><div class="demo-arrow-h"><div class="demo-arrow-line"></div><div class="demo-arrow-text">Send Offer (TTL)</div></div><div class="demo-node"><svg viewBox="0 0 80 80"><rect x="10" y="20" width="60" height="42" rx="6" fill="#fff7ed" stroke="#f37021" stroke-width="2.8"/><polyline points="12,22 40,44 68,22" fill="none" stroke="#c2410c" stroke-width="2.8"/></svg><div class="demo-label">OFFERED</div></div><div class="demo-arrow-h"><div class="demo-arrow-line"></div><div class="demo-arrow-text">Accept (1 Transaction)</div></div><div class="demo-node"><svg viewBox="0 0 80 80"><circle cx="40" cy="36" r="22" fill="#ffedd5" stroke="#f37021" stroke-width="3"/><polyline points="30,36 37,43 51,29" fill="none" stroke="#c2410c" stroke-width="4" stroke-linecap="round"/><path d="M28 55l-4 15 16-7 16 7-4-15" fill="#f37021" stroke="#111827" stroke-width="2"/></svg><div class="demo-label">PLACED (1/Term)</div></div><div class="demo-arrow-h"><div class="demo-arrow-line"></div><div class="demo-arrow-text">Sync Results</div></div><div class="demo-node"><svg viewBox="0 0 80 80"><rect x="12" y="14" width="56" height="52" rx="6" fill="#ffffff" stroke="#111827" stroke-width="2.5"/><rect x="22" y="38" width="9" height="18" fill="#fdba74"/><rect x="36" y="28" width="9" height="28" fill="#f37021"/><rect x="50" y="22" width="9" height="34" fill="#c2410c"/></svg><div class="demo-label">Analytics &amp; FAP</div></div>
+          <div>
+            <div class="demo-lane-tag">A. Offer Issuance, TTL Countdown &amp; Single-Placement Lock</div>
+            <div class="demo-row"><div class="demo-node"><svg viewBox="0 0 80 80"><circle cx="40" cy="24" r="13" fill="#fed7aa" stroke="#111827" stroke-width="2.5"/><path d="M16 68c0-12 11-21 24-21s24 9 24 21" fill="#1e293b" stroke="#111827" stroke-width="2.5"/><polygon points="40,48 35,58 40,66 45,58" fill="#f37021"/></svg><div class="demo-label">Recruiter</div><div class="demo-sublabel">PASSED Candidate</div></div><div class="demo-arrow-h"><div class="demo-arrow-line"></div><div class="demo-arrow-text">Send Offer (TTL)</div></div><div class="demo-node"><svg viewBox="0 0 80 80"><rect x="10" y="20" width="60" height="42" rx="6" fill="#fff7ed" stroke="#f37021" stroke-width="2.8"/><polyline points="12,22 40,44 68,22" fill="none" stroke="#c2410c" stroke-width="2.8"/></svg><div class="demo-label">OFFERED</div><div class="demo-sublabel">Hold Quota + 24h/1h Alert</div></div><div class="demo-arrow-h"><div class="demo-arrow-line"></div><div class="demo-arrow-text">Student Reviews</div></div><div class="demo-node"><svg viewBox="0 0 80 80"><circle cx="40" cy="26" r="13" fill="#fde68a" stroke="#111827" stroke-width="2.5"/><path d="M18 68c0-12 10-21 22-21s22 9 22 21" fill="#3b82f6" stroke="#111827" stroke-width="2.5"/><polygon points="40,6 64,15 40,22 16,15" fill="#111827"/><line x1="58" y1="17" x2="58" y2="29" stroke="#f37021" stroke-width="2.5"/></svg><div class="demo-label">Accept / Decline</div><div class="demo-sublabel">Countdown Timer</div></div><div class="demo-arrow-h"><div class="demo-arrow-line"></div><div class="demo-arrow-text">1 ACID Tx</div></div><div class="demo-node"><svg viewBox="0 0 80 80"><circle cx="40" cy="36" r="22" fill="#ffedd5" stroke="#f37021" stroke-width="3"/><polyline points="30,36 37,43 51,29" fill="none" stroke="#c2410c" stroke-width="4" stroke-linecap="round"/><path d="M28 55l-4 15 16-7 16 7-4-15" fill="#f37021" stroke="#111827" stroke-width="2"/></svg><div class="demo-label">PLACED (1/Term)</div><div class="demo-sublabel">Void Other Apps &amp; Offers</div></div></div>
           </div>
-        <div class="demo-branch-row">
-          <div style="width:25%;"></div>
-          <div class="demo-branch-slot">
-            <div class="demo-arrow-v">
-              <div class="demo-arrow-vline"></div>
-              <div class="demo-arrow-text">Decline / Auto-Expire</div>
-            </div>
-            <div class="demo-branch-node">
-              <svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="24" fill="#fef2f2" stroke="#b91c1c" stroke-width="2.5"/><path d="M28 40a12 12 0 0 1 21-8" fill="none" stroke="#b91c1c" stroke-width="3" stroke-linecap="round"/><polygon points="52,26 53,36 44,33" fill="#b91c1c"/><path d="M52 40a12 12 0 0 1-21 8" fill="none" stroke="#b91c1c" stroke-width="3" stroke-linecap="round"/></svg>
-              <div class="demo-label">Release Quota</div>
-            </div>
+          <div class="demo-divider"></div>
+          <div>
+            <div class="demo-lane-tag">B. Quota Release, Real-Time Tracking, Analytics &amp; FAP Export</div>
+            <div class="demo-row"><div class="demo-node"><svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="24" fill="#fef2f2" stroke="#b91c1c" stroke-width="2.5"/><path d="M28 40a12 12 0 0 1 21-8" fill="none" stroke="#b91c1c" stroke-width="3" stroke-linecap="round"/><polygon points="52,26 53,36 44,33" fill="#b91c1c"/><path d="M52 40a12 12 0 0 1-21 8" fill="none" stroke="#b91c1c" stroke-width="3" stroke-linecap="round"/></svg><div class="demo-label">Decline / Expire</div><div class="demo-sublabel">Auto-Release Quota</div></div><div class="demo-arrow-h"><div class="demo-arrow-line"></div><div class="demo-arrow-text">Live Updates</div></div><div class="demo-node"><svg viewBox="0 0 80 80"><path d="M40 14a16 16 0 0 0-16 16v14l-6 8h44l-6-8V30a16 16 0 0 0-16-16z" fill="#fff7ed" stroke="#f37021" stroke-width="2.8"/><circle cx="40" cy="58" r="5" fill="#c2410c"/></svg><div class="demo-label">SignalR + SMTP</div><div class="demo-sublabel">In-App &amp; Email Alerts</div></div><div class="demo-arrow-h"><div class="demo-arrow-line"></div><div class="demo-arrow-text">Track Interns</div></div><div class="demo-node"><svg viewBox="0 0 80 80"><rect x="14" y="18" width="34" height="50" rx="3" fill="#ffedd5" stroke="#111827" stroke-width="2.5"/><rect x="48" y="32" width="20" height="36" rx="3" fill="#fed7aa" stroke="#111827" stroke-width="2.5"/><rect x="22" y="26" width="7" height="7" fill="#f37021"/><rect x="33" y="26" width="7" height="7" fill="#f37021"/><rect x="22" y="38" width="7" height="7" fill="#f37021"/><rect x="33" y="38" width="7" height="7" fill="#f37021"/><rect x="26" y="52" width="10" height="16" fill="#111827"/></svg><div class="demo-label">Confirmed Interns</div><div class="demo-sublabel">Remaining Org Quota</div></div><div class="demo-arrow-h"><div class="demo-arrow-line"></div><div class="demo-arrow-text">View Insights</div></div><div class="demo-node"><svg viewBox="0 0 80 80"><rect x="12" y="14" width="56" height="52" rx="6" fill="#ffffff" stroke="#111827" stroke-width="2.5"/><rect x="22" y="38" width="9" height="18" fill="#fdba74"/><rect x="36" y="28" width="9" height="28" fill="#f37021"/><rect x="50" y="22" width="9" height="34" fill="#c2410c"/></svg><div class="demo-label">Admin Analytics &amp; FAP</div><div class="demo-sublabel">Overview, Skill-Gap &amp; Export</div></div></div>
           </div>
-        </div>
         </div>
       </section>
 
