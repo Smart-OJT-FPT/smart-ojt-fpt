@@ -136,6 +136,7 @@ public sealed class AiService : IAiService
         _db.AiAnalyses.Add(analysis);
         await _db.SaveChangesAsync(ct);
 
+        int itemOrder = 1;
         var evidenceDtos = new List<AiEvidenceItemDto>();
         for (int i = 0; i < validEvidences.Count; i++)
         {
@@ -144,7 +145,7 @@ public sealed class AiService : IAiService
             {
                 AiAnalysisId = analysis.AiAnalysisId,
                 ItemType = AiAnalysisItemType.EVIDENCE_HIGHLIGHT,
-                ItemOrder = i + 1,
+                ItemOrder = itemOrder++,
                 ContentText = ev.Quote,
                 SourcePageNumber = ev.Page,
                 SourceStartOffset = ev.StartOffset,
@@ -162,7 +163,7 @@ public sealed class AiService : IAiService
             {
                 AiAnalysisId = analysis.AiAnalysisId,
                 ItemType = AiAnalysisItemType.MISSING_SKILL,
-                ItemOrder = i + 1,
+                ItemOrder = itemOrder++,
                 ContentText = missingList[i],
                 CreatedAt = now
             });
@@ -177,7 +178,7 @@ public sealed class AiService : IAiService
             {
                 AiAnalysisId = analysis.AiAnalysisId,
                 ItemType = AiAnalysisItemType.REWRITE_TIP,
-                ItemOrder = i + 1,
+                ItemOrder = itemOrder++,
                 ContentText = tipList[i],
                 CreatedAt = now
             });
@@ -277,6 +278,7 @@ public sealed class AiService : IAiService
         _db.AiAnalyses.Add(analysis);
         await _db.SaveChangesAsync(ct);
 
+        int itemOrder = 1;
         var evidenceDtos = new List<AiEvidenceItemDto>();
         for (int i = 0; i < validEvidences.Count; i++)
         {
@@ -285,7 +287,7 @@ public sealed class AiService : IAiService
             {
                 AiAnalysisId = analysis.AiAnalysisId,
                 ItemType = AiAnalysisItemType.EVIDENCE_HIGHLIGHT,
-                ItemOrder = i + 1,
+                ItemOrder = itemOrder++,
                 ContentText = ev.Quote,
                 SourcePageNumber = ev.Page,
                 SourceStartOffset = ev.StartOffset,
@@ -303,7 +305,7 @@ public sealed class AiService : IAiService
             {
                 AiAnalysisId = analysis.AiAnalysisId,
                 ItemType = AiAnalysisItemType.MISSING_SKILL,
-                ItemOrder = i + 1,
+                ItemOrder = itemOrder++,
                 ContentText = missingList[i],
                 CreatedAt = now
             });
@@ -953,13 +955,14 @@ public sealed class AiService : IAiService
         _db.AiAnalyses.Add(analysis);
         await _db.SaveChangesAsync(ct);
 
-        var scarceDtos = (aiRes.ScarceSkills ?? new()).Select((s, idx) =>
+        int itemOrder = 1;
+        var scarceDtos = (aiRes.ScarceSkills ?? new()).Select(s =>
         {
             _db.AiAnalysisItems.Add(new AiAnalysisItem
             {
                 AiAnalysisId = analysis.AiAnalysisId,
                 ItemType = AiAnalysisItemType.MISSING_SKILL,
-                ItemOrder = idx + 1,
+                ItemOrder = itemOrder++,
                 ContentText = s,
                 CreatedAt = now
             });
@@ -972,7 +975,7 @@ public sealed class AiService : IAiService
             {
                 AiAnalysisId = analysis.AiAnalysisId,
                 ItemType = AiAnalysisItemType.REWRITE_TIP,
-                ItemOrder = idx + 1,
+                ItemOrder = itemOrder++,
                 ContentText = t,
                 CreatedAt = now
             });
