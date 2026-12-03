@@ -18,5 +18,6 @@ __pycache__/
 .venv/
 *.pyc
 .vscode/
+.vite/
 .agent/skills/strict-docs-grounding/
 prototype/
