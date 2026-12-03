@@ -120,36 +120,138 @@ export function StudentDashboard() {
   ]
   return (
     <>
-      <section aria-label={tr('Giới thiệu hệ thống SmartOJT', 'SmartOJT Overview')} className="relative min-h-[calc(100vh-7rem)] flex flex-col justify-between pt-4 pb-2">
-        <div className="my-auto grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-center">
-          <div className="lg:col-span-5 flex flex-col gap-gutter-lg">
-            <div className="flex flex-col gap-gutter-sm">
-              <div>
-                <span className="inline-flex items-center px-3 py-1 rounded-sm bg-primary-tint border border-primary-border text-on-primary-tint font-label text-label-sm">
-                  {term ? `${term.termName} · ${tr('ĐH FPT TP.HCM', 'FPT University HCM')}` : tr('ĐH FPT TP.HCM', 'FPT University HCM')}
-                </span>
-              </div>
-              <h1 className="font-display text-[34px] sm:text-[42px] leading-[1.15] tracking-tight text-on-surface text-balance">
-                {tr('Xin chào,', 'Hello,')}
-                <span className="block mt-1">{user?.displayName ?? ''}</span>
-              </h1>
-              <p className="font-body text-body-lg text-on-surface-secondary text-pretty">
-                {tr('Tìm vị trí phù hợp, tối ưu CV bằng AI và nhận lời mời thực tập trực tuyến.', 'Find matching positions, optimize your CV with AI, and accept Offers online.')}
-              </p>
-            </div>
+      <section
+        aria-label={tr('Giới thiệu hệ thống SmartOJT', 'SmartOJT Overview')}
+        className="font-hero relative overflow-hidden rounded-3xl bg-[#FFF8F4] py-20 lg:py-24 px-5 sm:px-8"
+        style={{ backgroundImage: 'radial-gradient(520px 420px at 100% 0%, rgba(255,107,26,0.09), transparent 70%), radial-gradient(420px 320px at 0% 100%, rgba(255,154,85,0.07), transparent 70%)' }}
+      >
+        <div className="max-w-[1200px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-center">
+          {/* Cột trái */}
+          <div className="lg:col-span-5 flex flex-col items-start">
+            <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#FFEBDD] border border-[#FFD3B5] text-[#B84A0B] text-[14px] font-semibold">
+              <span className="w-2 h-2 rounded-full bg-[#FF6B1A] shrink-0" aria-hidden />
+              {term ? `${term.termName} · ${tr('ĐH FPT TP.HCM', 'FPT University HCM')}` : tr('ĐH FPT TP.HCM', 'FPT University HCM')}
+            </span>
+
+            <h1 className="mt-5 font-extrabold text-[clamp(44px,6vw,72px)] leading-[1.1] tracking-[-0.02em] text-[#14142B]">
+              {tr('Xin chào,', 'Hello,')}
+              <span className="block">{user?.displayName ?? ''}</span>
+            </h1>
+
+            <p className="mt-5 text-[18px] leading-[1.6] text-[#5B5B7A] max-w-[480px]">
+              {tr('Tìm vị trí phù hợp, tối ưu CV bằng AI và nhận lời mời thực tập trực tuyến.', 'Find matching positions, optimize your CV with AI, and accept Offers online.')}
+            </p>
+
             {term && term.canApply === false && term.enrollmentStatus !== 'PLACED' && (
-              <Banner>{tr('Bạn chưa đủ điều kiện nộp đơn kỳ này.', 'You are not yet eligible to apply this term.')} {term.eligibilityNote ?? ''}</Banner>
+              <div className="mt-4 w-full">
+                <Banner>{tr('Bạn chưa đủ điều kiện nộp đơn kỳ này.', 'You are not yet eligible to apply this term.')} {term.eligibilityNote ?? ''}</Banner>
+              </div>
             )}
-            <div className="flex flex-wrap items-center gap-gutter-md">
-              <Link to="/student/jobs"><Button icon="search">{tr('Khám phá vị trí OJT', 'Explore OJT Positions')}</Button></Link>
-              <Link to="/student/cvs"><Button variant="secondary"><Icon name="description" className="text-[18px] text-primary" />{tr('Cập nhật CV', 'Update CV')}</Button></Link>
+
+            <div className="mt-8 w-full sm:w-auto flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+              <Link to="/student/jobs" className="w-full sm:w-auto">
+                <button
+                  type="button"
+                  className="w-full sm:w-auto h-[52px] px-6 rounded-[12px] font-semibold text-[15px] text-white inline-flex items-center justify-center gap-2.5 bg-gradient-to-r from-[#FF6B1A] to-[#FF9A55] shadow-[0_10px_25px_rgba(255,107,26,0.35)] hover:shadow-[0_14px_30px_rgba(255,107,26,0.45)] hover:-translate-y-0.5 transition-all duration-200"
+                >
+                  <Icon name="search" className="text-[20px]" />
+                  <span>{tr('Khám phá vị trí OJT', 'Explore OJT Positions')}</span>
+                </button>
+              </Link>
+              <Link to="/student/cvs" className="w-full sm:w-auto">
+                <button
+                  type="button"
+                  className="w-full sm:w-auto h-[52px] px-6 rounded-[12px] font-semibold text-[15px] text-[#14142B] bg-white border border-[#EADFD8] inline-flex items-center justify-center gap-2.5 hover:shadow-md hover:-translate-y-0.5 transition-all duration-200"
+                >
+                  <Icon name="description" className="text-[20px] text-[#FF6B1A]" />
+                  <span>{tr('Cập nhật CV', 'Update CV')}</span>
+                </button>
+              </Link>
             </div>
           </div>
-          <div className="lg:col-span-7 relative">
-            <img src="/landing/hero-ojt.png" alt={tr('Sinh viên ĐH FPT TP.HCM thảo luận dự án', 'FPT University HCM students collaborating')} className="w-full h-auto object-cover rounded-2xl shadow-[0_14px_38px_-10px_rgba(16,24,40,0.14)]" />
+
+          {/* Cột phải: Khối hình ghép lớp + 2 thẻ nổi */}
+          <div className="lg:col-span-7 relative lg:px-4">
+            <div className="relative rounded-[40px] bg-gradient-to-br from-[#FFE6D6] to-[#FFD9C2] p-6 sm:p-10">
+              {/* 2 nét vẽ tay trang trí góc trên trái */}
+              <svg className="pointer-events-none select-none absolute top-4 left-5 w-14 h-10 text-[#14142B]" viewBox="0 0 64 44" fill="none" aria-hidden>
+                <path d="M6 26C12 18 18 30 25 22C31 15 37 25 44 17" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
+                <path d="M16 10L20 4M28 11L30 4" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
+              </svg>
+
+              {/* Khối ảnh + ô cam đổ khối phía sau */}
+              <div className="relative mx-auto max-w-[520px] pt-2 pb-4 pl-4 sm:pl-8 pr-4 sm:pr-6">
+                <div className="absolute inset-0 top-6 left-10 sm:left-14 -right-1 -bottom-1 rounded-[16px] bg-[#FF6B1A]" aria-hidden />
+                <img
+                  src="/landing/hero-ojt.png"
+                  alt={tr('Sinh viên ĐH FPT TP.HCM thảo luận dự án', 'FPT University HCM students collaborating')}
+                  className="relative z-10 w-full h-[260px] sm:h-[320px] object-cover rounded-[8px] shadow-[0_14px_34px_rgba(20,20,43,0.16)]"
+                />
+
+                {/* Blob cam tròn đè mép trái ảnh */}
+                <div
+                  className="relative sm:absolute z-20 mt-4 sm:mt-0 sm:-left-4 sm:top-1/2 sm:-translate-y-1/2 w-[156px] h-[156px] sm:w-[168px] sm:h-[168px] mx-auto sm:mx-0 rounded-full bg-gradient-to-br from-[#FF6B1A] to-[#FF8A42] text-white flex flex-col items-center justify-center text-center px-3 shadow-[0_12px_28px_rgba(255,107,26,0.40)]"
+                >
+                  <span className="text-[28px] font-extrabold leading-none tracking-tight">KỲ OJT</span>
+                  <span className="mt-1.5 text-[15px] sm:text-[16px] font-bold leading-snug">
+                    {tr('quý giá thế nào với sinh viên FPT?', 'valuable for FPT students?')}
+                  </span>
+                </div>
+
+                {/* Đường kẻ ngang mảnh xanh đen dưới góc phải ảnh */}
+                <div className="relative z-10 mt-5 flex justify-end">
+                  <span className="block w-16 h-[2.5px] rounded-full bg-[#14142B]" aria-hidden />
+                </div>
+              </div>
+
+              {/* Thẻ nổi góc trên phải */}
+              <div className="hero-float-a hidden lg:flex items-center gap-3 bg-white rounded-[16px] p-[14px] shadow-[0_10px_30px_rgba(20,20,43,0.10)] border border-[#F2E6DE] absolute -top-5 -right-3 z-30 max-w-[260px]">
+                <div className="w-10 h-10 rounded-[12px] bg-gradient-to-br from-[#8B5CF6] to-[#6D4AFF] text-white flex items-center justify-center shrink-0">
+                  <Icon name="auto_awesome" className="text-[20px]" />
+                </div>
+                <div className="min-w-0">
+                  <p className="font-bold text-[14px] text-[#14142B] leading-tight">{tr('AI tối ưu CV', 'AI CV Coach')}</p>
+                  <p className="text-[12px] text-[#5B5B7A] leading-snug mt-0.5">{tr('Chấm điểm và gợi ý sửa CV theo từng vị trí', 'Score & tailor CV per role')}</p>
+                </div>
+              </div>
+
+              {/* Thẻ nổi góc dưới trái */}
+              <div className="hero-float-b hidden lg:flex items-center gap-3 bg-white rounded-[16px] p-[14px] shadow-[0_10px_30px_rgba(20,20,43,0.10)] border border-[#F2E6DE] absolute -bottom-5 -left-4 z-30 max-w-[270px]">
+                <div className="w-10 h-10 rounded-[12px] bg-gradient-to-br from-[#FF6B1A] to-[#FF9A55] text-white flex items-center justify-center shrink-0">
+                  <Icon name="track_changes" className="text-[20px]" />
+                </div>
+                <div className="min-w-0">
+                  <p className="font-bold text-[14px] text-[#14142B] leading-tight">{tr('AI gợi ý vị trí', 'AI Role Matching')}</p>
+                  <p className="text-[12px] text-[#5B5B7A] leading-snug mt-0.5">{tr('Ghép hồ sơ của bạn với vị trí OJT phù hợp nhất', 'Match your profile to best OJT roles')}</p>
+                </div>
+              </div>
+            </div>
+
+            {/* Responsive < 1024px: xếp 2 thẻ nổi gọn bên dưới ảnh */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4 lg:hidden">
+              <div className="flex items-center gap-3 bg-white rounded-[16px] p-[14px] shadow-[0_10px_30px_rgba(20,20,43,0.10)] border border-[#F2E6DE]">
+                <div className="w-10 h-10 rounded-[12px] bg-gradient-to-br from-[#8B5CF6] to-[#6D4AFF] text-white flex items-center justify-center shrink-0">
+                  <Icon name="auto_awesome" className="text-[20px]" />
+                </div>
+                <div className="min-w-0">
+                  <p className="font-bold text-[14px] text-[#14142B] leading-tight">{tr('AI tối ưu CV', 'AI CV Coach')}</p>
+                  <p className="text-[12px] text-[#5B5B7A] leading-snug mt-0.5">{tr('Chấm điểm và gợi ý sửa CV theo từng vị trí', 'Score & tailor CV per role')}</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-3 bg-white rounded-[16px] p-[14px] shadow-[0_10px_30px_rgba(20,20,43,0.10)] border border-[#F2E6DE]">
+                <div className="w-10 h-10 rounded-[12px] bg-gradient-to-br from-[#FF6B1A] to-[#FF9A55] text-white flex items-center justify-center shrink-0">
+                  <Icon name="track_changes" className="text-[20px]" />
+                </div>
+                <div className="min-w-0">
+                  <p className="font-bold text-[14px] text-[#14142B] leading-tight">{tr('AI gợi ý vị trí', 'AI Role Matching')}</p>
+                  <p className="text-[12px] text-[#5B5B7A] leading-snug mt-0.5">{tr('Ghép hồ sơ của bạn với vị trí OJT phù hợp nhất', 'Match your profile to best OJT roles')}</p>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
-        <div className="flex justify-center pt-2">
+
+        <div className="flex justify-center pt-10">
           <button
             type="button"
             onClick={() => document.getElementById('student-features')?.scrollIntoView({ behavior: 'smooth' })}

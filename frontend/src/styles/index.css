@@ -11,3 +11,10 @@
   box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
 }
 .auth-glow { background-image: radial-gradient(900px 300px at 50% -10%, #FFF4EC, transparent 70%); }
+.font-hero { font-family: 'Plus Jakarta Sans', Arimo, Arial, sans-serif; }
+@keyframes hero-float {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-7px); }
+}
+.hero-float-a { animation: hero-float 3.6s ease-in-out infinite; }
+.hero-float-b { animation: hero-float 3.6s ease-in-out 1.8s infinite; }
