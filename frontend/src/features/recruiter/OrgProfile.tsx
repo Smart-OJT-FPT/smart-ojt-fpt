@@ -130,6 +130,7 @@ function OrgForm({ o, memberCount }: { o: any; memberCount?: number }) {
 function MembersPanel({ q }: { q: any }) {
   const { tr } = useI18n()
   const [open, setOpen] = useState(false)
+  const [editing, setEditing] = useState<any>(null)
   return (
     <div className="flex flex-col gap-gutter-md">
       <Async q={q}>{(m: any) => {
@@ -140,18 +141,54 @@ function MembersPanel({ q }: { q: any }) {
             <Button icon="person_add" onClick={() => setOpen(true)}>{tr('Thêm thành viên', 'Add member')}</Button>
           </div>
           {items.length === 0 ? <Empty text={tr('Chưa có thành viên', 'No members yet')} icon="group" /> : (
-            <Table head={[tr('Họ và tên', 'Full name'), 'Email', tr('Chức danh', 'Job title'), tr('Vai trò', 'Role'), tr('Trạng thái', 'Status')]}>{items.map((x) => (
+            <Table head={[tr('Họ và tên', 'Full name'), 'Email', tr('Chức danh', 'Job title'), tr('Vai trò', 'Role'), tr('Trạng thái', 'Status'), tr('Thao tác', 'Actions')]}>{items.map((x) => (
               <tr key={x.memberId} className="hover:bg-surface-canvas">
                 <Td className="font-label text-label-md text-on-surface">{x.fullName}</Td>
                 <Td className="text-on-surface-secondary">{x.email}</Td>
                 <Td className="text-on-surface-secondary">{x.jobTitle ?? '—'}</Td>
                 <Td><Pill tone={x.memberRole === 'OWNER' ? 'info' : 'neutral'}>{x.memberRole}</Pill></Td>
-                <Td><MemberStatus m={x} /></Td>
+                <Td><Pill tone={x.isActive ? 'success' : 'neutral'}>{x.isActive ? tr('Hoạt động', 'Active') : tr('Ngưng', 'Inactive')}</Pill></Td>
+                <Td><div className="flex items-center gap-gutter-sm"><Button size="sm" variant="secondary" onClick={() => setEditing(x)}>{tr('Sửa', 'Edit')}</Button><MemberStatus m={x} /></div></Td>
               </tr>))}</Table>)}
         </>
       }}</Async>
       <AddMemberModal open={open} onClose={() => setOpen(false)} />
+      {editing && <EditMemberModal member={editing} onClose={() => setEditing(null)} />}
     </div>
+  )
+}
+
+function EditMemberModal({ member, onClose }: { member: any; onClose: () => void }) {
+  const { tr } = useI18n()
+  const schema = z.object({
+    fullName: z.string().trim().min(2, tr('Nhập ít nhất 2 ký tự', 'Enter at least 2 characters')).max(100, tr('Tối đa 100 ký tự', 'Maximum 100 characters')),
+    jobTitle: z.string(),
+    memberRole: z.enum(['OWNER', 'RECRUITER', 'INTERVIEWER']),
+  })
+  const { register, handleSubmit, formState: { errors } } = useForm({
+    resolver: zodResolver(schema),
+    defaultValues: { fullName: member.fullName, jobTitle: member.jobTitle ?? '', memberRole: member.memberRole },
+  })
+  const save = useAct((values: z.infer<typeof schema>) => put(`/organizations/me/members/${member.memberId}`, {
+    ...values,
+    isActive: member.isActive,
+  }), { ok: tr('Đã cập nhật thành viên', 'Member updated'), invalidate: [['org-members']], onDone: onClose })
+  return (
+    <Modal open title={tr('Sửa thành viên', 'Edit member')} onClose={onClose}
+      footer={<><Button variant="secondary" onClick={onClose}>{tr('Hủy', 'Cancel')}</Button><Button loading={save.isPending} onClick={handleSubmit((values) => save.mutate(values))}>{tr('Lưu thay đổi', 'Save changes')}</Button></>}>
+      <div className="flex flex-col gap-gutter-md">
+        <Field label={tr('Họ và tên', 'Full name')} required error={errors.fullName?.message as string}><Input {...register('fullName')} /></Field>
+        <Field label="Email"><Input value={member.email} disabled /></Field>
+        <Field label={tr('Chức danh', 'Job title')}><Input {...register('jobTitle')} /></Field>
+        <Field label={tr('Vai trò', 'Role')} required>
+          <Select {...register('memberRole')}>
+            {member.memberRole === 'OWNER' && <option value="OWNER">{tr('Chủ đơn vị', 'Owner')}</option>}
+            <option value="INTERVIEWER">{tr('Người phỏng vấn', 'Interviewer')}</option>
+            <option value="RECRUITER">{tr('Nhà tuyển dụng', 'Recruiter')}</option>
+          </Select>
+        </Field>
+      </div>
+    </Modal>
   )
 }
 
@@ -159,13 +196,8 @@ function MemberStatus({ m }: { m: any }) {
   const { tr } = useI18n()
   const toggle = useAct(() => put(`/organizations/me/members/${m.memberId}`, { fullName: m.fullName, jobTitle: m.jobTitle, memberRole: m.memberRole, isActive: !m.isActive }),
     { ok: m.isActive ? tr('Đã vô hiệu hóa thành viên', 'Member deactivated') : tr('Đã kích hoạt thành viên', 'Member activated'), invalidate: [['org-members']] })
-  if (m.memberRole === 'OWNER') return <Pill tone="success">{tr('Hoạt động', 'Active')}</Pill>
-  return (
-    <div className="flex items-center gap-gutter-sm">
-      <Pill tone={m.isActive ? 'success' : 'neutral'}>{m.isActive ? tr('Hoạt động', 'Active') : tr('Ngưng', 'Inactive')}</Pill>
-      <Button size="sm" variant="secondary" loading={toggle.isPending} onClick={() => toggle.mutate()}>{m.isActive ? tr('Vô hiệu', 'Deactivate') : tr('Kích hoạt', 'Activate')}</Button>
-    </div>
-  )
+  if (m.memberRole === 'OWNER') return null
+  return <Button size="sm" variant="secondary" loading={toggle.isPending} onClick={() => toggle.mutate()}>{m.isActive ? tr('Vô hiệu', 'Deactivate') : tr('Kích hoạt', 'Activate')}</Button>
 }
 
 function AddMemberModal({ open, onClose }: { open: boolean; onClose: () => void }) {

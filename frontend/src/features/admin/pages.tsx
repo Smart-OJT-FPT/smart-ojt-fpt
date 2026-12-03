@@ -218,7 +218,7 @@ export function AdminUsersPage() {
       footer={<><Button variant="secondary" onClick={() => setResetTarget(null)}>{tr('Hủy', 'Cancel')}</Button><Button loading={resetPw.isPending} onClick={() => resetPw.mutate(resetTarget.accountId)}>{tr('Gửi mật khẩu mới', 'Send new password')}</Button></>}>
       <div className="flex flex-col gap-gutter-sm">
         <p>{tr('Hệ thống sẽ tạo mật khẩu tạm mới và gửi trực tiếp tới email', 'The system will generate a temporary password and send it to')} <span className="font-mono">{resetTarget?.email}</span>.</p>
-        <Banner tone="info">{tr('Theo chính sách bảo mật (BR-AUTH-010), mật khẩu tạm không hiển thị trên giao diện.', 'Per security policy (BR-AUTH-010), the temporary password is not displayed on screen.')}</Banner>
+        <Banner tone="info">{tr('Theo chính sách bảo mật, mật khẩu tạm không hiển thị trên giao diện.', 'Per security policy, the temporary password is not displayed on screen.')}</Banner>
       </div>
     </Modal>
   </>

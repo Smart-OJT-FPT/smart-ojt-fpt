@@ -47,7 +47,7 @@ export function AdminAiScreeningPage() {
       subtitle={tr('AI chấm điểm phù hợp theo Kỹ năng, Ngành, GPA và Nguyện vọng từ dữ liệu thật. Admin quyết định cuối cùng.', 'AI scores fit by Skills, Major, GPA, and Wish Order from live DB data. Admin makes the final decision.')}
       action={<div className="w-60"><Input placeholder={tr('Tìm SV, MSSV, doanh nghiệp…', 'Search student, company…')} value={kw} onChange={(e) => setKw(e.target.value)} /></div>}
     />
-    <Banner tone="info">{tr('AI chỉ đóng vai trò gợi ý tham khảo (Human-in-the-Loop, BR-AI-HUM-001). Khi Admin duyệt, trạng thái đơn và thông báo sẽ đồng bộ trực tiếp sang Sinh viên.', 'AI is advisory only (Human-in-the-Loop, BR-AI-HUM-001). Admin approval syncs status and notifies the student.')}</Banner>
+    <Banner tone="info">{tr('AI chỉ đóng vai trò gợi ý tham khảo (Human-in-the-Loop). Khi Admin duyệt, trạng thái đơn và thông báo sẽ đồng bộ trực tiếp sang Sinh viên.', 'AI is advisory only (Human-in-the-Loop). Admin approval syncs status and notifies the student.')}</Banner>
     <div className="w-48">
       <Select value={filter} onChange={(e) => setFilter(e.target.value)}>
         <option value="">{tr('Mọi trạng thái', 'All statuses')}</option>

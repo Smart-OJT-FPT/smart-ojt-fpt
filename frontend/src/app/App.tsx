@@ -58,6 +58,7 @@ export function App() {
             <Route path="/recruiter/organization" element={<R.OrgProfilePage />} />
             <Route path="/recruiter/postings" element={<R.PostingsPage />} />
             <Route path="/recruiter/postings/new" element={<R.PostingEditorPage />} />
+            <Route path="/recruiter/postings/:postingId" element={<R.PostingEditorPage />} />
             <Route path="/recruiter/postings/:postingId/edit" element={<R.PostingEditorPage />} />
             <Route path="/recruiter/postings/:postingId/applicants" element={<R.ApplicantsPage />} />
             <Route path="/recruiter/applications/:applicationId" element={<R.ApplicantDetailPage />} />
