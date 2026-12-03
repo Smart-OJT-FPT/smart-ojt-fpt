@@ -22,7 +22,7 @@ export function Button({ variant = 'primary', size = 'md', loading, icon, full, 
   const s = size === 'md' ? 'h-11 px-gutter-lg text-label-lg' : 'h-9 px-gutter-md text-label-md'
   return (
     <button {...p} disabled={disabled || loading}
-      className={cx('inline-flex items-center justify-center gap-gutter-sm rounded font-label active:translate-y-[1px] transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none', v, s, full && 'w-full', className)}>
+      className={cx('inline-flex items-center justify-center gap-gutter-sm rounded font-label whitespace-nowrap shrink-0 active:translate-y-[1px] transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none', v, s, full && 'w-full', className)}>
       {loading ? <Icon name="progress_activity" className="animate-spin" /> : icon ? <Icon name={icon} /> : null}
       {children}
     </button>

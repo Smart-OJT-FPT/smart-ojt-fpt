@@ -243,6 +243,7 @@ export function AdminProposalsPage() {
   const detailQ = useQuery({
     queryKey: ['adm-proposal-detail', selectedId],
     enabled: !!selectedId,
+    staleTime: 0,
     queryFn: () => get<any>(`/proposals/${selectedId}`),
   })
 
@@ -300,8 +301,8 @@ export function AdminProposalsPage() {
                   </Td>
                   <Td className="tabular text-on-surface-muted whitespace-nowrap">{fmtDate(p.submittedAt ?? p.updatedAt)}</Td>
                   <Td><StatusBadge status={p.proposalStatus} /></Td>
-                  <Td>
-                    <div className="flex gap-gutter-xs justify-end" onClick={(e) => e.stopPropagation()}>
+                  <Td className="whitespace-nowrap">
+                    <div className="flex items-center gap-1.5 justify-end flex-nowrap" onClick={(e) => e.stopPropagation()}>
                       <Button size="sm" variant="secondary" onClick={() => { setSelectedId(p.enterpriseProposalId); setAiReview(null) }}>{tr('Xem', 'View')}</Button>
                       {['SUBMITTED', 'NEED_SUPPLEMENT'].includes(p.proposalStatus) && (
                         <>

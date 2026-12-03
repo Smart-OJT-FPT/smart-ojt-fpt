@@ -380,10 +380,23 @@ function KnowledgeDocs() {
   const [up, setUp] = useState(false); const [f, setF] = useState<any>({ documentType: 'REGULATION', confidenceLevel: 'MEDIUM', isMandatory: false }); const [errs, setErrs] = useState<Errs>({}); const fileRef = useRef<HTMLInputElement>(null)
   const [off, setOff] = useState<any>(null)
   const [previewDoc, setPreviewDoc] = useState<any>(null)
+  const closePreview = () => {
+    if (previewDoc?.blobUrl) URL.revokeObjectURL(previewDoc.blobUrl)
+    setPreviewDoc(null)
+  }
   const openDocPreview = async (x: any) => {
     try {
-      const res = await get<any>(`/admin/knowledge-documents/${x.documentId}/preview`)
-      setPreviewDoc(res)
+      const res = await get<any>(`/chat/knowledge-documents/${x.documentId}`)
+      let blobUrl: string | null = null
+      if (res?.hasFile && res?.viewType !== 'excel') {
+        try {
+          const fileRes = await http.get(`/chat/knowledge-documents/${x.documentId}/file`, { responseType: 'blob' })
+          blobUrl = URL.createObjectURL(fileRes.data)
+        } catch {
+          blobUrl = null
+        }
+      }
+      setPreviewDoc({ ...res, blobUrl })
     } catch {
       toast.error(tr('Không mở được tài liệu', 'Unable to open document'))
     }
@@ -442,18 +455,37 @@ function KnowledgeDocs() {
       </div></Modal>
     <Modal open={!!off} title={tr('Vô hiệu hóa tài liệu', 'Deactivate Document')} onClose={() => setOff(null)} footer={<><Button variant="secondary" onClick={() => setOff(null)}>{tr('Hủy', 'Cancel')}</Button><Button variant="danger" loading={deact.isPending} onClick={() => deact.mutate(off.documentId)}>{tr('Vô hiệu', 'Deactivate')}</Button></>}>
       {tr(`“${off?.documentTitle}” sẽ bị gỡ khỏi chỉ mục vector và chatbot không còn trích dẫn.`, `“${off?.documentTitle}” will be removed from the vector index and no longer cited by the chatbot.`)}</Modal>
-    <Modal open={!!previewDoc} maxWidth={780} title={previewDoc?.documentTitle ?? tr('Xem tài liệu tri thức', 'View Knowledge Document')} onClose={() => setPreviewDoc(null)}
-      footer={previewDoc ? <>{previewDoc.signedUrl && <a href={previewDoc.signedUrl} target="_blank" rel="noreferrer"><Button variant="secondary" icon="open_in_new">{tr('Mở / Tải tệp', 'Open / Download')}</Button></a>}<Button onClick={() => setPreviewDoc(null)}>{tr('Đóng', 'Close')}</Button></> : undefined}>
+    <Modal open={!!previewDoc} maxWidth={860} title={previewDoc?.documentTitle ?? tr('Xem tài liệu tri thức', 'View Knowledge Document')} onClose={closePreview}
+      footer={previewDoc ? <>{previewDoc.blobUrl && <a href={previewDoc.blobUrl} download={previewDoc.fileName || 'document'} target="_blank" rel="noreferrer"><Button variant="secondary" icon="download">{tr('Tải tệp', 'Download')}</Button></a>}<Button onClick={closePreview}>{tr('Đóng', 'Close')}</Button></> : undefined}>
       {previewDoc && (
-        previewDoc.signedUrl && previewDoc.isPdf
-          ? <PdfViewer url={previewDoc.signedUrl} />
-          : <div className="flex flex-col gap-gutter-sm bg-surface-subtle rounded p-gutter-md text-body-md">
-              <div><span className="text-label-sm text-on-surface-muted">{tr('Nguồn:', 'Source:')}</span> <b>{previewDoc.sourceName}</b></div>
-              <div><span className="text-label-sm text-on-surface-muted">{tr('Đường dẫn lưu trữ:', 'Storage path:')}</span> <span className="font-mono text-mono-sm">{previewDoc.storagePath ?? '—'}</span></div>
-              {previewDoc.signedUrl
-                ? <Banner tone="info">{tr('Tệp không phải định dạng PDF, vui lòng bấm "Mở / Tải tệp" để xem.', 'Non-PDF file; click "Open / Download" to view.')}</Banner>
-                : <Banner tone="info">{tr('Tài liệu này được nạp từ dữ liệu tri thức hệ thống (không có tệp PDF đính kèm trực tiếp).', 'This document was ingested from system knowledge data without a direct PDF attachment.')}</Banner>}
-            </div>
+        previewDoc.viewType === 'excel' && previewDoc.tableRows?.length ? (
+          <div className="max-h-[65vh] overflow-auto border border-border-hairline rounded">
+            <table className="w-full text-left text-body-md border-collapse">
+              <tbody>
+                {previewDoc.tableRows.map((row: string[], rIdx: number) => (
+                  <tr key={rIdx} className={rIdx === 0 ? 'bg-surface-subtle font-label sticky top-0' : 'border-t border-border-hairline'}>
+                    {row.map((cell: string, cIdx: number) => (
+                      <td key={cIdx} className="px-3 py-2 align-top whitespace-pre-wrap">{cell}</td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : previewDoc.blobUrl && previewDoc.viewType === 'image' ? (
+          <div className="flex justify-center max-h-[65vh] overflow-auto">
+            <img src={previewDoc.blobUrl} alt={previewDoc.documentTitle} className="max-w-full rounded border border-border-hairline" />
+          </div>
+        ) : previewDoc.blobUrl ? (
+          <PdfViewer url={previewDoc.blobUrl} />
+        ) : previewDoc.contentText ? (
+          <div className="max-h-[65vh] overflow-y-auto bg-surface-subtle rounded p-gutter-md text-body-md whitespace-pre-wrap">{previewDoc.contentText}</div>
+        ) : (
+          <div className="flex flex-col gap-gutter-sm bg-surface-subtle rounded p-gutter-md text-body-md">
+            <div><span className="text-label-sm text-on-surface-muted">{tr('Nguồn:', 'Source:')}</span> <b>{previewDoc.sourceName}</b></div>
+            <Banner tone="info">{tr('Tài liệu này chưa có tệp đính kèm trực tiếp trên hệ thống.', 'This document does not have a direct file attachment on the system.')}</Banner>
+          </div>
+        )
       )}
     </Modal>
   </>
