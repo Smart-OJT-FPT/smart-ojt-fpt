@@ -1,6 +1,6 @@
 """Shared Pydantic schemas used across AI-Service endpoints."""
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 
 class SkillInput(BaseModel):
@@ -16,6 +16,21 @@ class PostingContext(BaseModel):
     englishRequirement: str | None = None
     quotaCount: int | None = None
     skills: list[SkillInput] = Field(default_factory=list)
+
+    @field_validator("skills", mode="before")
+    @classmethod
+    def _coerce_skills(cls, value):
+        if not value:
+            return []
+        result = []
+        for item in value:
+            if isinstance(item, str):
+                s = item.strip()
+                if s:
+                    result.append(SkillInput(skillName=s, isRequired=True))
+            else:
+                result.append(item)
+        return result
 
 
 class EvidenceItem(BaseModel):

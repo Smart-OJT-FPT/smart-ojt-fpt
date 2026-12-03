@@ -49,6 +49,7 @@ class KnowledgeIngestRequest(BaseModel):
 
 class KnowledgeIngestResponse(BaseModel):
     knowledgeDocumentId: int
+    vectorPointId: str | None = None
     chunkCount: int
     vectorPointIds: list[str]
 

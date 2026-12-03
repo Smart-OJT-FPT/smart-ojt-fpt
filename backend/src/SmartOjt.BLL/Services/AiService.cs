@@ -512,6 +512,33 @@ public sealed class AiService : IAiService
             .Select(m => new { role = m.SenderRole.ToString(), text = m.MessageText })
             .ToListAsync(ct);
 
+        var structuredFacts = new Dictionary<string, object?>();
+        if (!string.IsNullOrWhiteSpace(session.ContextTermCode))
+        {
+            var termEntity = await _db.OjtTerms.AsNoTracking()
+                .FirstOrDefaultAsync(t => t.TermCode == session.ContextTermCode, ct);
+            if (termEntity is not null)
+            {
+                var settings = await _db.TermSettings.AsNoTracking()
+                    .Where(s => s.OjtTermId == termEntity.OjtTermId)
+                    .Select(s => new { s.SettingCode, s.SettingValue })
+                    .ToListAsync(ct);
+                foreach (var s in settings)
+                    structuredFacts[s.SettingCode] = s.SettingValue;
+
+                var milestones = await _db.TermMilestones.AsNoTracking()
+                    .Where(m => m.OjtTermId == termEntity.OjtTermId)
+                    .Select(m => new { m.MilestoneType, m.StartsAt, m.EndsAt })
+                    .ToListAsync(ct);
+                if (milestones.Count > 0)
+                {
+                    structuredFacts["milestones"] = milestones
+                        .Select(m => new { type = m.MilestoneType.ToString(), startsAt = m.StartsAt, endsAt = m.EndsAt })
+                        .ToList();
+                }
+            }
+        }
+
         var aiRes = await _aiClient.PostInternalAsync<object, InternalChatResponse>(
             "/internal/chat",
             new
@@ -519,6 +546,7 @@ public sealed class AiService : IAiService
                 question = questionMsg.MessageText,
                 history,
                 contextTermCode = session.ContextTermCode,
+                structuredFacts,
                 minSimilarity,
                 promptVersion = "rag-chat-v1"
             },

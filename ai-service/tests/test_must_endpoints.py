@@ -115,7 +115,7 @@ def test_cv_coach_and_matching_ground_evidences(monkeypatch) -> None:
             },
         )
         assert match_resp.status_code == 200
-        assert match_resp.json()["missingSkills"] == [{"skillName": "Kafka"}]
+        assert match_resp.json()["missingSkills"] == ["Kafka"]
     finally:
         app.dependency_overrides.clear()
 

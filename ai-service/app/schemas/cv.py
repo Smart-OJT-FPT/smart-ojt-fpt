@@ -2,12 +2,7 @@
 
 from pydantic import BaseModel, Field
 
-from app.schemas.common import (
-    EvidenceItem,
-    MissingSkillItem,
-    PostingContext,
-    RewriteTipItem,
-)
+from app.schemas.common import EvidenceItem, PostingContext
 
 
 class CvIndexRequest(BaseModel):
@@ -17,7 +12,9 @@ class CvIndexRequest(BaseModel):
 
 class CvIndexResponse(BaseModel):
     cvId: int
-    vectorPointIds: list[str]
+    vectorPointId: str | None = None
+    vectorPointIds: list[str] = Field(default_factory=list)
+    skills: list[str] = Field(default_factory=list)
     chunkCount: int
     pageCount: int
 
@@ -33,8 +30,8 @@ class CvCoachResponse(BaseModel):
     score: float = Field(..., ge=0.0, le=100.0)
     summary: str
     evidences: list[EvidenceItem] = Field(default_factory=list)
-    missingSkills: list[MissingSkillItem] = Field(default_factory=list)
-    rewriteTips: list[RewriteTipItem] = Field(default_factory=list)
+    missingSkills: list[str] = Field(default_factory=list)
+    rewriteTips: list[str] = Field(default_factory=list)
     modelVersion: str
     promptVersion: str
 
@@ -50,6 +47,6 @@ class MatchingResponse(BaseModel):
     score: float = Field(..., ge=0.0, le=100.0)
     summary: str
     evidences: list[EvidenceItem] = Field(default_factory=list)
-    missingSkills: list[MissingSkillItem] = Field(default_factory=list)
+    missingSkills: list[str] = Field(default_factory=list)
     modelVersion: str
     promptVersion: str

@@ -156,9 +156,11 @@ public sealed class ProfileService : IProfileService
         try
         {
             var timeoutSec = await _config.GetSystemIntAsync("AI_CALL_TIMEOUT_SECONDS", 15, ct);
+            var signedTtl = await _config.GetSystemIntAsync("SIGNED_URL_TTL_SECONDS", 300, ct);
+            var cvSignedUrl = await _fileStorage.GetSignedReadUrlAsync(cv.StoragePath, signedTtl, ct);
             var aiResult = await _aiClient.PostInternalAsync<object, InternalCvIndexResponse>(
                 "/internal/cv-index",
-                new { cvId = cv.CvId, storagePath = cv.StoragePath },
+                new { cvId = cv.CvId, cvSignedUrl },
                 timeoutSec,
                 ct);
 

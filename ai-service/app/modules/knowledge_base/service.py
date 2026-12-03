@@ -50,6 +50,7 @@ async def ingest_knowledge(
     )
     return KnowledgeIngestResponse(
         knowledgeDocumentId=req.knowledgeDocumentId,
+        vectorPointId=point_ids[0] if point_ids else None,
         chunkCount=len(chunks),
         vectorPointIds=point_ids,
     )

@@ -140,15 +140,20 @@ def test_rubric_email_jd_review_and_skill_gap() -> None:
             },
         )
         assert jd_resp.status_code == 200
-        assert jd_resp.json()["scarceSkills"] == [{"skillName": "Kubernetes"}]
+        assert jd_resp.json()["scarceSkills"] == ["Kubernetes"]
 
         gap_resp = client.post(
             "/internal/skill-gap",
             headers=headers,
             json={
                 "termCode": "FA26",
-                "totalStudents": 400,
-                "skills": [{"skillName": "Docker", "demandCount": 100, "supplyCount": 20}],
+                "skills": [
+                    {
+                        "skillName": "Docker",
+                        "demandPostingsCount": 100,
+                        "supplyStudentsCount": 20,
+                    }
+                ],
             },
         )
         assert gap_resp.status_code == 200
