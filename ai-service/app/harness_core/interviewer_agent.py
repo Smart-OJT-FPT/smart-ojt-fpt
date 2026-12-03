@@ -66,6 +66,7 @@ class InterviewerAgent:
             user_prompt=json.dumps(payload, ensure_ascii=False),
             response_schema=_LlmBaselineOutput,
             temperature=0.3,
+            prefer_fast_groq=True,
         )
         res.greetingQuestion = clean_spoken_text(res.greetingQuestion)
         return res
@@ -112,6 +113,7 @@ class InterviewerAgent:
             user_prompt=json.dumps(payload, ensure_ascii=False),
             response_schema=_LlmInterviewerTurnOutput,
             temperature=0.35,
+            prefer_fast_groq=True,
         )
         res.spokenResponse = clean_spoken_text(res.spokenResponse)
         return res
