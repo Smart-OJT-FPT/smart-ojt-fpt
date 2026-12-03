@@ -17,4 +17,5 @@ obj/
 __pycache__/
 .venv/
 *.pyc
+.vscode/
 .agent/skills/strict-docs-grounding/
