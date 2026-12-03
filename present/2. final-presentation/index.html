@@ -219,50 +219,81 @@
     }
     .cover-cta:hover { background: var(--orange); color: #ffffff; }
 
-    /* Slide 02 Team */
+    /* Slide 02 Team (4-column portrait cards) */
     .team-grid {
       flex: 1;
       display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 20px;
-      align-content: center;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 18px;
+      align-items: stretch;
+      padding: 8px 0 12px;
     }
     .member-card {
       background: #ffffff;
       border: 1.5px solid var(--line);
-      border-radius: 14px;
-      padding: 22px 24px;
+      border-radius: 18px;
+      padding: 22px 16px 20px;
       display: flex;
+      flex-direction: column;
       align-items: center;
-      gap: 18px;
-      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.03);
+      justify-content: center;
+      text-align: center;
+      gap: 14px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.04);
     }
     .member-card.leader {
-      background: linear-gradient(135deg, #fff7ed 0%, #ffffff 75%);
+      background: linear-gradient(180deg, #fff7ed 0%, #ffffff 70%);
       border: 2px solid var(--orange);
-      box-shadow: 0 8px 22px rgba(243, 112, 33, 0.12);
+      box-shadow: 0 10px 26px rgba(243, 112, 33, 0.14);
     }
-    .avatar-badge {
-      width: 64px;
-      height: 64px;
-      border-radius: 16px;
+    .member-photo-wrap {
+      width: 158px;
+      height: 158px;
+      border-radius: 22px;
+      overflow: hidden;
+      border: 2.5px solid var(--orange-border);
       background: var(--bg-tint);
-      border: 1.5px solid var(--orange-border);
-      color: var(--orange-dark);
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 24px;
-      font-weight: 700;
       flex-shrink: 0;
     }
-    .member-card.leader .avatar-badge {
-      background: var(--orange);
-      color: #ffffff;
-      border-color: var(--orange-dark);
+    .member-card.leader .member-photo-wrap {
+      border: 3px solid var(--orange);
+      box-shadow: 0 6px 16px rgba(243, 112, 33, 0.2);
     }
-    .member-name { font-size: 24px; font-weight: 700; margin-bottom: 6px; }
-    .role-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+    .member-photo-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 15%;
+      display: block;
+    }
+    .member-photo-slot {
+      width: 158px;
+      height: 158px;
+      border-radius: 22px;
+      border: 2px dashed var(--orange-border);
+      background: var(--bg-tint);
+      color: var(--orange-dark);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .member-photo-slot .initials {
+      font-size: 34px;
+      font-weight: 700;
+      line-height: 1;
+    }
+    .member-photo-slot .slot-hint {
+      font-size: 13px;
+      color: var(--ink-3);
+    }
+    .member-name { font-size: 21px; font-weight: 700; line-height: 1.25; }
+    .role-pills { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
     .pill {
       display: inline-flex;
       align-items: center;
@@ -759,45 +790,47 @@
         </header>
         <div class="team-grid">
           <div class="member-card leader">
-            <div class="avatar-badge">MT</div>
-            <div>
-              <div class="member-name">Nguyễn Văn Minh Tâm</div>
-              <div class="role-pills">
-                <span class="pill dark">Leader</span>
-                <span class="pill">Frontend</span>
-                <span class="pill">AI Service</span>
-              </div>
+            <div class="member-photo-wrap">
+              <img src="assets/member-minhtam.jpg" alt="Nguyễn Văn Minh Tâm" />
+            </div>
+            <div class="member-name">Nguyễn Văn Minh Tâm</div>
+            <div class="role-pills">
+              <span class="pill dark">Leader</span>
+              <span class="pill">Frontend</span>
+              <span class="pill">AI Service</span>
             </div>
           </div>
           <div class="member-card">
-            <div class="avatar-badge">KT</div>
-            <div>
-              <div class="member-name">Nguyễn Lê Kỳ Thư</div>
-              <div class="role-pills">
-                <span class="pill neutral">Member</span>
-                <span class="pill">Backend</span>
-              </div>
+            <div class="member-photo-wrap">
+              <img src="assets/member-kythu.jpg" alt="Nguyễn Lê Kỳ Thư" />
+            </div>
+            <div class="member-name">Nguyễn Lê Kỳ Thư</div>
+            <div class="role-pills">
+              <span class="pill neutral">Member</span>
+              <span class="pill">Backend</span>
             </div>
           </div>
           <div class="member-card">
-            <div class="avatar-badge">NA</div>
-            <div>
-              <div class="member-name">Nguyễn Ngọc Anh</div>
-              <div class="role-pills">
-                <span class="pill neutral">Member</span>
-                <span class="pill">Frontend</span>
-                <span class="pill">AI Service</span>
-              </div>
+            <div class="member-photo-slot">
+              <span class="initials">NA</span>
+              <span class="slot-hint">Photo Slot</span>
+            </div>
+            <div class="member-name">Nguyễn Ngọc Anh</div>
+            <div class="role-pills">
+              <span class="pill neutral">Member</span>
+              <span class="pill">Frontend</span>
+              <span class="pill">AI Service</span>
             </div>
           </div>
           <div class="member-card">
-            <div class="avatar-badge">TD</div>
-            <div>
-              <div class="member-name">Quách Thế Dương</div>
-              <div class="role-pills">
-                <span class="pill neutral">Member</span>
-                <span class="pill">Frontend</span>
-              </div>
+            <div class="member-photo-slot">
+              <span class="initials">TD</span>
+              <span class="slot-hint">Photo Slot</span>
+            </div>
+            <div class="member-name">Quách Thế Dương</div>
+            <div class="role-pills">
+              <span class="pill neutral">Member</span>
+              <span class="pill">Frontend</span>
             </div>
           </div>
         </div>
