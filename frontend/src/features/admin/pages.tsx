@@ -8,7 +8,7 @@ import { toast } from '../../lib/toast'
 import { useI18n } from '../../lib/i18n'
 
 const ORG_TABS: [string, string, string][] = [['PENDING', 'Chờ duyệt', 'Pending'], ['APPROVED', 'Đã duyệt', 'Approved'], ['REJECTED', 'Từ chối', 'Rejected'], ['SUSPENDED', 'Tạm ngưng', 'Suspended'], ['', 'Tất cả', 'All']]
-const POST_TABS: [string, string, string][] = [['PENDING_APPROVAL', 'Chờ duyệt', 'Pending'], ['PUBLISHED', 'Đã đăng', 'Published'], ['REJECTED', 'Từ chối', 'Rejected'], ['CLOSED', 'Đã đóng', 'Closed'], ['', 'Tất cả', 'All']]
+const POST_TABS: [string, string, string][] = [['PENDING_APPROVAL', 'Chờ duyệt', 'Pending'], ['PUBLISHED', 'Đã đăng', 'Published'], ['DRAFT', 'Nháp / Từ chối', 'Draft / Rejected'], ['CLOSED', 'Đã đóng', 'Closed'], ['', 'Tất cả', 'All']]
 
 /* ================= SCR-23 Duyệt đơn vị ================= */
 export function AdminOrganizationsPage() {

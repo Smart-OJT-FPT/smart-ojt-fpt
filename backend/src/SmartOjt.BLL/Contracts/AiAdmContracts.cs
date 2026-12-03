@@ -332,7 +332,9 @@ public sealed record EscalatedQuestionItemDto(
     string? ContextTermCode,
     string QuestionText,
     string? HandlingStatus,
-    DateTime? EscalatedAt);
+    DateTime? EscalatedAt,
+    string? AnswerText = null,
+    DateTime? AnsweredAt = null);
 
 public sealed record AnswerEscalatedQuestionRequest(
     string AnswerText,

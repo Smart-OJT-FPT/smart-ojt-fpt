@@ -152,6 +152,7 @@ public interface IKnowledgeService
     Task<PagedResult<KnowledgeDocumentItemDto>> ListKnowledgeDocumentsAsync(int page, int pageSize, string? documentType, bool? isActive, string? applicableTermCode, string? keyword, CancellationToken ct = default);
     Task<UploadKnowledgeDocumentResultDto> UploadKnowledgeDocumentAsync(Stream fileStream, string fileName, long fileSize, string documentTitle, string sourceName, string documentType, string? applicableTermCode, DateTime effectiveFromAt, DateTime? effectiveToAt, string? confidenceLevel, bool isMandatory = false, CancellationToken ct = default);
     Task<DeactivateKnowledgeDocumentResultDto> DeactivateKnowledgeDocumentAsync(int documentId, CancellationToken ct = default);
+    Task<DeactivateKnowledgeDocumentResultDto> ReactivateKnowledgeDocumentAsync(int documentId, CancellationToken ct = default);
     Task<PagedResult<EscalatedQuestionItemDto>> ListEscalatedQuestionsAsync(int page, int pageSize, string? handlingStatus, string? termCode, CancellationToken ct = default);
     Task<AnswerEscalatedQuestionResultDto> AnswerEscalatedQuestionAsync(int messageId, AnswerEscalatedQuestionRequest request, CancellationToken ct = default);
 }

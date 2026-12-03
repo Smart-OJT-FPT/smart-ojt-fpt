@@ -230,6 +230,13 @@ public sealed class AdminController : BaseApiController
     public async Task<IActionResult> DeactivateKnowledgeDocument(int documentId, CancellationToken ct)
         => OkEnvelope(await _knowledgeService.DeactivateKnowledgeDocumentAsync(documentId, ct), "Đã vô hiệu hóa tài liệu tri thức.");
 
+    /// <summary>Kích hoạt lại tài liệu tri thức đã vô hiệu.</summary>
+    [HttpPatch("admin/knowledge-documents/{documentId:int}/reactivate")]
+    [Authorize(Policy = RolePolicies.Admin)]
+    [ProducesResponseType(typeof(ApiResponse<DeactivateKnowledgeDocumentResultDto>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> ReactivateKnowledgeDocument(int documentId, CancellationToken ct)
+        => OkEnvelope(await _knowledgeService.ReactivateKnowledgeDocumentAsync(documentId, ct), "Đã kích hoạt lại tài liệu tri thức.");
+
     /// <summary>FN-ADM-24: Danh sách câu hỏi chatbot chuyển tiếp lên QHDN (UC-42, BR-AI-RAG-002).</summary>
     [HttpGet("admin/chat-escalations")]
     [Authorize(Policy = RolePolicies.Admin)]

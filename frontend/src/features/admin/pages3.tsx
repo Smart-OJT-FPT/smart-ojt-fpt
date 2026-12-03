@@ -127,11 +127,11 @@ export function AdminStudentsPage() {
                 <Td>
                   <div className="flex gap-gutter-xs justify-end" onClick={(e) => e.stopPropagation()}>
                     <Button size="sm" variant="secondary" onClick={() => openDetail(s)}>{tr('Chi tiết', 'Detail')}</Button>
-                    {s.enrollmentStatus !== 'PLACED' && (
-                      <>
-                        <Button size="sm" loading={busyId === s.termEnrollmentId} onClick={() => handleDecision(s, 'APPROVE')}>{tr('Duyệt', 'Approve')}</Button>
-                        <Button size="sm" variant="danger" onClick={() => { setRej(s); setReason('') }}>{tr('Từ chối', 'Reject')}</Button>
-                      </>
+                    {s.enrollmentStatus === 'INELIGIBLE' && (
+                      <Button size="sm" loading={busyId === s.termEnrollmentId} onClick={() => handleDecision(s, 'APPROVE')}>{tr('Duyệt lại', 'Approve')}</Button>
+                    )}
+                    {s.enrollmentStatus === 'ELIGIBLE' && (
+                      <Button size="sm" variant="danger" onClick={() => { setRej(s); setReason('') }}>{tr('Từ chối', 'Reject')}</Button>
                     )}
                   </div>
                 </Td>
@@ -144,11 +144,11 @@ export function AdminStudentsPage() {
     )}
 
     <Modal open={!!detail} maxWidth={560} title={`${tr('Hồ sơ sinh viên:', 'Student Profile:')} ${detail?.fullName ?? ''}`} onClose={() => setDetail(null)}
-      footer={detail && detail.enrollmentStatus !== 'PLACED' ? <>
+      footer={detail ? <>
         <Button variant="secondary" onClick={() => setDetail(null)}>{tr('Đóng', 'Close')}</Button>
-        <Button variant="danger" onClick={() => { setRej(detail); setReason('') }}>{tr('Từ chối', 'Reject')}</Button>
-        <Button loading={busyId === detail.termEnrollmentId} onClick={() => handleDecision(detail, 'APPROVE')}>{tr('Duyệt hồ sơ', 'Approve')}</Button>
-      </> : <Button variant="secondary" onClick={() => setDetail(null)}>{tr('Đóng', 'Close')}</Button>}>
+        {detail.enrollmentStatus === 'ELIGIBLE' && <Button variant="danger" onClick={() => { setRej(detail); setReason('') }}>{tr('Từ chối', 'Reject')}</Button>}
+        {detail.enrollmentStatus === 'INELIGIBLE' && <Button loading={busyId === detail.termEnrollmentId} onClick={() => handleDecision(detail, 'APPROVE')}>{tr('Duyệt lại hồ sơ', 'Re-approve')}</Button>}
+      </> : undefined}>
       {detail && (
         <div className="flex flex-col gap-gutter-md">
           <div className="grid grid-cols-2 gap-gutter-sm bg-surface-subtle rounded-md p-gutter-md">
@@ -192,7 +192,7 @@ const PROP_TABS: [string, string, string][] = [
   ['SUBMITTED', 'Chờ duyệt', 'Submitted'],
   ['NEED_SUPPLEMENT', 'Cần bổ sung', 'Need Supplement'],
   ['APPROVED_PENDING_HARDCOPY', 'Đã duyệt (Chờ bản cứng)', 'Approved (Hardcopy)'],
-  ['APPROVED', 'Hoàn tất', 'Approved'],
+  ['COMPLETED', 'Hoàn tất', 'Completed'],
   ['REJECTED', 'Từ chối', 'Rejected'],
   ['', 'Tất cả', 'All'],
 ]
