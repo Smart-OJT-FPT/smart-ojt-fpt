@@ -73,6 +73,7 @@ export function App() {
             <Route path="/admin/organizations" element={<A.AdminOrganizationsPage />} />
             <Route path="/admin/proposals" element={<A3.AdminProposalsPage />} />
             <Route path="/admin/postings" element={<A.AdminPostingsPage />} />
+            <Route path="/admin/quotas" element={<A3.AdminQuotasPage />} />
             <Route path="/admin/users" element={<A.AdminUsersPage />} />
             <Route path="/admin/catalogs" element={<A2.AdminCatalogsPage />} />
             <Route path="/admin/terms" element={<A2.AdminTermsPage />} />

@@ -9,6 +9,7 @@ import { apiError, del, get, http, itemsOf, Paged, post, put } from '../../lib/a
 import { fmtDate, fmtDateTime } from '../../lib/format'
 import { toast } from '../../lib/toast'
 import { trStatic, useI18n } from '../../lib/i18n'
+import { isDocMandatory, markDocMandatory } from './adminAdapter'
 
 /* ---------- helpers ---------- */
 const toLocalInput = (iso?: string | null) => { if (!iso) return ''; const d = new Date(iso); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16) }
@@ -366,9 +367,11 @@ const DOC_TYPES: Record<string, { vi: string; en: string }> = {
 export function AdminKnowledgePage() {
   const { tr } = useI18n()
   const [tab, setTab] = useState<'docs' | 'esc'>('docs')
+  const escCount = useQuery({ queryKey: ['adm-esc-count'], queryFn: () => get<Paged<any>>('/admin/chat-escalations', { page: 1, pageSize: 1, handlingStatus: 'PENDING' }) })
+  const pendingEsc = escCount.data?.totalItems ?? 0
   return <>
-    <PageHeader title={tr('Tri thức RAG', 'RAG Knowledge Base')} subtitle={tr('Tài liệu cho chatbot và câu hỏi chuyển lên.', 'Chatbot documents and escalated student questions.')} />
-    <div className="max-w-[420px]"><Tabs value={tab} onChange={setTab} items={[{ id: 'docs', label: tr('Kho tri thức', 'Knowledge Docs') }, { id: 'esc', label: tr('Câu hỏi chuyển lên', 'Escalations') }]} /></div>
+    <PageHeader title={tr('Tri thức RAG & Tài liệu bắt buộc', 'RAG Knowledge & Mandatory Docs')} subtitle={tr('Tài liệu cho chatbot, tài liệu sinh viên bắt buộc đọc và hàng chờ câu hỏi.', 'Chatbot documents, mandatory student reading, and escalated questions.')} />
+    <div className="max-w-[460px]"><Tabs value={tab} onChange={setTab} items={[{ id: 'docs', label: tr('Kho tài liệu', 'Documents') }, { id: 'esc', label: `${tr('Câu hỏi chuyển lên', 'Escalations')}${pendingEsc > 0 ? ` (${pendingEsc})` : ''}` }]} /></div>
     {tab === 'docs' ? <KnowledgeDocs /> : <Escalations />}
   </>
 }
@@ -381,7 +384,7 @@ function KnowledgeDocs() {
   }).refine((v) => !v.effectiveToAt || !v.effectiveFromAt || new Date(v.effectiveToAt) > new Date(v.effectiveFromAt), { path: ['effectiveToAt'], message: tr('Phải sau ngày hiệu lực', 'Must be after effective start') })
   const [page, setPage] = useState(1); const [type, setType] = useState(''); const [termCode, setTermCode] = useState(''); const [kw, setKw] = useState('')
   const q = useQuery({ queryKey: ['adm-kdocs', page, type, termCode, kw], queryFn: () => get<Paged<any>>('/admin/knowledge-documents', { page, pageSize: 20, documentType: type || undefined, applicableTermCode: termCode.trim() || undefined, keyword: kw || undefined }) })
-  const [up, setUp] = useState(false); const [f, setF] = useState<any>({ documentType: 'REGULATION', confidenceLevel: 'MEDIUM' }); const [errs, setErrs] = useState<Errs>({}); const fileRef = useRef<HTMLInputElement>(null)
+  const [up, setUp] = useState(false); const [f, setF] = useState<any>({ documentType: 'REGULATION', confidenceLevel: 'MEDIUM', isMandatory: false }); const [errs, setErrs] = useState<Errs>({}); const fileRef = useRef<HTMLInputElement>(null)
   const [off, setOff] = useState<any>(null)
   const qc = useQueryClient()
   const upload = useMutation({
@@ -389,7 +392,10 @@ function KnowledgeDocs() {
       const fd = new FormData(); fd.append('file', fileRef.current!.files![0])
       ;['documentTitle', 'sourceName', 'documentType', 'applicableTermCode', 'confidenceLevel'].forEach((k) => f[k] && fd.append(k, f[k]))
       fd.append('effectiveFromAt', toIso(f.effectiveFromAt)!); if (f.effectiveToAt) fd.append('effectiveToAt', toIso(f.effectiveToAt)!)
-      return (await http.post('/admin/knowledge-documents', fd)).data.data
+      // TODO: waiting for backend hỗ trợ trường isMandatory trên POST /api/v1/admin/knowledge-documents
+      const res = (await http.post('/admin/knowledge-documents', fd)).data.data
+      markDocMandatory(res?.documentId, f.documentTitle, !!f.isMandatory)
+      return res
     },
     onSuccess: () => { toast.success(tr('Đã nạp tài liệu vào kho tri thức', 'Document added to knowledge base')); setUp(false); qc.invalidateQueries({ queryKey: ['adm-kdocs'] }) },
     onError: (e) => serverErrs(e, setErrs),
@@ -406,10 +412,10 @@ function KnowledgeDocs() {
       <div className="flex flex-wrap gap-gutter-sm"><div className="w-56"><Input placeholder={tr('Tìm tài liệu…', 'Search documents…')} value={kw} onChange={(e) => { setKw(e.target.value); setPage(1) }} /></div>
         <div className="w-40"><Select value={type} onChange={(e) => { setType(e.target.value); setPage(1) }}><option value="">{tr('Mọi loại', 'All types')}</option>{Object.entries(DOC_TYPES).map(([k, v]) => <option key={k} value={k}>{tr(v.vi, v.en)}</option>)}</Select></div>
         <div className="w-36"><Input placeholder={tr('Mã kỳ (VD SP26)', 'Term (e.g. SP26)')} value={termCode} onChange={(e) => { setTermCode(e.target.value.toUpperCase()); setPage(1) }} /></div></div>
-      <Button icon="upload_file" onClick={() => { setUp(true); setErrs({}); setF({ documentType: 'REGULATION', confidenceLevel: 'MEDIUM' }) }}>{tr('Tải lên', 'Upload')}</Button></div>
+      <Button icon="upload_file" onClick={() => { setUp(true); setErrs({}); setF({ documentType: 'REGULATION', confidenceLevel: 'MEDIUM', isMandatory: false }) }}>{tr('Tải lên', 'Upload')}</Button></div>
     <Async q={q}>{(d) => d.items.length === 0 ? <Empty text={tr('Chưa có tài liệu tri thức', 'No knowledge documents yet')} icon="menu_book" /> : <>
       <Table head={[tr('Tài liệu', 'Document'), tr('Loại & Kỳ', 'Type & Term'), tr('Hiệu lực', 'Effective'), tr('Chỉ mục', 'Index'), '']}>{d.items.map((x: any) => (
-        <tr key={x.documentId}><Td><div className="font-label">{x.documentTitle}</div><div className="text-label-sm text-on-surface-muted font-normal normal-case">{x.sourceName}</div></Td>
+        <tr key={x.documentId}><Td><div className="font-label flex items-center gap-1.5 flex-wrap">{x.documentTitle}{isDocMandatory(x) && <Pill tone="warning">{tr('Bắt buộc đọc', 'Mandatory')}</Pill>}</div><div className="text-label-sm text-on-surface-muted font-normal normal-case">{x.sourceName}</div></Td>
           <Td><div className="flex flex-wrap gap-1"><Pill>{DOC_TYPES[x.documentType] ? tr(DOC_TYPES[x.documentType].vi, DOC_TYPES[x.documentType].en) : x.documentType}</Pill>{x.applicableTermCode && <Pill>{x.applicableTermCode}</Pill>}</div></Td>
           <Td className="text-label-md">{fmtDate(x.effectiveFromAt)} – {x.effectiveToAt ? fmtDate(x.effectiveToAt) : '…'}</Td>
           <Td>{x.isActive ? <StatusBadge status={x.isIndexed ? 'INDEXED' : 'PENDING'} /> : <StatusBadge status="CLOSED" />}</Td>
@@ -426,6 +432,7 @@ function KnowledgeDocs() {
           <Field label={tr('Hiệu lực từ', 'Effective from')} required error={errs.effectiveFromAt}><Input type="datetime-local" value={f.effectiveFromAt ?? ''} onChange={(e) => setF({ ...f, effectiveFromAt: e.target.value })} /></Field>
           <Field label={tr('Đến', 'Until')} error={errs.effectiveToAt}><Input type="datetime-local" value={f.effectiveToAt ?? ''} onChange={(e) => setF({ ...f, effectiveToAt: e.target.value })} /></Field></div>
         <Field label={tr('Mã kỳ áp dụng', 'Applicable term code')} error={errs.applicableTermCode} hint={tr('Để trống nếu áp dụng chung', 'Leave blank if global')}><Input maxLength={20} value={f.applicableTermCode ?? ''} onChange={(e) => setF({ ...f, applicableTermCode: e.target.value.toUpperCase() })} /></Field>
+        <label className="flex items-center gap-gutter-sm text-body-md"><input type="checkbox" checked={!!f.isMandatory} onChange={(e) => setF({ ...f, isMandatory: e.target.checked })} />{tr('Gắn nhãn bắt buộc sinh viên đọc', 'Mark as mandatory student reading')}</label>
       </div></Modal>
     <Modal open={!!off} title={tr('Vô hiệu hóa tài liệu', 'Deactivate Document')} onClose={() => setOff(null)} footer={<><Button variant="secondary" onClick={() => setOff(null)}>{tr('Hủy', 'Cancel')}</Button><Button variant="danger" loading={deact.isPending} onClick={() => deact.mutate(off.documentId)}>{tr('Vô hiệu', 'Deactivate')}</Button></>}>
       {tr(`“${off?.documentTitle}” sẽ bị gỡ khỏi chỉ mục vector và chatbot không còn trích dẫn.`, `“${off?.documentTitle}” will be removed from the vector index and no longer cited by the chatbot.`)}</Modal>

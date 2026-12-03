@@ -9,6 +9,7 @@ import { toast } from '../../lib/toast'
 import {
   applyStudentStatusOverride,
   decideStudentEnrollment,
+  enrichPostingQuotaStats,
   getAdminStudentDetail,
   StudentDetailAdapter,
 } from './adminAdapter'
@@ -373,3 +374,78 @@ export function AdminProposalsPage() {
     </Modal>
   </>
 }
+
+/* ================= Feature 5: Thống kê vị trí tuyển dụng ================= */
+export function AdminQuotasPage() {
+  const { tr } = useI18n()
+  const [page, setPage] = useState(1)
+  const [kw, setKw] = useState('')
+  const [orgId, setOrgId] = useState('')
+  const [availFilter, setAvailFilter] = useState('')
+  const overview = useQuery({ queryKey: ['adm-overview'], queryFn: () => get<any>('/admin/statistics/overview') })
+  const orgs = useQuery({ queryKey: ['adm-orgs-filter'], queryFn: () => get<Paged<any>>('/admin/organizations', { page: 1, pageSize: 100, status: 'APPROVED' }) })
+  const q = useQuery({
+    queryKey: ['adm-quotas', page, kw, orgId],
+    queryFn: () => get<any>('/admin/job-postings', { page, pageSize: 20, status: 'PUBLISHED', keyword: kw || undefined, organizationId: orgId || undefined }),
+  })
+  const posStats = overview.data?.postings
+
+  return <>
+    <PageHeader
+      title={tr('Thống kê vị trí & chỉ tiêu tuyển dụng', 'Recruitment Quota Statistics')}
+      subtitle={tr('Theo dõi tổng chỉ tiêu, số lượng đã nhận và chỗ còn lại theo từng doanh nghiệp.', 'Track total quotas, accepted/held slots, and remaining availability per partner.')}
+    />
+
+    {posStats && (
+      <section className="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md">
+        <Card className="p-gutter-md"><p className="text-label-sm uppercase text-on-surface-muted font-label">{tr('Tổng chỉ tiêu (Kỳ hiện tại)', 'Total Quota (Current Term)')}</p><p className="font-headline text-display-lg tabular mt-1">{posStats.totalQuota ?? 0}</p></Card>
+        <Card className="p-gutter-md"><p className="text-label-sm uppercase text-on-surface-muted font-label">{tr('Đã nhận / Đang giữ chỗ', 'Accepted / Held Offers')}</p><p className="font-headline text-display-lg text-fpt-blue tabular mt-1">{posStats.heldOffersCount ?? 0}</p></Card>
+        <Card className="p-gutter-md"><p className="text-label-sm uppercase text-on-surface-muted font-label">{tr('Còn lại', 'Remaining Slots')}</p><p className="font-headline text-display-lg text-success tabular mt-1">{posStats.remainingQuota ?? 0}</p></Card>
+      </section>
+    )}
+
+    <div className="flex flex-wrap gap-gutter-sm">
+      <div className="w-60"><Input placeholder={tr('Tìm vị trí, doanh nghiệp…', 'Search role, company…')} value={kw} onChange={(e) => { setKw(e.target.value); setPage(1) }} /></div>
+      <div className="w-52">
+        <Select value={orgId} onChange={(e) => { setOrgId(e.target.value); setPage(1) }}>
+          <option value="">{tr('Mọi doanh nghiệp', 'All partners')}</option>
+          {itemsOf<any>(orgs.data).map((o: any) => <option key={o.organizationId} value={o.organizationId}>{o.organizationName}</option>)}
+        </Select>
+      </div>
+      <div className="w-44">
+        <Select value={availFilter} onChange={(e) => setAvailFilter(e.target.value)}>
+          <option value="">{tr('Mọi trạng thái chỗ', 'All availability')}</option>
+          <option value="OPEN">{tr('Còn chỗ', 'Available')}</option>
+          <option value="FULL">{tr('Đã kín', 'Full')}</option>
+        </Select>
+      </div>
+    </div>
+
+    <Async q={q}>{(d) => {
+      const enriched = enrichPostingQuotaStats(d.items ?? []).filter((r) => !availFilter || r.availabilityStatus === availFilter)
+      return enriched.length === 0 ? <Empty text={tr('Không có vị trí tuyển dụng phù hợp', 'No matching postings')} icon="analytics" /> : <>
+        <Table head={[tr('Doanh nghiệp', 'Organization'), tr('Vị trí tuyển dụng', 'Position'), tr('Tổng chỉ tiêu', 'Total Quota'), tr('Đã nhận', 'Filled'), tr('Còn lại', 'Remaining'), tr('Trạng thái', 'Availability')]}>
+          {enriched.map((r) => (
+            <tr key={r.postingId} className="hover:bg-surface-canvas">
+              <Td className="font-label text-on-surface">{r.organizationName}</Td>
+              <Td>
+                <div className="font-label text-on-surface-body">{r.postingTitle}</div>
+                <div className="text-label-sm text-on-surface-muted">{tr('Hạn:', 'Due:')} {fmtDate(r.deadlineAt)}</div>
+              </Td>
+              <Td className="tabular font-label">{r.quotaCount}</Td>
+              <Td className="tabular font-label text-fpt-blue">{r.heldOffersCount}</Td>
+              <Td className="tabular font-label text-on-surface">{r.remainingQuota}</Td>
+              <Td>
+                {r.availabilityStatus === 'OPEN'
+                  ? <Pill tone="success">{tr('Còn chỗ', 'Available')}</Pill>
+                  : <Pill tone="error">{tr('Đã kín', 'Full')}</Pill>}
+              </Td>
+            </tr>
+          ))}
+        </Table>
+        <Pagination page={d.page} totalPages={d.totalPages} onChange={setPage} />
+      </>
+    }}</Async>
+  </>
+}
+
