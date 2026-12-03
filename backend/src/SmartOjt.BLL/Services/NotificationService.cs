@@ -22,7 +22,7 @@ public sealed class NotificationService : INotificationService
     }
 
     public async Task<NotificationListDto> ListMyNotificationsAsync(
-        CurrentUserContext user, bool? unreadOnly, int page, int pageSize, CancellationToken ct = default)
+        CurrentUserContext user, bool? unreadOnly, int page, int pageSize, CancellationToken ct = default, string? category = null)
     {
         if (page < 1 || pageSize is < 1 or > 100)
             throw new BusinessException(400, ErrorCodes.Validation, "Tham số phân trang không hợp lệ.");
@@ -33,6 +33,10 @@ public sealed class NotificationService : INotificationService
         var unreadCount = await baseQuery.CountAsync(n => n.ReadAt == null, ct);
 
         var filtered = unreadOnly == true ? baseQuery.Where(n => n.ReadAt == null) : baseQuery;
+        if (category == "interview_offer")
+            filtered = filtered.Where(n => n.RelatedEntityType == "INTERVIEW" || n.RelatedEntityType == "OFFER" || n.NotificationType.Contains("INTERVIEW") || n.NotificationType.Contains("OFFER"));
+        else if (!string.IsNullOrEmpty(category))
+            throw new BusinessException(400, ErrorCodes.Validation, "Loại thông báo không hợp lệ.");
         var total = await filtered.CountAsync(ct);
 
         var items = await filtered
@@ -74,6 +78,14 @@ public sealed class NotificationService : INotificationService
         }
 
         return new MarkNotificationReadDto(notif.NotificationId, notif.ReadAt);
+    }
+
+    public async Task<int> MarkAllAsReadAsync(CurrentUserContext user, CancellationToken ct = default)
+    {
+        var now = DateTime.UtcNow;
+        return await _db.Notifications
+            .Where(n => n.AccountId == user.AccountId && n.NotificationChannel == NotificationChannel.IN_APP && n.ReadAt == null)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(n => n.ReadAt, now).SetProperty(n => n.UpdatedAt, now), ct);
     }
 
     public async Task<int> GenerateRemindersAsync(CancellationToken ct = default)

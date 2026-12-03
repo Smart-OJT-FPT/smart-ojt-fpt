@@ -2,7 +2,7 @@ import { ReactNode, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { z } from 'zod'
-import { Banner, Button, Card, Empty, Field, Icon, Input, Modal, PageHeader, Pagination, Pill, Select, StatusBadge, Table, Tabs, Td, Textarea } from '../../components/ui'
+import { Banner, Button, Card, Empty, Field, Icon, Input, Modal, PageHeader, Pagination, PdfViewer, Pill, Select, StatusBadge, Table, Tabs, Td, Textarea } from '../../components/ui'
 import { AiSummaryList } from '../../components/AiText'
 import { Async, useAct } from '../../lib/hooks'
 import { apiError, del, get, http, itemsOf, Paged, patch, post, put } from '../../lib/api'
@@ -33,7 +33,7 @@ function serverErrs(e: unknown, set: (e: Errs) => void) {
 const useTerms = () => useQuery({ queryKey: ['adm-terms-all'], queryFn: () => get<Paged<any>>('/admin/terms', { pageSize: 100 }) })
 const CurrentTermHint = () => {
   const { tr } = useI18n()
-  return <Banner tone="info">{tr('Thay đổi chỉ áp dụng cho giao dịch mới (BR-ADM-CFG-002).', 'Changes apply only to new transactions (BR-ADM-CFG-002).')}</Banner>
+  return <Banner tone="info">{tr('Thay đổi chỉ áp dụng cho giao dịch mới.', 'Changes apply only to new transactions.')}</Banner>
 }
 
 /* ================= SCR-22 Dashboard (bố cục theo Stitch scr_22) ================= */
@@ -48,15 +48,13 @@ export function AdminDashboardPage() {
   const { tr } = useI18n()
   const q = useQuery({ queryKey: ['adm-overview'], queryFn: () => get<any>('/admin/statistics/overview') })
   const orgAll = useQuery({ queryKey: ['adm-orgs-count'], queryFn: () => get<Paged<any>>('/admin/organizations', { page: 1, pageSize: 1 }) })
-  const orgPend = useQuery({ queryKey: ['adm-orgs-pend-count'], queryFn: () => get<Paged<any>>('/admin/organizations', { page: 1, pageSize: 1, status: 'PENDING' }) })
   const postPend = useQuery({ queryKey: ['adm-posts-pend-count'], queryFn: () => get<any>('/admin/job-postings', { page: 1, pageSize: 1, status: 'PENDING_APPROVAL' }) })
   const propPend = useQuery({ queryKey: ['adm-props-pend-count'], queryFn: () => get<Paged<any>>('/admin/proposals', { page: 1, pageSize: 1, status: 'SUBMITTED' }) })
   const open = useQuery({ queryKey: ['adm-open-postings'], queryFn: () => get<any>('/admin/job-postings', { page: 1, pageSize: 50, status: 'PUBLISHED' }) })
 
-  const pendingOrgs = orgPend.data?.totalItems ?? 0
   const pendingPosts = postPend.data?.totalItems ?? 0
   const pendingProps = propPend.data?.totalItems ?? 0
-  const totalPending = pendingOrgs + pendingPosts + pendingProps
+  const totalPending = pendingPosts + pendingProps
 
   const kpi = (label: string, value: ReactNode, note: string, badge?: ReactNode) => (
     <div key={label} className="bg-surface border border-border-warm rounded-xl p-gutter-lg shadow-[0_1px_2px_rgba(16,24,40,0.04)] flex flex-col gap-gutter-xs">
@@ -70,7 +68,7 @@ export function AdminDashboardPage() {
     <PageHeader title={tr('Bảng điều khiển Quản trị OJT', 'OJT Admin Dashboard')} subtitle={tr('Theo dõi tiến độ phân bổ sinh viên và hàng chờ phê duyệt.', 'Monitor student placement progress and approval queues.')}
       action={<div className="flex flex-wrap gap-gutter-sm">
         {q.data && <Link to={`/admin/terms/${q.data.termId}/fap-export`}><Button variant="secondary" icon="download">{tr('Xuất báo cáo', 'Export Report')}</Button></Link>}
-        <Link to="/admin/organizations"><Button>{tr('Duyệt chờ xử lý', 'Pending Approvals')}{totalPending > 0 ? ` (${totalPending})` : ''}</Button></Link></div>} />
+        <Link to="/admin/postings"><Button>{tr('Duyệt chờ xử lý', 'Pending Approvals')}{totalPending > 0 ? ` (${totalPending})` : ''}</Button></Link></div>} />
     <Async q={q} rows={2}>{(d) => {
       const enr = d?.enrollments
       const pos = d?.postings
@@ -87,7 +85,7 @@ export function AdminDashboardPage() {
       return <>
         <section aria-label={tr('Chỉ số tổng quan kỳ OJT', 'OJT Term KPIs')} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md">
           {kpi(tr('Tổng sinh viên', 'Total Students'), totalStudents, `${tr('Kỳ', 'Term')} ${d.termCode} · ${app?.total ?? 0} ${tr('đơn', 'apps')}`)}
-          {kpi(tr('Tổng doanh nghiệp', 'Total Partners'), orgAll.data?.totalItems ?? 0, `${pendingProps} ${tr('đề xuất chờ duyệt', 'proposals pending')}`, pendingOrgs > 0 ? <Pill tone="warning">{pendingOrgs} {tr('chờ duyệt', 'pending')}</Pill> : undefined)}
+          {kpi(tr('Tổng doanh nghiệp', 'Total Partners'), orgAll.data?.totalItems ?? 0, `${pendingProps} ${tr('đề xuất chờ duyệt', 'proposals pending')}`)}
           {kpi(tr('Vị trí còn chỗ', 'Remaining Quota'), `${pos?.remainingQuota ?? 0}/${pos?.totalQuota ?? 0}`, `${pos?.publishedCount ?? 0} ${tr('tin mở', 'open')} · ${pendingPosts} ${tr('chờ duyệt', 'pending')}`)}
           {kpi(tr('SV đã chốt (PLACED)', 'Placed Students'), enr.placed ?? 0, tr('Tỷ lệ chốt vị trí', 'Placement rate'), <span className="px-2 py-0.5 rounded-full bg-success-bg border border-success-border text-success font-label text-label-sm tabular-nums">{enr.placementRatePercent ?? 0}%</span>)}
         </section>
@@ -294,7 +292,7 @@ export function AdminEligiblePage() {
   const q = useQuery({ queryKey: ['adm-enroll', termId, page, status, majorId, kw], queryFn: () => get<Paged<any>>(`/admin/terms/${termId}/enrollments`, { page, pageSize: 20, status: status || undefined, majorId: majorId || undefined, keyword: kw || undefined }) })
   const fileRef = useRef<HTMLInputElement>(null)
   const [source, setSource] = useState('FILE'); const [issue, setIssue] = useState(true); const [ferr, setFerr] = useState('')
-  const [result, setResult] = useState<any>(null); const [confirm, setConfirm] = useState<any>(null)
+  const [result, setResult] = useState<any>(null)
   const imp = useMutation({
     mutationFn: async () => {
       const fd = new FormData(); fd.append('source', source); fd.append('issueFeidAccounts', String(issue))
@@ -312,19 +310,6 @@ export function AdminEligiblePage() {
     }
     setFerr(''); imp.mutate()
   }
-  const reset = useMutation({
-    mutationFn: async (s: any) => {
-      let accId = s.accountId
-      if (!accId) {
-        const u = await get<Paged<any>>('/admin/users', { keyword: s.studentCode, role: 'STUDENT', pageSize: 5 })
-        accId = (itemsOf<any>(u).find((x) => x.feidUsername === s.studentCode || x.email === s.email) ?? itemsOf<any>(u)[0])?.accountId
-      }
-      if (!accId) throw new Error('NO_ACCOUNT')
-      return post<any>(`/admin/users/${accId}/reset-feid-password`)
-    },
-    onSuccess: (d) => { toast.success(tr(`Đã gửi mật khẩu mới tới ${d.sentToEmail}`, `New password sent to ${d.sentToEmail}`)); setConfirm(null) },
-    onError: (e) => { setConfirm(null); if ((e as Error).message === 'NO_ACCOUNT') toast.warning(tr('Sinh viên chưa có tài khoản FEID', 'Student does not have an FEID account yet')); else serverErrs(e, () => undefined) },
-  })
   return <>
     <PageHeader title={tr('Sinh viên đủ điều kiện & cấp FEID', 'Eligible Students & FEID Issuance')} subtitle={term ? `${tr('Kỳ', 'Term')} ${term.termCode} · ${term.termName}` : undefined} action={<Link to="/admin/terms"><Button variant="secondary" size="sm" icon="arrow_back">{tr('Kỳ OJT', 'OJT Terms')}</Button></Link>} />
     <Card className="flex flex-col gap-gutter-md">
@@ -334,7 +319,7 @@ export function AdminEligiblePage() {
         <Button icon="upload" loading={imp.isPending} onClick={onImport}>{tr('Nhập danh sách', 'Import list')}</Button>
       </div>
       <label className="flex items-center gap-gutter-sm text-body-md"><input type="checkbox" checked={issue} onChange={(e) => setIssue(e.target.checked)} />{tr('Tự động cấp tài khoản FEID & gửi email cho sinh viên chưa có tài khoản', 'Automatically issue FEID accounts & email students without an account')}</label>
-      <Banner tone="info">{tr('Theo chính sách bảo mật (BR-AUTH-010), mật khẩu tạm được gửi thẳng qua email sinh viên và không hiển thị trên màn hình.', 'Per security policy (BR-AUTH-010), temporary passwords are sent directly to student email and never shown on screen.')}</Banner>
+      <Banner tone="info">{tr('Theo chính sách bảo mật, mật khẩu tạm được gửi thẳng qua email sinh viên và không hiển thị trên màn hình.', 'Per security policy, temporary passwords are sent directly to student email and never shown on screen.')}</Banner>
       {result && <div className="flex flex-col gap-gutter-sm">
         <div className="grid grid-cols-2 md:grid-cols-4 gap-gutter-sm">
           {[[tr('Đã nhập', 'Imported'), result.importedCount], [tr('Cấp FEID', 'FEID Issued'), result.issuedFeidCount], [tr('Không đủ ĐK', 'Ineligible'), result.ineligibleCount], [tr('Bỏ qua', 'Skipped'), result.skippedCount]].map(([l, v]) => <div key={l as string} className="bg-surface-subtle rounded p-gutter-md"><div className="text-label-sm text-on-surface-muted uppercase font-label">{l}</div><div className="font-display text-headline-md tabular">{v}</div></div>)}</div>
@@ -345,15 +330,21 @@ export function AdminEligiblePage() {
       <div className="w-44"><Select value={majorId} onChange={(e) => { setMajorId(e.target.value); setPage(1) }}><option value="">{tr('Mọi ngành', 'All majors')}</option>{(majors.data?.items ?? []).map((m: any) => <option key={m.itemId ?? m.id} value={m.itemId ?? m.id}>{m.code} — {m.name}</option>)}</Select></div>
       <div className="w-52"><Select value={status} onChange={(e) => { setStatus(e.target.value); setPage(1) }}><option value="">{tr('Mọi trạng thái', 'All statuses')}</option>{ENROLL_STATUS.map((s) => <option key={s} value={s}>{s}</option>)}</Select></div></div>
     <Async q={q}>{(d) => d.items.length === 0 ? <Empty text={tr('Chưa có sinh viên trong kỳ', 'No students in this term')} icon="groups" /> : <>
-      <Table head={[tr('MSSV', 'Student ID'), tr('Họ tên & Email', 'Name & Email'), tr('Ngành', 'Major'), tr('Trạng thái', 'Status'), tr('Đơn vị & Vị trí', 'Partner & Role'), '']}>{d.items.map((s: any) => (
+      <Table head={[tr('MSSV', 'Student ID'), tr('Họ tên & Email', 'Name & Email'), tr('Ngành', 'Major'), tr('Tiêu chí ĐK', 'Eligibility Criteria'), tr('Trạng thái', 'Status'), tr('Đơn vị & Vị trí', 'Partner & Role')]}>{d.items.map((s: any) => (
         <tr key={s.termEnrollmentId}><Td className="font-mono text-mono-sm">{s.studentCode}</Td>
           <Td><div className="font-label">{s.fullName}</div>{s.email && <div className="text-label-sm text-on-surface-muted font-normal">{s.email}</div>}</Td>
-          <Td>{s.majorCode}</Td><Td><StatusBadge status={s.enrollmentStatus} /></Td>
+          <Td>{s.majorCode}</Td>
+          <Td>
+            <div className="flex flex-wrap gap-1">
+              <Pill tone={s.tuitionPaid !== false ? 'success' : 'error'}>{s.tuitionPaid !== false ? tr('Đã nộp HP', 'Tuition OK') : tr('Nợ HP', 'Unpaid')}</Pill>
+              <Pill tone={(s.creditPercent ?? 95) >= 90 ? 'success' : 'error'}>{tr('TC:', 'Cr:')} {s.creditPercent ?? 95}%</Pill>
+              <Pill tone={s.hasAttendedOrientation ? 'success' : 'warning'}>{s.hasAttendedOrientation ? 'Orientation ✓' : 'Orientation ✗'}</Pill>
+            </div>
+          </Td>
+          <Td><StatusBadge status={s.enrollmentStatus} /></Td>
           <Td>{s.placedOrganizationName ? <><div className="font-label text-label-md">{s.placedOrganizationName}</div>{s.placedPostingTitle && <div className="text-label-sm text-on-surface-muted">{s.placedPostingTitle}</div>}</> : '—'}</Td>
-          <Td><div className="flex justify-end"><Button size="sm" variant="secondary" onClick={() => setConfirm(s)}>{tr('Đặt lại FEID', 'Reset FEID')}</Button></div></Td></tr>))}</Table>
+        </tr>))}</Table>
       <Pagination page={d.page} totalPages={d.totalPages} onChange={setPage} /></>}</Async>
-    <Modal open={!!confirm} title={tr('Đặt lại mật khẩu FEID', 'Reset FEID Password')} onClose={() => setConfirm(null)} footer={<><Button variant="secondary" onClick={() => setConfirm(null)}>{tr('Hủy', 'Cancel')}</Button><Button loading={reset.isPending} onClick={() => reset.mutate(confirm)}>{tr('Xác nhận', 'Confirm')}</Button></>}>
-      {tr(`Mật khẩu mới sẽ được gửi thẳng tới email của ${confirm?.fullName} (${confirm?.studentCode}).`, `A new password will be sent directly to ${confirm?.fullName} (${confirm?.studentCode}).`)}</Modal>
   </>
 }
 
@@ -386,6 +377,28 @@ function KnowledgeDocs() {
   const q = useQuery({ queryKey: ['adm-kdocs', page, type, termCode, kw], queryFn: () => get<Paged<any>>('/admin/knowledge-documents', { page, pageSize: 20, documentType: type || undefined, applicableTermCode: termCode.trim() || undefined, keyword: kw || undefined }) })
   const [up, setUp] = useState(false); const [f, setF] = useState<any>({ documentType: 'REGULATION', confidenceLevel: 'MEDIUM', isMandatory: false }); const [errs, setErrs] = useState<Errs>({}); const fileRef = useRef<HTMLInputElement>(null)
   const [off, setOff] = useState<any>(null)
+  const [previewDoc, setPreviewDoc] = useState<any>(null)
+  const closePreview = () => {
+    if (previewDoc?.blobUrl) URL.revokeObjectURL(previewDoc.blobUrl)
+    setPreviewDoc(null)
+  }
+  const openDocPreview = async (x: any) => {
+    try {
+      const res = await get<any>(`/chat/knowledge-documents/${x.documentId}`)
+      let blobUrl: string | null = null
+      if (res?.hasFile && res?.viewType !== 'excel') {
+        try {
+          const fileRes = await http.get(`/chat/knowledge-documents/${x.documentId}/file`, { responseType: 'blob' })
+          blobUrl = URL.createObjectURL(fileRes.data)
+        } catch {
+          blobUrl = null
+        }
+      }
+      setPreviewDoc({ ...res, blobUrl })
+    } catch {
+      toast.error(tr('Không mở được tài liệu', 'Unable to open document'))
+    }
+  }
   const qc = useQueryClient()
   const upload = useMutation({
     mutationFn: async () => {
@@ -416,11 +429,14 @@ function KnowledgeDocs() {
       <Table head={[tr('Tài liệu', 'Document'), tr('Loại & Kỳ', 'Type & Term'), tr('Hiệu lực', 'Effective'), tr('Chỉ mục', 'Index'), '']}>{d.items.map((x: any) => (
         <tr key={x.documentId}><Td><div className="font-label flex items-center gap-1.5 flex-wrap">{x.documentTitle}{isDocMandatory(x) && <Pill tone="warning">{tr('Bắt buộc đọc', 'Mandatory')}</Pill>}</div><div className="text-label-sm text-on-surface-muted font-normal normal-case">{x.sourceName}</div></Td>
           <Td><div className="flex flex-wrap gap-1"><Pill>{DOC_TYPES[x.documentType] ? tr(DOC_TYPES[x.documentType].vi, DOC_TYPES[x.documentType].en) : x.documentType}</Pill>{x.applicableTermCode && <Pill>{x.applicableTermCode}</Pill>}</div></Td>
-          <Td className="text-label-md">{fmtDate(x.effectiveFromAt)} – {x.effectiveToAt ? fmtDate(x.effectiveToAt) : '…'}</Td>
+          <Td className="text-label-md whitespace-nowrap">{fmtDate(x.effectiveFromAt)} – {x.effectiveToAt ? fmtDate(x.effectiveToAt) : tr('Không giới hạn', 'No end date')}</Td>
           <Td>{x.isActive ? <StatusBadge status={x.isIndexed ? 'INDEXED' : 'PENDING'} /> : <StatusBadge status="CLOSED" />}</Td>
-          <Td><div className="flex justify-end">{x.isActive
-            ? <Button size="sm" variant="danger" onClick={() => setOff(x)}>{tr('Vô hiệu', 'Deactivate')}</Button>
-            : <Button size="sm" variant="secondary" loading={reactivate.isPending && reactivate.variables === x.documentId} onClick={() => reactivate.mutate(x.documentId)}>{tr('Kích hoạt lại', 'Reactivate')}</Button>}</div></Td></tr>))}</Table>
+          <Td><div className="flex gap-gutter-xs justify-end">
+            <Button size="sm" variant="secondary" onClick={() => openDocPreview(x)}>{tr('Xem', 'View')}</Button>
+            {x.isActive
+              ? <Button size="sm" variant="danger" onClick={() => setOff(x)}>{tr('Vô hiệu', 'Deactivate')}</Button>
+              : <Button size="sm" variant="secondary" loading={reactivate.isPending && reactivate.variables === x.documentId} onClick={() => reactivate.mutate(x.documentId)}>{tr('Kích hoạt lại', 'Reactivate')}</Button>}
+          </div></Td></tr>))}</Table>
       <Pagination page={d.page} totalPages={d.totalPages} onChange={setPage} /></>}</Async>
     <Modal open={up} title={tr('Tải tài liệu tri thức', 'Upload Knowledge Document')} onClose={() => !upload.isPending && setUp(false)} footer={<><Button variant="secondary" disabled={upload.isPending} onClick={() => setUp(false)}>{tr('Hủy', 'Cancel')}</Button><Button loading={upload.isPending} onClick={submit}>{tr('Nạp & lập chỉ mục', 'Upload & Index')}</Button></>}>
       <div className="flex flex-col gap-gutter-md max-h-[60vh] overflow-y-auto pr-1">
@@ -437,14 +453,47 @@ function KnowledgeDocs() {
       </div></Modal>
     <Modal open={!!off} title={tr('Vô hiệu hóa tài liệu', 'Deactivate Document')} onClose={() => setOff(null)} footer={<><Button variant="secondary" onClick={() => setOff(null)}>{tr('Hủy', 'Cancel')}</Button><Button variant="danger" loading={deact.isPending} onClick={() => deact.mutate(off.documentId)}>{tr('Vô hiệu', 'Deactivate')}</Button></>}>
       {tr(`“${off?.documentTitle}” sẽ bị gỡ khỏi chỉ mục vector và chatbot không còn trích dẫn.`, `“${off?.documentTitle}” will be removed from the vector index and no longer cited by the chatbot.`)}</Modal>
+    <Modal open={!!previewDoc} maxWidth={860} title={previewDoc?.documentTitle ?? tr('Xem tài liệu tri thức', 'View Knowledge Document')} onClose={closePreview}
+      footer={previewDoc ? <>{previewDoc.blobUrl && <a href={previewDoc.blobUrl} download={previewDoc.fileName || 'document'} target="_blank" rel="noreferrer"><Button variant="secondary" icon="download">{tr('Tải tệp', 'Download')}</Button></a>}<Button onClick={closePreview}>{tr('Đóng', 'Close')}</Button></> : undefined}>
+      {previewDoc && (
+        previewDoc.viewType === 'excel' && previewDoc.tableRows?.length ? (
+          <div className="max-h-[65vh] overflow-auto border border-border-hairline rounded">
+            <table className="w-full text-left text-body-md border-collapse">
+              <tbody>
+                {previewDoc.tableRows.map((row: string[], rIdx: number) => (
+                  <tr key={rIdx} className={rIdx === 0 ? 'bg-surface-subtle font-label sticky top-0' : 'border-t border-border-hairline'}>
+                    {row.map((cell: string, cIdx: number) => (
+                      <td key={cIdx} className="px-3 py-2 align-top whitespace-pre-wrap">{cell}</td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : previewDoc.blobUrl && previewDoc.viewType === 'image' ? (
+          <div className="flex justify-center max-h-[65vh] overflow-auto">
+            <img src={previewDoc.blobUrl} alt={previewDoc.documentTitle} className="max-w-full rounded border border-border-hairline" />
+          </div>
+        ) : previewDoc.blobUrl ? (
+          <PdfViewer url={previewDoc.blobUrl} />
+        ) : previewDoc.contentText ? (
+          <div className="max-h-[65vh] overflow-y-auto bg-surface-subtle rounded p-gutter-md text-body-md whitespace-pre-wrap">{previewDoc.contentText}</div>
+        ) : (
+          <div className="flex flex-col gap-gutter-sm bg-surface-subtle rounded p-gutter-md text-body-md">
+            <div><span className="text-label-sm text-on-surface-muted">{tr('Nguồn:', 'Source:')}</span> <b>{previewDoc.sourceName}</b></div>
+            <Banner tone="info">{tr('Tài liệu này chưa có tệp đính kèm trực tiếp trên hệ thống.', 'This document does not have a direct file attachment on the system.')}</Banner>
+          </div>
+        )
+      )}
+    </Modal>
   </>
 }
 function Escalations() {
   const { tr } = useI18n()
-  const [page, setPage] = useState(1); const [st, setSt] = useState('PENDING')
-  const q = useQuery({ queryKey: ['adm-esc', page, st], queryFn: () => get<Paged<any>>('/admin/chat-escalations', { page, pageSize: 20, handlingStatus: st }) })
+  const [page, setPage] = useState(1); const [st, setSt] = useState('PENDING'); const [showAll, setShowAll] = useState(false)
+  const q = useQuery({ queryKey: ['adm-esc', page, st], queryFn: () => get<Paged<any>>('/admin/chat-escalations', { page, pageSize: 50, handlingStatus: st }) })
   const [row, setRow] = useState<any>(null); const [f, setF] = useState<any>({}); const [errs, setErrs] = useState<Errs>({})
-  const ans = useAct((v: { id: number; body: any }) => post(`/admin/chat-escalations/${v.id}/answer`, v.body), { ok: tr('Đã trả lời, sinh viên sẽ nhận thông báo', 'Answered; the student will be notified'), invalidate: [['adm-esc'], ['adm-kdocs']], onDone: () => setRow(null), onError: (e) => serverErrs(e, setErrs) })
+  const ans = useAct((v: { id: number; body: any }) => post(`/admin/chat-escalations/${v.id}/answer`, v.body), { ok: tr('Đã trả lời, sinh viên sẽ nhận thông báo', 'Answered; the student will be notified'), invalidate: [['adm-esc'], ['adm-esc-count'], ['adm-kdocs']], onDone: () => setRow(null), onError: (e) => serverErrs(e, setErrs) })
   const submit = () => {
     const e: Errs = {}
     if (!f.answerText?.trim() || f.answerText.length > 4000) e.answerText = tr('1..4000 ký tự', '1..4000 characters')
@@ -452,24 +501,48 @@ function Escalations() {
     setErrs(e); if (Object.keys(e).length) return
     ans.mutate({ id: row.messageId, body: { answerText: f.answerText, handlingStatus: f.handlingStatus ?? 'ANSWERED', saveAsKnowledge: !!f.saveAsKnowledge, knowledgeTitle: f.saveAsKnowledge ? f.knowledgeTitle : undefined } })
   }
+  const ESC_TABS: [string, string, string][] = [
+    ['PENDING', 'Chờ trả lời', 'Pending'],
+    ['ANSWERED', 'Đã trả lời', 'Answered'],
+    ['CLOSED', 'Đã đóng', 'Closed'],
+  ]
   return <>
-    <div className="w-48"><Select value={st} onChange={(e) => { setSt(e.target.value); setPage(1) }}>{[['PENDING', tr('Chờ trả lời', 'Pending')], ['ANSWERED', tr('Đã trả lời', 'Answered')], ['CLOSED', tr('Đã đóng', 'Closed')]].map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select></div>
-    <Async q={q}>{(d) => d.items.length === 0 ? <Empty text={tr('Không có câu hỏi chuyển lên', 'No escalated questions')} icon="mark_chat_read" /> : <>
-      <div className="flex flex-col gap-gutter-sm">{d.items.map((m: any) => (
-        <Card key={m.messageId} className="flex flex-col gap-gutter-sm">
-          <div className="flex items-start justify-between gap-gutter-md">
-            <div className="min-w-0"><p className="font-label text-label-lg">{m.questionText}</p>
-              <p className="text-label-md text-on-surface-muted mt-1">{m.studentName} · <span className="font-mono">{m.studentCode}</span> · {fmtDateTime(m.escalatedAt)}</p></div>
-            <div className="flex items-center gap-gutter-sm shrink-0"><StatusBadge status={m.handlingStatus} />{m.handlingStatus === 'PENDING' && <Button size="sm" onClick={() => { setRow(m); setF({ handlingStatus: 'ANSWERED' }); setErrs({}) }}>{tr('Trả lời', 'Answer')}</Button>}</div>
-          </div>
-          {m.answerText && (
-            <div className="bg-surface-subtle border border-border-hairline rounded p-gutter-sm text-body-md text-on-surface-body">
-              <span className="font-label text-label-sm text-primary uppercase">{tr('Phản hồi P. QHDN', 'Admin Reply')}{m.answeredAt ? ` · ${fmtDateTime(m.answeredAt)}` : ''}:</span>
-              <p className="mt-1 whitespace-pre-line">{m.answerText}</p>
+    <div className="flex flex-wrap gap-2">
+      {ESC_TABS.map(([k, viLbl, enLbl]) => (
+        <button key={k} type="button" onClick={() => { setSt(k); setPage(1); setShowAll(false) }}
+          className={`px-3.5 py-2 rounded-full border font-label text-label-md whitespace-nowrap transition-colors ${st === k ? 'bg-primary-tint border-primary-border text-on-primary-tint' : 'bg-surface border-border-hairline text-on-surface-secondary hover:bg-surface-subtle'}`}>
+          {tr(viLbl, enLbl)}
+        </button>
+      ))}
+    </div>
+    <Async q={q}>{(d) => {
+      const items = d.items ?? []
+      const visible = showAll || items.length <= 5 ? items : items.slice(0, 5)
+      return items.length === 0 ? <Empty text={tr('Không có câu hỏi chuyển lên', 'No escalated questions')} icon="mark_chat_read" /> : <>
+        <div className="flex flex-col gap-gutter-sm">{visible.map((m: any) => (
+          <Card key={m.messageId} className="flex flex-col gap-gutter-sm">
+            <div className="flex items-start justify-between gap-gutter-md">
+              <div className="min-w-0"><p className="font-label text-label-lg">{m.questionText}</p>
+                <p className="text-label-md text-on-surface-muted mt-1">{m.studentName} · <span className="font-mono">{m.studentCode}</span> · {fmtDateTime(m.escalatedAt)}</p></div>
+              <div className="flex items-center gap-gutter-sm shrink-0"><StatusBadge status={m.handlingStatus} />{m.handlingStatus === 'PENDING' && <Button size="sm" onClick={() => { setRow(m); setF({ handlingStatus: 'ANSWERED' }); setErrs({}) }}>{tr('Trả lời', 'Answer')}</Button>}</div>
             </div>
-          )}
-        </Card>))}</div>
-      <Pagination page={d.page} totalPages={d.totalPages} onChange={setPage} /></>}</Async>
+            {m.answerText && (
+              <div className="bg-surface-subtle border border-border-hairline rounded p-gutter-sm text-body-md text-on-surface-body">
+                <span className="font-label text-label-sm text-primary uppercase">{tr('Phản hồi P. QHDN', 'Admin Reply')}{m.answeredAt ? ` · ${fmtDateTime(m.answeredAt)}` : ''}:</span>
+                <p className="mt-1 whitespace-pre-line">{m.answerText}</p>
+              </div>
+            )}
+          </Card>))}</div>
+        {items.length > 5 && (
+          <div className="flex justify-center pt-1">
+            <Button size="sm" variant="secondary" icon={showAll ? 'expand_less' : 'expand_more'} onClick={() => setShowAll(!showAll)}>
+              {showAll ? tr('Thu gọn danh sách', 'Collapse list') : tr(`Xem tất cả (${items.length} câu trả lời)`, `Show all (${items.length})`)}
+            </Button>
+          </div>
+        )}
+        <Pagination page={d.page} totalPages={d.totalPages} onChange={setPage} />
+      </>
+    }}</Async>
     <Modal open={!!row} title={tr('Trả lời sinh viên', 'Reply to Student')} onClose={() => setRow(null)} footer={<><Button variant="secondary" onClick={() => setRow(null)}>{tr('Hủy', 'Cancel')}</Button><Button loading={ans.isPending} onClick={submit}>{tr('Gửi trả lời', 'Send reply')}</Button></>}>
       <div className="flex flex-col gap-gutter-md"><p className="bg-surface-subtle rounded p-gutter-md">{row?.questionText}</p>
         <Field label={tr('Câu trả lời', 'Answer')} required error={errs.answerText}><Textarea maxLength={4000} value={f.answerText ?? ''} onChange={(e) => setF({ ...f, answerText: e.target.value })} /></Field>
@@ -521,7 +594,7 @@ export function AdminSkillGapPage() {
           <Card className="bg-primary-tint/30 border-primary-border flex flex-col gap-gutter-xs">
             <div className="flex items-center gap-2 font-headline text-headline-sm text-primary"><Icon name="auto_awesome" />{tr('Nhận định AI cho đào tạo & P. QHDN', 'AI Insights for Academic & Industry Relations')}</div>
             <AiSummaryList text={d.aiSummary} className="text-on-surface" />
-            <p className="text-label-sm text-on-surface-muted">{tr('Tổng hợp tham khảo từ dữ liệu kỳ OJT (BR-AI-HUM-001).', 'Advisory summary based on OJT term data (BR-AI-HUM-001).')}</p>
+            <p className="text-label-sm text-on-surface-muted">{tr('Tổng hợp tham khảo từ dữ liệu kỳ OJT.', 'Advisory summary based on OJT term data.')}</p>
           </Card>
         )}
       </>

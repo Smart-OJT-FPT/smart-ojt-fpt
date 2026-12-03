@@ -65,7 +65,8 @@ public sealed record PostingApplicantItemDto(
     string ApplicationStatus,
     DateTime SubmittedAt,
     int CvId,
-    decimal? MatchingScore = null);
+    decimal? MatchingScore = null,
+    IReadOnlyList<string>? MissingSkills = null);
 
 public sealed record ApplicationDetailPostingDto(int PostingId, string PostingTitle);
 
@@ -95,6 +96,13 @@ public sealed record ApplicationDetailHistoryDto(
     string ToStatus,
     DateTime ChangedAt);
 
+public sealed record ApplicationDetailMatchingDto(
+    long AnalysisId,
+    decimal? Score,
+    string? Summary,
+    IReadOnlyList<AiEvidenceItemDto> Evidences,
+    IReadOnlyList<AiSkillGapItemDto> MissingSkills);
+
 public sealed record ApplicationDetailDto(
     int ApplicationId,
     string ApplicationStatus,
@@ -104,7 +112,8 @@ public sealed record ApplicationDetailDto(
     ApplicationDetailCvDto Cv,
     IReadOnlyList<string> Skills,
     IReadOnlyList<ApplicationDetailAiDto> AiAnalyses,
-    IReadOnlyList<ApplicationDetailHistoryDto> History);
+    IReadOnlyList<ApplicationDetailHistoryDto> History,
+    ApplicationDetailMatchingDto? LatestMatching = null);
 
 public sealed record ApplicationStatusChangedDto(
     int ApplicationId,
@@ -160,7 +169,12 @@ public sealed record InterviewListItemDto(
     string InterviewStatus,
     string? LocationText,
     string? MeetingUrl,
-    IReadOnlyList<string> InterviewerNames);
+    IReadOnlyList<string> InterviewerNames,
+    string? StudentName = null,
+    int? RoundNumber = null,
+    string? InterviewResult = null,
+    decimal? ScoreValue = null,
+    string? RescheduleReason = null);
 
 // --- OFR (FN-OFR-01..07) ---
 public sealed record SendOfferRequest(int? ExpiresInHours, string OfferConditionText);

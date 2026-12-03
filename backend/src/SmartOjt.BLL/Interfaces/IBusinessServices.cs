@@ -31,7 +31,7 @@ public interface IProfileService
 
 public interface IOrganizationService
 {
-    Task<RegisterOrganizationResultDto> RegisterOrganizationAsync(RegisterOrganizationRequest request, CancellationToken ct = default);
+    Task<RegisterOrganizationResultDto> AdminCreateOrganizationAsync(CurrentUserContext admin, AdminCreateOrganizationRequest request, CancellationToken ct = default);
     Task<OrganizationProfileDto> GetMyOrganizationAsync(CurrentUserContext user, CancellationToken ct = default);
     Task<UpdateOrganizationResultDto> UpdateMyOrganizationAsync(CurrentUserContext user, UpdateOrganizationProfileRequest request, CancellationToken ct = default);
     Task<IReadOnlyList<OrganizationMemberDto>> ListMembersAsync(CurrentUserContext user, bool? isActive, CancellationToken ct = default);
@@ -65,7 +65,7 @@ public interface IApplicationService
     Task<PagedResult<StudentApplicationItemDto>> ListMyApplicationsAsync(CurrentUserContext user, int page, int pageSize, string? status, int? termId, CancellationToken ct = default);
     Task<ApplicationTimelineDto> GetApplicationTimelineAsync(CurrentUserContext user, int applicationId, CancellationToken ct = default);
     Task<WithdrawApplicationResultDto> WithdrawApplicationAsync(CurrentUserContext user, int applicationId, WithdrawApplicationRequest? request, CancellationToken ct = default);
-    Task<PagedResult<PostingApplicantItemDto>> ListPostingApplicationsAsync(CurrentUserContext user, int postingId, int page, int pageSize, string? status, CancellationToken ct = default);
+    Task<PagedResult<PostingApplicantItemDto>> ListPostingApplicationsAsync(CurrentUserContext user, int postingId, int page, int pageSize, string? status, CancellationToken ct = default, string? sort = null);
     Task<ApplicationDetailDto> GetApplicationDetailAsync(CurrentUserContext user, int applicationId, CancellationToken ct = default);
     Task<ApplicationStatusChangedDto> ShortlistOrRejectApplicationAsync(CurrentUserContext user, int applicationId, ShortlistOrRejectApplicationRequest request, CancellationToken ct = default);
 }
@@ -115,8 +115,9 @@ public interface IAiService
 
 public interface INotificationService
 {
-    Task<NotificationListDto> ListMyNotificationsAsync(CurrentUserContext user, bool? unreadOnly, int page, int pageSize, CancellationToken ct = default);
+    Task<NotificationListDto> ListMyNotificationsAsync(CurrentUserContext user, bool? unreadOnly, int page, int pageSize, CancellationToken ct = default, string? category = null);
     Task<MarkNotificationReadDto> MarkAsReadAsync(CurrentUserContext user, long notificationId, CancellationToken ct = default);
+    Task<int> MarkAllAsReadAsync(CurrentUserContext user, CancellationToken ct = default);
     Task<int> GenerateRemindersAsync(CancellationToken ct = default);
     Task<int> EscalateNoResponseInterviewsAsync(CancellationToken ct = default);
     Task<int> DispatchPendingNotificationsAsync(Func<int, object, CancellationToken, Task>? pushInAppAsync = null, CancellationToken ct = default);
@@ -153,6 +154,7 @@ public interface IKnowledgeService
     Task<UploadKnowledgeDocumentResultDto> UploadKnowledgeDocumentAsync(Stream fileStream, string fileName, long fileSize, string documentTitle, string sourceName, string documentType, string? applicableTermCode, DateTime effectiveFromAt, DateTime? effectiveToAt, string? confidenceLevel, bool isMandatory = false, CancellationToken ct = default);
     Task<DeactivateKnowledgeDocumentResultDto> DeactivateKnowledgeDocumentAsync(int documentId, CancellationToken ct = default);
     Task<DeactivateKnowledgeDocumentResultDto> ReactivateKnowledgeDocumentAsync(int documentId, CancellationToken ct = default);
+    Task<KnowledgeDocumentPreviewDto> GetKnowledgeDocumentPreviewAsync(int documentId, CancellationToken ct = default);
     Task<PagedResult<EscalatedQuestionItemDto>> ListEscalatedQuestionsAsync(int page, int pageSize, string? handlingStatus, string? termCode, CancellationToken ct = default);
     Task<AnswerEscalatedQuestionResultDto> AnswerEscalatedQuestionAsync(int messageId, AnswerEscalatedQuestionRequest request, CancellationToken ct = default);
 }

@@ -344,7 +344,7 @@ public sealed class ApplicationService : IApplicationService
     }
 
     public async Task<PagedResult<PostingApplicantItemDto>> ListPostingApplicationsAsync(
-        CurrentUserContext user, int postingId, int page, int pageSize, string? status, CancellationToken ct = default)
+        CurrentUserContext user, int postingId, int page, int pageSize, string? status, CancellationToken ct = default, string? sort = null)
     {
         if (postingId <= 0 || page < 1 || pageSize is < 1 or > 100)
             throw new BusinessException(400, ErrorCodes.Validation, "Tham số truy vấn không hợp lệ.");
@@ -368,21 +368,33 @@ public sealed class ApplicationService : IApplicationService
         if (parsedStatus.HasValue) query = query.Where(a => a.ApplicationStatus == parsedStatus.Value);
 
         var total = await query.CountAsync(ct);
-        var items = await query
-            .OrderByDescending(a => a.SubmittedAt)
+        if (!string.IsNullOrEmpty(sort) && sort != "score_desc" && sort != "submitted_desc")
+            throw new BusinessException(400, ErrorCodes.Validation, "Cách sắp xếp không hợp lệ.");
+
+        var ranked = query.Select(a => new
+        {
+            Application = a,
+            AnalysisId = _db.AiAnalyses.Where(z => z.ApplicationId == a.ApplicationId && z.AnalysisType == AiAnalysisType.EVIDENCE_MATCH).OrderByDescending(z => z.AiAnalysisId).Select(z => (long?)z.AiAnalysisId).FirstOrDefault(),
+            Score = _db.AiAnalyses.Where(z => z.ApplicationId == a.ApplicationId && z.AnalysisType == AiAnalysisType.EVIDENCE_MATCH).OrderByDescending(z => z.AiAnalysisId).Select(z => (decimal?)z.ScoreValue).FirstOrDefault()
+        });
+        var ordered = sort == "score_desc"
+            ? ranked.OrderByDescending(a => a.Score.HasValue).ThenByDescending(a => a.Score).ThenByDescending(a => a.Application.SubmittedAt).ThenByDescending(a => a.Application.ApplicationId)
+            : ranked.OrderByDescending(a => a.Application.SubmittedAt).ThenByDescending(a => a.Application.ApplicationId);
+        var rows = await ordered
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
-            .Select(a => new PostingApplicantItemDto(
-                a.ApplicationId,
-                a.TermEnrollment.StudentProfileId,
-                a.TermEnrollment.StudentProfile.FullName,
-                a.TermEnrollment.StudentProfile.StudentCode,
-                a.TermEnrollment.StudentProfile.GpaValue,
-                a.ApplicationStatus.ToString(),
-                a.SubmittedAt,
-                a.CvId,
-                _db.AiAnalyses.Where(z => z.ApplicationId == a.ApplicationId && z.AnalysisType == AiAnalysisType.EVIDENCE_MATCH).OrderByDescending(z => z.AiAnalysisId).Select(z => (decimal?)z.ScoreValue).FirstOrDefault()))
+            .Select(a => new { a.AnalysisId, a.Score, a.Application.ApplicationId, a.Application.TermEnrollment.StudentProfileId,
+                a.Application.TermEnrollment.StudentProfile.FullName, a.Application.TermEnrollment.StudentProfile.StudentCode,
+                a.Application.TermEnrollment.StudentProfile.GpaValue, a.Application.ApplicationStatus, a.Application.SubmittedAt, a.Application.CvId })
             .ToListAsync(ct);
+
+        var analysisIds = rows.Where(r => r.AnalysisId.HasValue).Select(r => r.AnalysisId!.Value).ToArray();
+        var skillItems = await _db.AiAnalysisItems.AsNoTracking()
+            .Where(i => analysisIds.Contains(i.AiAnalysisId) && i.ItemType == AiAnalysisItemType.MISSING_SKILL)
+            .OrderBy(i => i.ItemOrder).Select(i => new { i.AiAnalysisId, i.ContentText }).ToListAsync(ct);
+        var items = rows.Select(r => new PostingApplicantItemDto(r.ApplicationId, r.StudentProfileId, r.FullName,
+            r.StudentCode, r.GpaValue, r.ApplicationStatus.ToString(), r.SubmittedAt, r.CvId, r.Score,
+            r.AnalysisId.HasValue ? skillItems.Where(i => i.AiAnalysisId == r.AnalysisId.Value).Select(i => i.ContentText).ToList() : null)).ToList();
 
         var totalPages = (int)Math.Ceiling(total / (double)pageSize);
         return new PagedResult<PostingApplicantItemDto>(items, page, pageSize, total, totalPages);
@@ -444,6 +456,29 @@ public sealed class ApplicationService : IApplicationService
                 .ToListAsync(ct)
             : new List<ApplicationDetailAiDto>();
 
+        ApplicationDetailMatchingDto? latestMatching = null;
+        if (isRecruiter)
+        {
+            var analysis = await _db.AiAnalyses.AsNoTracking()
+                .Where(ai => ai.ApplicationId == app.ApplicationId && ai.AnalysisType == AiAnalysisType.EVIDENCE_MATCH)
+                .OrderByDescending(ai => ai.AiAnalysisId)
+                .FirstOrDefaultAsync(ct);
+            if (analysis is not null)
+            {
+                var matchingItems = await _db.AiAnalysisItems.AsNoTracking()
+                    .Where(item => item.AiAnalysisId == analysis.AiAnalysisId)
+                    .OrderBy(item => item.ItemOrder).ToListAsync(ct);
+                var evidences = matchingItems
+                    .Where(item => item.ItemType == AiAnalysisItemType.EVIDENCE_HIGHLIGHT
+                        && item.SourcePageNumber.HasValue && item.SourceStartOffset.HasValue && item.SourceEndOffset.HasValue)
+                    .Select(item => new AiEvidenceItemDto(item.ItemOrder, item.ContentText, item.SourcePageNumber!.Value,
+                        item.SourceStartOffset!.Value, item.SourceEndOffset!.Value)).ToList();
+                var missingSkills = matchingItems.Where(item => item.ItemType == AiAnalysisItemType.MISSING_SKILL)
+                    .Select(item => new AiSkillGapItemDto(item.ContentText)).ToList();
+                latestMatching = new ApplicationDetailMatchingDto(analysis.AiAnalysisId, analysis.ScoreValue, analysis.SummaryText, evidences, missingSkills);
+            }
+        }
+
         var history = await _db.ApplicationStatusHistories.AsNoTracking()
             .Where(h => h.ApplicationId == app.ApplicationId)
             .OrderBy(h => h.ChangedAt)
@@ -463,7 +498,8 @@ public sealed class ApplicationService : IApplicationService
             new ApplicationDetailCvDto(app.CvId, app.Cv.OriginalFileName, signedUrl, ttl),
             app.Cv.CvSkills.Select(cs => cs.Skill.SkillName).ToList(),
             aiAnalyses,
-            history);
+            history,
+            latestMatching);
     }
 
     public async Task<ApplicationStatusChangedDto> ShortlistOrRejectApplicationAsync(

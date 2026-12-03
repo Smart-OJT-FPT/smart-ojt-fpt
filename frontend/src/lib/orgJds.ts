@@ -54,5 +54,12 @@ export const ORG_JD_PDF_BY_NAME: Record<string, string> = {
 
 export function getOrgJdPdfUrl(organizationName?: string | null): string | null {
   if (!organizationName) return null
-  return ORG_JD_PDF_BY_NAME[organizationName.trim()] ?? null
+  const key = organizationName.trim()
+  if (ORG_JD_PDF_BY_NAME[key]) return ORG_JD_PDF_BY_NAME[key]
+  const low = key.toLowerCase()
+  const found = Object.entries(ORG_JD_PDF_BY_NAME).find(([k]) => {
+    const kl = k.toLowerCase()
+    return kl.includes(low) || low.includes(kl.split('(')[0].trim())
+  })
+  return found ? found[1] : null
 }

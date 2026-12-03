@@ -13,92 +13,51 @@ public sealed class OrganizationService : IOrganizationService
 {
     private readonly AppDbContext _db;
     private readonly IDynamicConfigService _config;
-    private readonly IGoogleAuthVerifier _google;
     private readonly IRedisCacheService _cache;
     private readonly IEmailSender _emailSender;
 
     public OrganizationService(
         AppDbContext db,
         IDynamicConfigService config,
-        IGoogleAuthVerifier google,
         IRedisCacheService cache,
         IEmailSender emailSender)
     {
         _db = db;
         _config = config;
-        _google = google;
         _cache = cache;
         _emailSender = emailSender;
     }
 
-    public async Task<RegisterOrganizationResultDto> RegisterOrganizationAsync(RegisterOrganizationRequest request, CancellationToken ct = default)
+    public async Task<RegisterOrganizationResultDto> AdminCreateOrganizationAsync(CurrentUserContext admin, AdminCreateOrganizationRequest request, CancellationToken ct = default)
     {
-        if (string.IsNullOrWhiteSpace(request.IdToken)
-            || string.IsNullOrWhiteSpace(request.OrganizationName) || request.OrganizationName.Length is < 2 or > 200
-            || string.IsNullOrWhiteSpace(request.IndustryField) || request.IndustryField.Length is < 2 or > 100
-            || string.IsNullOrWhiteSpace(request.AddressText) || request.AddressText.Length is < 5 or > 300
-            || string.IsNullOrWhiteSpace(request.ContactName) || request.ContactName.Length is < 2 or > 100)
-        {
-            throw new BusinessException(400, ErrorCodes.Validation, "Dữ liệu đăng ký đơn vị không hợp lệ.");
-        }
+        var name = request.OrganizationName?.Trim() ?? "";
+        var industry = request.IndustryField?.Trim() ?? "";
+        var address = request.AddressText?.Trim() ?? "";
+        var contact = request.ContactName?.Trim() ?? "";
+        var email = request.Email?.Trim().ToLowerInvariant() ?? "";
+        if (name.Length is < 2 or > 200 || industry.Length is < 2 or > 100 || address.Length is < 5 or > 300
+            || contact.Length is < 2 or > 100 || email.Length > 254 || !System.Net.Mail.MailAddress.TryCreate(email, out var parsedEmail)
+            || parsedEmail.Address != email || (request.JobTitle?.Length ?? 0) > 100 || (request.IntroductionText?.Length ?? 0) > 2000)
+            throw new BusinessException(400, ErrorCodes.Validation, "Thông tin doanh nghiệp hoặc email người phụ trách không hợp lệ.");
+        if (!string.IsNullOrWhiteSpace(request.WebsiteUrl) && (request.WebsiteUrl.Length > 300 || !Uri.TryCreate(request.WebsiteUrl, UriKind.Absolute, out var uri) || (uri.Scheme != "http" && uri.Scheme != "https")))
+            throw new BusinessException(400, ErrorCodes.Validation, "Website phải là URL http hoặc https hợp lệ.");
+        var minPasswordLength = await _config.GetSystemIntAsync("FEID_PASSWORD_MIN_LENGTH", 8, ct);
+        if (string.IsNullOrWhiteSpace(request.Password) || request.Password.Length < minPasswordLength || System.Text.Encoding.UTF8.GetByteCount(request.Password) > 72
+            || !request.Password.Any(char.IsAsciiLetter) || !request.Password.Any(char.IsAsciiDigit))
+            throw new BusinessException(400, ErrorCodes.Validation, $"Mật khẩu phải có ít nhất {minPasswordLength} ký tự, gồm chữ và số, tối đa 72 byte.");
+        if (await _db.Accounts.AnyAsync(a => a.Email.ToLower() == email && a.DeletedAt == null, ct)
+            || await _db.Organizations.AnyAsync(o => o.OrganizationName.ToLower() == name.ToLower() && o.DeletedAt == null, ct))
+            throw new BusinessException(409, ErrorCodes.OrgAlreadyRegistered, "Email hoặc tên doanh nghiệp đã tồn tại.");
 
-        if (!string.IsNullOrWhiteSpace(request.WebsiteUrl) &&
-            (!Uri.TryCreate(request.WebsiteUrl, UriKind.Absolute, out var uri) || (uri.Scheme != "http" && uri.Scheme != "https")))
-            throw new BusinessException(400, ErrorCodes.Validation, "websiteUrl phải là URL http/https hợp lệ.");
-
-        var googleUser = await _google.VerifyIdTokenAsync(request.IdToken, ct);
-        var emailLower = googleUser.Email.Trim().ToLowerInvariant();
-        var orgNameLower = request.OrganizationName.Trim().ToLowerInvariant();
-
-        var emailExists = await _db.Accounts.AnyAsync(a => a.Email.ToLower() == emailLower && a.DeletedAt == null, ct);
-        var orgExists = await _db.Organizations.AnyAsync(o => o.OrganizationName.ToLower() == orgNameLower && o.DeletedAt == null, ct);
-        if (emailExists || orgExists)
-            throw new BusinessException(409, ErrorCodes.OrgAlreadyRegistered, "Email hoặc tên đơn vị tiếp nhận đã tồn tại trong hệ thống.");
-
-        var requiresApproval = await _config.GetSystemBoolAsync("ORG_REQUIRES_ADMIN_APPROVAL", true, ct);
         var now = DateTime.UtcNow;
-
-        var account = new Account
-        {
-            Email = googleUser.Email.Trim(),
-            DisplayName = request.ContactName.Trim(),
-            LoginProvider = LoginProvider.GOOGLE,
-            ExternalSubjectId = googleUser.SubjectId,
-            AccountRole = AccountRole.RECRUITER,
-            AccountStatus = requiresApproval ? AccountStatus.PENDING : AccountStatus.ACTIVE,
-            CreatedAt = now
-        };
-
-        var org = new Organization
-        {
-            OrganizationName = request.OrganizationName.Trim(),
-            IndustryField = request.IndustryField.Trim(),
-            AddressText = request.AddressText.Trim(),
-            WebsiteUrl = request.WebsiteUrl?.Trim(),
-            IntroductionText = request.IntroductionText?.Trim(),
-            ApprovalStatus = requiresApproval ? OrganizationApprovalStatus.PENDING : OrganizationApprovalStatus.APPROVED,
-            ApprovedAt = requiresApproval ? null : now,
-            CreatedAt = now
-        };
-
-        _db.Accounts.Add(account);
-        _db.Organizations.Add(org);
+        var account = new Account { Email = email, DisplayName = contact, LoginProvider = LoginProvider.FEID, FeidUsername = $"rec-{Guid.NewGuid():N}", PasswordHash = BCrypt.Net.BCrypt.HashPassword(request.Password), IsPasswordChangeRequired = false, AccountRole = AccountRole.RECRUITER, AccountStatus = AccountStatus.ACTIVE, CreatedAt = now, UpdatedAt = now };
+        var org = new Organization { OrganizationName = name, IndustryField = industry, AddressText = address, WebsiteUrl = request.WebsiteUrl?.Trim(), IntroductionText = request.IntroductionText?.Trim(), ApprovalStatus = OrganizationApprovalStatus.APPROVED, ApprovedByAccountId = admin.AccountId, ApprovedAt = now, CreatedAt = now, UpdatedAt = now };
+        await using var transaction = await _db.Database.BeginTransactionAsync(ct);
+        _db.Accounts.Add(account); _db.Organizations.Add(org);
         await _db.SaveChangesAsync(ct);
-
-        var member = new OrganizationMember
-        {
-            OrganizationId = org.OrganizationId,
-            AccountId = account.AccountId,
-            FullName = request.ContactName.Trim(),
-            Email = account.Email,
-            JobTitle = request.JobTitle?.Trim(),
-            MemberRole = OrganizationMemberRole.OWNER,
-            IsActive = true,
-            CreatedAt = now
-        };
-        _db.OrganizationMembers.Add(member);
+        _db.OrganizationMembers.Add(new OrganizationMember { OrganizationId = org.OrganizationId, AccountId = account.AccountId, FullName = contact, Email = email, JobTitle = request.JobTitle?.Trim(), MemberRole = OrganizationMemberRole.OWNER, IsActive = true, CreatedAt = now, UpdatedAt = now });
         await _db.SaveChangesAsync(ct);
-
+        await transaction.CommitAsync(ct);
         return new RegisterOrganizationResultDto(org.OrganizationId, account.AccountId, org.ApprovalStatus.ToString());
     }
 
@@ -306,20 +265,18 @@ public sealed class OrganizationService : IOrganizationService
         CurrentUserContext admin, int organizationId, UpdateOrganizationStatusRequest request, CancellationToken ct = default)
     {
         if (organizationId <= 0 || !Enum.TryParse<OrganizationApprovalStatus>(request.Status, true, out var targetStatus)
-            || targetStatus == OrganizationApprovalStatus.PENDING)
-            throw new BusinessException(400, ErrorCodes.Validation, "status chỉ nhận APPROVED, REJECTED hoặc SUSPENDED.");
+            || targetStatus is not (OrganizationApprovalStatus.APPROVED or OrganizationApprovalStatus.SUSPENDED))
+            throw new BusinessException(400, ErrorCodes.Validation, "status chỉ nhận APPROVED hoặc SUSPENDED.");
 
-        if (targetStatus is OrganizationApprovalStatus.REJECTED or OrganizationApprovalStatus.SUSPENDED
+        if (targetStatus is OrganizationApprovalStatus.SUSPENDED
             && (string.IsNullOrWhiteSpace(request.Reason) || request.Reason.Length > 500))
-            throw new BusinessException(400, ErrorCodes.Validation, "Bắt buộc nhập lý do (1..500 ký tự) khi từ chối hoặc đình chỉ đơn vị.");
+            throw new BusinessException(400, ErrorCodes.Validation, "Bắt buộc nhập lý do (1..500 ký tự) khi đình chỉ đơn vị.");
 
         var org = await _db.Organizations.FirstOrDefaultAsync(o => o.OrganizationId == organizationId && o.DeletedAt == null, ct)
             ?? throw new BusinessException(404, ErrorCodes.NotFound, "Không tìm thấy đơn vị tiếp nhận.");
 
         var validTransition = (org.ApprovalStatus, targetStatus) switch
         {
-            (OrganizationApprovalStatus.PENDING, OrganizationApprovalStatus.APPROVED) => true,
-            (OrganizationApprovalStatus.PENDING, OrganizationApprovalStatus.REJECTED) => true,
             (OrganizationApprovalStatus.APPROVED, OrganizationApprovalStatus.SUSPENDED) => true,
             (OrganizationApprovalStatus.SUSPENDED, OrganizationApprovalStatus.APPROVED) => true,
             _ => false

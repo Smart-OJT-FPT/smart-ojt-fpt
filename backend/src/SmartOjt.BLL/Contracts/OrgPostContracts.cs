@@ -1,20 +1,13 @@
 namespace SmartOjt.BLL.Contracts;
 
 // --- ORG (FN-ORG-01..06) ---
-public sealed record RegisterOrganizationRequest(
-    string IdToken,
-    string OrganizationName,
-    string IndustryField,
-    string AddressText,
-    string? WebsiteUrl,
-    string? IntroductionText,
-    string ContactName,
-    string? JobTitle);
-
 public sealed record RegisterOrganizationResultDto(
     int OrganizationId,
     int AccountId,
     string ApprovalStatus);
+
+public sealed record AdminCreateOrganizationRequest(string OrganizationName, string IndustryField, string AddressText,
+    string? WebsiteUrl, string? IntroductionText, string ContactName, string? JobTitle, string Email, string Password);
 
 public sealed record OrganizationProfileDto(
     int OrganizationId,

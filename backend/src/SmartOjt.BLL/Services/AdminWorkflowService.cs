@@ -78,7 +78,10 @@ public sealed class AdminWorkflowService : IAdminWorkflowService
             cv?.OriginalFileName,
             signedUrl,
             enr?.EnrollmentStatus.ToString() ?? "ELIGIBLE",
-            enr?.EligibilityNote);
+            enr?.EligibilityNote,
+            enr?.TuitionPaid ?? true,
+            enr?.CreditPercent ?? 95m,
+            enr?.HasAttendedOrientation ?? true);
     }
 
     public async Task<AdminUpdateEnrollmentStatusResultDto> UpdateEnrollmentStatusAsync(

@@ -66,14 +66,14 @@ public sealed class AiController : BaseApiController
 
     /// <summary>Xem nội dung chi tiết tài liệu nguồn trích dẫn từ Chatbot RAG.</summary>
     [HttpGet("chat/knowledge-documents/{documentId:int}")]
-    [Authorize(Policy = RolePolicies.Student)]
+    [Authorize(Policy = RolePolicies.StudentOrAdmin)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetKnowledgeDocument([FromRoute] int documentId, CancellationToken ct = default)
         => OkEnvelope(await _aiService.GetKnowledgeDocumentAsync(documentId, ct), "Lấy tài liệu thành công.");
 
     /// <summary>Tải hoặc xem trực tiếp tệp gốc (PDF, Excel, Ảnh) của tài liệu nguồn.</summary>
     [HttpGet("chat/knowledge-documents/{documentId:int}/file")]
-    [Authorize(Policy = RolePolicies.Student)]
+    [Authorize(Policy = RolePolicies.StudentOrAdmin)]
     public async Task<IActionResult> GetKnowledgeDocumentFile([FromRoute] int documentId, [FromQuery] string? q = null, CancellationToken ct = default)
     {
         var (bytes, fullPath, contentType, fileName, page, count) = await _aiService.GetKnowledgeDocumentHighlightedFileAsync(documentId, q, ct);

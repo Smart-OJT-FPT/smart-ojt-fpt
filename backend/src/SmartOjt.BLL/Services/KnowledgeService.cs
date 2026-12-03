@@ -216,6 +216,41 @@ public sealed class KnowledgeService : IKnowledgeService
         return new DeactivateKnowledgeDocumentResultDto(doc.KnowledgeDocumentId, doc.IsActive, false);
     }
 
+    public async Task<KnowledgeDocumentPreviewDto> GetKnowledgeDocumentPreviewAsync(int documentId, CancellationToken ct = default)
+    {
+        if (documentId <= 0)
+            throw new BusinessException(400, ErrorCodes.Validation, "documentId không hợp lệ.");
+
+        var doc = await _db.KnowledgeDocuments.AsNoTracking()
+            .FirstOrDefaultAsync(d => d.KnowledgeDocumentId == documentId && d.DeletedAt == null, ct)
+            ?? throw new BusinessException(404, ErrorCodes.NotFound, "Không tìm thấy tài liệu tri thức.");
+
+        string? signedUrl = null;
+        if (!string.IsNullOrWhiteSpace(doc.StoragePath))
+        {
+            if (doc.StoragePath.StartsWith("/", StringComparison.Ordinal) || doc.StoragePath.StartsWith("http", StringComparison.OrdinalIgnoreCase))
+            {
+                signedUrl = doc.StoragePath;
+            }
+            else
+            {
+                var ttl = await _config.GetSystemIntAsync("SIGNED_URL_TTL_SECONDS", 300, ct);
+                try { signedUrl = await _fileStorage.GetSignedReadUrlAsync(doc.StoragePath, ttl, ct); }
+                catch { signedUrl = null; }
+            }
+        }
+
+        var isPdf = (doc.StoragePath ?? string.Empty).EndsWith(".pdf", StringComparison.OrdinalIgnoreCase);
+        return new KnowledgeDocumentPreviewDto(
+            doc.KnowledgeDocumentId,
+            doc.DocumentTitle,
+            doc.SourceName,
+            doc.DocumentType.ToString(),
+            doc.StoragePath,
+            signedUrl,
+            isPdf);
+    }
+
     public async Task<PagedResult<EscalatedQuestionItemDto>> ListEscalatedQuestionsAsync(
         int page, int pageSize, string? handlingStatus, string? termCode, CancellationToken ct = default)
     {
@@ -230,7 +265,7 @@ public sealed class KnowledgeService : IKnowledgeService
             parsedStatus = hs;
         }
 
-        var query = _db.ChatMessages.AsNoTracking().Where(m => m.IsEscalated);
+        var query = _db.ChatMessages.AsNoTracking().Where(m => m.IsEscalated && m.SenderRole == ChatSenderRole.STUDENT);
         if (parsedStatus.HasValue) query = query.Where(m => m.HandlingStatus == parsedStatus.Value);
         if (!string.IsNullOrWhiteSpace(termCode))
             query = query.Where(m => m.ChatSession.ContextTermCode == termCode.Trim());

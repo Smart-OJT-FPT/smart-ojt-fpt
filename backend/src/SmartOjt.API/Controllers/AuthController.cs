@@ -70,7 +70,7 @@ public sealed class AuthController : BaseApiController
 
     /// <summary>FN-AUTH-05: Đổi mật khẩu FEID (bắt buộc ở lần đăng nhập đầu tiên) (UC-41, BR-AUTH-011/012).</summary>
     [HttpPost("auth/change-password")]
-    [Authorize(Policy = RolePolicies.Student)]
+    [Authorize(Policy = RolePolicies.StudentOrRecruiter)]
     [ProducesResponseType(typeof(ApiResponse<TokenPairDto>), StatusCodes.Status200OK)]
     public async Task<IActionResult> ChangePassword([FromBody] ChangePasswordRequest request, CancellationToken ct)
     {

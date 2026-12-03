@@ -3,7 +3,6 @@ import { PublicOnly, RequireAuth, RequireRole } from './guards/guards'
 import { AppShell } from '../components/layout/Shells'
 import { Empty, PageHeader } from '../components/ui'
 import { ChangePasswordPage, LoginPage } from '../features/auth/pages'
-import { OrgRegisterPage } from '../features/auth/OrgRegister'
 import * as S from '../features/student/pages'
 import * as SP from '../features/student/proposals'
 import * as R from '../features/recruiter/pages'
@@ -28,7 +27,7 @@ export function App() {
     <Routes>
       <Route element={<PublicOnly />}>
         <Route path="/login" element={<LoginPage />} />
-        <Route path="/register-organization" element={<OrgRegisterPage />} />
+        <Route path="/register-organization" element={<Navigate to="/login" replace />} />
       </Route>
       <Route element={<RequireAuth />}>
         <Route path="/change-password" element={<ChangePasswordPage />} />
@@ -58,6 +57,7 @@ export function App() {
             <Route path="/recruiter/organization" element={<R.OrgProfilePage />} />
             <Route path="/recruiter/postings" element={<R.PostingsPage />} />
             <Route path="/recruiter/postings/new" element={<R.PostingEditorPage />} />
+            <Route path="/recruiter/postings/:postingId" element={<R.PostingEditorPage />} />
             <Route path="/recruiter/postings/:postingId/edit" element={<R.PostingEditorPage />} />
             <Route path="/recruiter/postings/:postingId/applicants" element={<R.ApplicantsPage />} />
             <Route path="/recruiter/applications/:applicationId" element={<R.ApplicantDetailPage />} />

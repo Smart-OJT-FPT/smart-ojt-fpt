@@ -264,7 +264,9 @@ public sealed record TermEnrollmentItemDto(
     string? EligibilityNote,
     DateTime? EligibilitySyncedAt,
     string? PlacedOrganizationName,
-    DateTime? PlacedAt);
+    DateTime? PlacedAt,
+    bool TuitionPaid = true,
+    decimal CreditPercent = 95m);
 
 public sealed record DashboardEnrollmentStatsDto(
     int Total,
@@ -322,6 +324,7 @@ public sealed record KnowledgeDocumentItemDto(
     bool IsMandatory = false);
 
 public sealed record UploadKnowledgeDocumentResultDto(int DocumentId, string DocumentTitle, string? VectorPointId, bool IsActive, bool IsMandatory = false);
+public sealed record KnowledgeDocumentPreviewDto(int DocumentId, string DocumentTitle, string SourceName, string DocumentType, string? StoragePath, string? SignedUrl, bool IsPdf);
 public sealed record DeactivateKnowledgeDocumentResultDto(int DocumentId, bool IsActive, bool VectorRemoved);
 
 public sealed record EscalatedQuestionItemDto(
@@ -374,7 +377,10 @@ public sealed record AdminStudentDetailDto(
     string? CvFileName,
     string? CvSignedUrl,
     string EnrollmentStatus,
-    string? EligibilityNote);
+    string? EligibilityNote,
+    bool TuitionPaid = true,
+    decimal CreditPercent = 95m,
+    bool HasAttendedOrientation = true);
 
 public sealed record AdminUpdateEnrollmentStatusRequest(string Decision, string? Reason);
 public sealed record AdminUpdateEnrollmentStatusResultDto(int TermEnrollmentId, string EnrollmentStatus, string? EligibilityNote);
