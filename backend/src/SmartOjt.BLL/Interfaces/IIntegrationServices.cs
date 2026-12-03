@@ -48,4 +48,5 @@ public interface IAiClient
 {
     Task<TResponse> PostInternalAsync<TRequest, TResponse>(string internalPath, TRequest payload, int timeoutSeconds, CancellationToken cancellationToken = default);
     Task<(byte[] Bytes, string? HighlightPage, string? HighlightCount)> PostInternalPdfAsync<TRequest>(string internalPath, TRequest payload, int timeoutSeconds, CancellationToken cancellationToken = default);
+    Task<TResponse> PostInternalMultipartAsync<TResponse>(string internalPath, byte[] fileBytes, string fileFieldName, string fileName, string contentType, IReadOnlyDictionary<string, string> formFields, int timeoutSeconds, CancellationToken cancellationToken = default);
 }
