@@ -71,7 +71,8 @@ public sealed class KnowledgeService : IKnowledgeService
                 d.EffectiveToAt,
                 d.ConfidenceLevel.ToString(),
                 d.VectorPointId != null,
-                d.IsActive))
+                d.IsActive,
+                d.IsMandatory))
             .ToListAsync(ct);
 
         var totalPages = (int)Math.Ceiling(total / (double)pageSize);
@@ -89,6 +90,7 @@ public sealed class KnowledgeService : IKnowledgeService
         DateTime effectiveFromAt,
         DateTime? effectiveToAt,
         string? confidenceLevel,
+        bool isMandatory = false,
         CancellationToken ct = default)
     {
         if (fileSize <= 0 || fileSize > 20L * 1024L * 1024L
@@ -125,6 +127,7 @@ public sealed class KnowledgeService : IKnowledgeService
             StoragePath = storagePath,
             VectorPointId = null,
             IsActive = true,
+            IsMandatory = isMandatory,
             CreatedAt = now
         };
         _db.KnowledgeDocuments.Add(doc);
@@ -162,7 +165,7 @@ public sealed class KnowledgeService : IKnowledgeService
         }
 
         await _cache.RemoveByPrefixAsync(RedisKeys.AiChatPrefix, ct);
-        return new UploadKnowledgeDocumentResultDto(doc.KnowledgeDocumentId, doc.DocumentTitle, doc.VectorPointId, doc.IsActive);
+        return new UploadKnowledgeDocumentResultDto(doc.KnowledgeDocumentId, doc.DocumentTitle, doc.VectorPointId, doc.IsActive, doc.IsMandatory);
     }
 
     public async Task<DeactivateKnowledgeDocumentResultDto> DeactivateKnowledgeDocumentAsync(int documentId, CancellationToken ct = default)

@@ -153,7 +153,7 @@ export function AdminStudentsPage() {
             <div><span className="text-label-sm text-on-surface-muted">{tr('MSSV', 'Student ID')}</span><p className="font-mono text-mono-sm font-label">{detail.studentCode}</p></div>
             <div><span className="text-label-sm text-on-surface-muted">{tr('Trạng thái', 'Status')}</span><div className="mt-0.5"><StatusBadge status={detail.enrollmentStatus} /></div></div>
             <div><span className="text-label-sm text-on-surface-muted">{tr('Ngành', 'Major')}</span><p className="font-label">{detail.majorCode}</p></div>
-            <div><span className="text-label-sm text-on-surface-muted">GPA</span><p className="font-label tabular">{detail.gpa ?? '—'}</p></div>
+            <div><span className="text-label-sm text-on-surface-muted">GPA</span><p className="font-label tabular">{detail.gpaValue ?? '—'}</p></div>
             <div className="col-span-2"><span className="text-label-sm text-on-surface-muted">Email</span><p className="font-mono text-mono-sm">{detail.email}</p></div>
           </div>
           {!!detail.skills.length && (

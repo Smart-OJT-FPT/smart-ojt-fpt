@@ -9,7 +9,7 @@ import { apiError, del, get, http, itemsOf, Paged, post, put } from '../../lib/a
 import { fmtDate, fmtDateTime } from '../../lib/format'
 import { toast } from '../../lib/toast'
 import { trStatic, useI18n } from '../../lib/i18n'
-import { isDocMandatory, markDocMandatory } from './adminAdapter'
+import { isDocMandatory } from './adminAdapter'
 
 /* ---------- helpers ---------- */
 const toLocalInput = (iso?: string | null) => { if (!iso) return ''; const d = new Date(iso); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16) }
@@ -392,10 +392,8 @@ function KnowledgeDocs() {
       const fd = new FormData(); fd.append('file', fileRef.current!.files![0])
       ;['documentTitle', 'sourceName', 'documentType', 'applicableTermCode', 'confidenceLevel'].forEach((k) => f[k] && fd.append(k, f[k]))
       fd.append('effectiveFromAt', toIso(f.effectiveFromAt)!); if (f.effectiveToAt) fd.append('effectiveToAt', toIso(f.effectiveToAt)!)
-      // TODO: waiting for backend hỗ trợ trường isMandatory trên POST /api/v1/admin/knowledge-documents
-      const res = (await http.post('/admin/knowledge-documents', fd)).data.data
-      markDocMandatory(res?.documentId, f.documentTitle, !!f.isMandatory)
-      return res
+      fd.append('isMandatory', String(!!f.isMandatory))
+      return (await http.post('/admin/knowledge-documents', fd)).data.data
     },
     onSuccess: () => { toast.success(tr('Đã nạp tài liệu vào kho tri thức', 'Document added to knowledge base')); setUp(false); qc.invalidateQueries({ queryKey: ['adm-kdocs'] }) },
     onError: (e) => serverErrs(e, setErrs),

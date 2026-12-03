@@ -21,6 +21,7 @@ public class KnowledgeDocumentConfiguration : IEntityTypeConfiguration<Knowledge
         builder.Property(e => e.StoragePath).HasColumnName("Storage_Path");
         builder.Property(e => e.VectorPointId).HasColumnName("Vector_Point_ID");
         builder.Property(e => e.IsActive).HasColumnName("Is_Active").IsRequired();
+        builder.Property(e => e.IsMandatory).HasColumnName("Is_Mandatory").IsRequired();
         builder.Property(e => e.CreatedAt).HasColumnName("Created_At").IsRequired();
         builder.Property(e => e.UpdatedAt).HasColumnName("Updated_At").IsRequired();
         builder.Property(e => e.DeletedAt).HasColumnName("Deleted_At");

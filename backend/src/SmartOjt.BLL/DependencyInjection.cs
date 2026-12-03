@@ -34,6 +34,7 @@ public static class DependencyInjection
         services.AddScoped<INotificationService, NotificationService>();
         services.AddScoped<ITermService, TermService>();
         services.AddScoped<IReportService, ReportService>();
+        services.AddScoped<IAdminWorkflowService, AdminWorkflowService>();
         services.AddScoped<IKnowledgeService, KnowledgeService>();
         services.AddScoped<IHealthCheckService, HealthCheckService>();
         services.AddScoped<IEnterpriseProposalService, EnterpriseProposalService>();

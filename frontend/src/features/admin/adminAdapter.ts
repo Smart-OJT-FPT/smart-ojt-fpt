@@ -1,7 +1,8 @@
 /**
- * Adapter tách biệt cho các API Admin đang chờ Backend bổ sung / mở rộng DTO.
- * Khi Backend hoàn tất endpoint tương ứng, chỉ cần thay thế phần gọi trong file này.
+ * Tầng gọi API cho các màn hình Admin mở rộng — nối trực tiếp tới Backend SmartOjt.API (/api/v1/admin/*).
+ * Toàn bộ dữ liệu được đọc/ghi thật từ SQL Server và đồng bộ sang Sinh viên / Doanh nghiệp.
  */
+import { get, Paged, patch, post } from '../../lib/api'
 
 export type StudentDecision = 'APPROVE' | 'REJECT'
 
@@ -12,8 +13,8 @@ export interface StudentDetailAdapter {
   fullName: string
   email: string
   majorCode: string
-  gpa?: number | null
-  phone?: string | null
+  gpaValue?: number | null
+  phoneNumber?: string | null
   skills: string[]
   cvFileName?: string | null
   cvSignedUrl?: string | null
@@ -21,40 +22,19 @@ export interface StudentDetailAdapter {
   eligibilityNote?: string | null
 }
 
-const studentStatusOverrides = new Map<number, { status: string; note?: string }>()
-
-// TODO: waiting for backend GET /api/v1/admin/students/{studentProfileId}
 export async function getAdminStudentDetail(row: any): Promise<StudentDetailAdapter> {
-  const ov = studentStatusOverrides.get(row.termEnrollmentId)
-  return {
-    studentProfileId: row.studentProfileId,
-    termEnrollmentId: row.termEnrollmentId,
-    studentCode: row.studentCode,
-    fullName: row.fullName,
-    email: row.email,
-    majorCode: row.majorCode,
-    gpa: row.gpa ?? 3.25,
-    phone: row.phone ?? '0901 234 567',
-    skills: row.skills ?? ['React', 'TypeScript', 'SQL'],
-    cvFileName: row.cvFileName ?? `${row.studentCode}_CV.pdf`,
-    cvSignedUrl: row.cvSignedUrl ?? null,
-    enrollmentStatus: ov?.status ?? row.enrollmentStatus,
-    eligibilityNote: ov?.note ?? row.eligibilityNote ?? null,
-  }
+  return get<StudentDetailAdapter>(`/admin/students/${row.studentProfileId}`)
 }
 
 export function applyStudentStatusOverride(row: any) {
-  const ov = studentStatusOverrides.get(row.termEnrollmentId)
-  return ov ? { ...row, enrollmentStatus: ov.status, eligibilityNote: ov.note ?? row.eligibilityNote } : row
+  return row
 }
 
-// TODO: waiting for backend PATCH /api/v1/admin/enrollments/{termEnrollmentId}/status
 export async function decideStudentEnrollment(termEnrollmentId: number, decision: StudentDecision, reason?: string) {
-  studentStatusOverrides.set(termEnrollmentId, {
-    status: decision === 'APPROVE' ? 'ELIGIBLE' : 'INELIGIBLE',
-    note: reason?.trim() || undefined,
-  })
-  return { termEnrollmentId, enrollmentStatus: decision === 'APPROVE' ? 'ELIGIBLE' : 'INELIGIBLE', reason }
+  return patch<{ termEnrollmentId: number; enrollmentStatus: string; eligibilityNote?: string }>(
+    `/admin/enrollments/${termEnrollmentId}/status`,
+    { decision, reason: reason?.trim() || null },
+  )
 }
 
 /* ================= Feature 5: Thống kê vị trí tuyển dụng ================= */
@@ -72,12 +52,11 @@ export interface PostingQuotaStat {
   deadlineAt: string
 }
 
-// TODO: waiting for backend GET /api/v1/admin/statistics/quotas (hoặc bổ sung heldOffersCount, remainingQuota vào AdminPostingItemDto)
 export function enrichPostingQuotaStats(items: any[]): PostingQuotaStat[] {
   return items.map((p) => {
     const quota = Number(p.quotaCount ?? 0)
     const accepted = Number(p.acceptedCount ?? 0)
-    const held = Number(p.heldOffersCount ?? accepted)
+    const held = Number(p.heldOffersCount ?? 0)
     const remaining = p.remainingQuota != null ? Number(p.remainingQuota) : Math.max(0, quota - held)
     return {
       postingId: p.postingId,
@@ -97,7 +76,7 @@ export function enrichPostingQuotaStats(items: any[]): PostingQuotaStat[] {
 
 /* ================= Feature 7: AI duyệt hồ sơ sơ bộ ================= */
 export interface AiStudentRecommendation {
-  recommendationId: string
+  analysisId: number
   studentProfileId: number
   studentCode: string
   studentName: string
@@ -119,91 +98,17 @@ export interface AiStudentRecommendation {
   adminDecision: 'PENDING' | 'APPROVED' | 'REJECTED'
 }
 
-const aiMockRows: AiStudentRecommendation[] = [
-  {
-    recommendationId: 'rec-1',
-    studentProfileId: 101,
-    studentCode: 'SE180101',
-    studentName: 'Nguyễn Minh Anh',
-    majorCode: 'SE',
-    gpa: 3.45,
-    wishOrder: 1,
-    postingId: 11,
-    postingTitle: 'Frontend React Intern',
-    organizationName: 'FPT Software HCM',
-    matchScore: 92,
-    criteriaBreakdown: { skillsScore: 94, majorMatch: true, gpaScore: 86, wishPriority: 1 },
-    reasonVi: 'Khớp 4/5 kỹ năng (React, TypeScript, Tailwind, Git), đúng ngành SE, GPA 3.45 và là nguyện vọng 1.',
-    reasonEn: 'Matches 4/5 skills (React, TypeScript, Tailwind, Git), SE major, GPA 3.45, 1st wish.',
-    adminDecision: 'PENDING',
-  },
-  {
-    recommendationId: 'rec-2',
-    studentProfileId: 102,
-    studentCode: 'SE180215',
-    studentName: 'Trần Quốc Bảo',
-    majorCode: 'SE',
-    gpa: 3.1,
-    wishOrder: 2,
-    postingId: 12,
-    postingTitle: '.NET Backend Intern',
-    organizationName: 'TechLab Vietnam',
-    matchScore: 84,
-    criteriaBreakdown: { skillsScore: 85, majorMatch: true, gpaScore: 78, wishPriority: 2 },
-    reasonVi: 'Có nền tảng C#/.NET và SQL Server tốt, đúng chuyên ngành SE, GPA 3.10, nguyện vọng 2.',
-    reasonEn: 'Strong C#/.NET and SQL Server background, SE major, GPA 3.10, 2nd wish.',
-    adminDecision: 'PENDING',
-  },
-  {
-    recommendationId: 'rec-3',
-    studentProfileId: 103,
-    studentCode: 'AI180044',
-    studentName: 'Lê Thảo Vy',
-    majorCode: 'AI',
-    gpa: 3.68,
-    wishOrder: 1,
-    postingId: 15,
-    postingTitle: 'AI / Data Engineering Intern',
-    organizationName: 'AiTA Lab',
-    matchScore: 95,
-    criteriaBreakdown: { skillsScore: 96, majorMatch: true, gpaScore: 92, wishPriority: 1 },
-    reasonVi: 'Đúng ngành AI, có Python/PyTorch/RAG trong CV, GPA 3.68 và ưu tiên nguyện vọng 1.',
-    reasonEn: 'AI major with Python/PyTorch/RAG in CV, GPA 3.68, 1st wish.',
-    adminDecision: 'PENDING',
-  },
-]
-
-// TODO: waiting for backend POST /api/v1/admin/ai/student-recommendations
-export async function getAiStudentRecommendations(): Promise<AiStudentRecommendation[]> {
-  return aiMockRows.map((x) => ({ ...x }))
+export async function getAiStudentRecommendations(termId?: number): Promise<AiStudentRecommendation[]> {
+  return post<AiStudentRecommendation[]>(termId ? `/admin/ai/student-recommendations?termId=${termId}` : '/admin/ai/student-recommendations')
 }
 
-// TODO: waiting for backend PATCH /api/v1/admin/ai/student-recommendations/{id}/decision
-export async function decideAiRecommendation(recommendationId: string, decision: 'APPROVED' | 'REJECTED') {
-  const item = aiMockRows.find((x) => x.recommendationId === recommendationId)
-  if (item) item.adminDecision = decision
-  return item
+export async function decideAiRecommendation(analysisId: number, decision: 'APPROVED' | 'REJECTED') {
+  return patch<AiStudentRecommendation>(`/admin/ai/student-recommendations/${analysisId}/decision`, { decision })
 }
 
 /* ================= Feature 8: Tài liệu bắt buộc đọc (trên KnowledgeDocument) ================= */
-const mandatoryDocIds = new Set<number>()
-const mandatoryDocTitles = new Set<string>()
-
-// TODO: waiting for backend thêm field isMandatory trên KnowledgeDocument (POST/GET /api/v1/admin/knowledge-documents)
-export function markDocMandatory(documentId: number | undefined, documentTitle: string | undefined, isMandatory: boolean) {
-  if (documentId != null) {
-    if (isMandatory) mandatoryDocIds.add(documentId)
-    else mandatoryDocIds.delete(documentId)
-  }
-  if (documentTitle) {
-    if (isMandatory) mandatoryDocTitles.add(documentTitle.trim().toLowerCase())
-    else mandatoryDocTitles.delete(documentTitle.trim().toLowerCase())
-  }
-}
-
 export function isDocMandatory(doc: any): boolean {
-  if (typeof doc.isMandatory === 'boolean') return doc.isMandatory
-  return mandatoryDocIds.has(doc.documentId) || mandatoryDocTitles.has(String(doc.documentTitle ?? '').trim().toLowerCase())
+  return Boolean(doc?.isMandatory)
 }
 
 /* ================= Feature 10: Quy tắc 3 nguyện vọng & Đẩy vào FPT Software ================= */
@@ -218,66 +123,37 @@ export interface StudentWishSummary {
   assignedInterviewAt?: string | null
 }
 
-const wishRows: StudentWishSummary[] = [
-  {
-    studentProfileId: 201,
-    studentCode: 'SE180312',
-    fullName: 'Phạm Hoàng Nam',
-    majorCode: 'SE',
-    totalWishes: 3,
-    rejectedCount: 3,
-    status: 'ELIGIBLE_FOR_FPT_SOFTWARE',
-    assignedInterviewAt: null,
-  },
-  {
-    studentProfileId: 202,
-    studentCode: 'SE180409',
-    fullName: 'Võ Minh Tú',
-    majorCode: 'SE',
-    totalWishes: 3,
-    rejectedCount: 3,
-    status: 'ELIGIBLE_FOR_FPT_SOFTWARE',
-    assignedInterviewAt: null,
-  },
-  {
-    studentProfileId: 203,
-    studentCode: 'SE180511',
-    fullName: 'Đặng Gia Huy',
-    majorCode: 'SE',
-    totalWishes: 2,
-    rejectedCount: 1,
-    status: 'IN_PROGRESS',
-    assignedInterviewAt: null,
-  },
-]
-
-// TODO: waiting for backend GET /api/v1/admin/terms/{termId}/fpt-software-assignments
-export async function getStudentWishSummaries(): Promise<StudentWishSummary[]> {
-  return wishRows.map((x) => ({ ...x }))
+export async function getCurrentTermId(): Promise<number | null> {
+  const res = await get<Paged<any>>('/admin/terms', { page: 1, pageSize: 20 })
+  const t = res.items?.find((x: any) => x.isCurrent) ?? res.items?.[0]
+  return t?.termId ?? null
 }
 
-// TODO: waiting for backend POST /api/v1/admin/terms/{termId}/fpt-software-assignments
-export async function pushStudentsToFptSoftware(studentProfileIds: number[], interviewStartsAt: string) {
-  wishRows.forEach((r) => {
-    if (studentProfileIds.includes(r.studentProfileId)) {
-      r.status = 'ASSIGNED_FPT_SOFTWARE'
-      r.assignedInterviewAt = interviewStartsAt
-    }
-  })
-  return { assignedCount: studentProfileIds.length, targetOrganization: 'FPT Software', interviewStartsAt }
+export async function getStudentWishSummaries(termId: number): Promise<StudentWishSummary[]> {
+  return get<StudentWishSummary[]>(`/admin/terms/${termId}/fpt-software-assignments`)
+}
+
+export async function pushStudentsToFptSoftware(termId: number, studentProfileIds: number[], interviewStartsAt: string) {
+  return post<{ assignedCount: number; targetOrganization: string; interviewStartsAt: string }>(
+    `/admin/terms/${termId}/fpt-software-assignments`,
+    { studentProfileIds, interviewStartsAt },
+  )
 }
 
 /* ================= Feature 9 & 11: Thiết lập cuộc họp Google Meet & Kiểm tra trùng lịch học FAP ================= */
 export interface AdminInterviewItem {
   interviewId: number
+  applicationId: number
   studentCode: string
   studentName: string
   organizationName: string
+  postingTitle: string
   startsAt: string
   endsAt: string
-  meetUrl: string
+  meetUrl?: string | null
+  meetingUrl?: string | null
   fapConflictChecked: boolean
-  status: 'PROPOSED' | 'CONFIRMED'
+  status: string
 }
 
 export interface FapConflictCheckResult {
@@ -286,68 +162,20 @@ export interface FapConflictCheckResult {
   suggestedSlots: { startsAt: string; endsAt: string; label: string }[]
 }
 
-const adminInterviews: AdminInterviewItem[] = [
-  {
-    interviewId: 9001,
-    studentCode: 'SE180312',
-    studentName: 'Phạm Hoàng Nam',
-    organizationName: 'FPT Software HCM',
-    startsAt: new Date(Date.now() + 86400000).toISOString(),
-    endsAt: new Date(Date.now() + 86400000 + 3600000).toISOString(),
-    meetUrl: 'https://meet.google.com/fpt-ojt-demo',
-    fapConflictChecked: true,
-    status: 'PROPOSED',
-  },
-]
-
-// TODO: waiting for backend GET /api/v1/admin/interviews
 export async function listAdminInterviews(): Promise<AdminInterviewItem[]> {
-  return [...adminInterviews]
+  return get<AdminInterviewItem[]>('/admin/interviews')
 }
 
-// TODO: waiting for backend POST /api/v1/admin/interviews/fap-conflict-check
 export async function checkFapScheduleConflict(studentCode: string, startsAt: string, endsAt: string): Promise<FapConflictCheckResult> {
-  const start = new Date(startsAt)
-  const hour = start.getHours()
-  // Giả lập trùng lịch học FAP nếu rơi vào ca sáng 7h-11h
-  const hasConflict = hour >= 7 && hour < 11
-  const base = new Date(start)
-  const s1 = new Date(base); s1.setHours(14, 0, 0, 0)
-  const e1 = new Date(base); e1.setHours(15, 0, 0, 0)
-  const s2 = new Date(base); s2.setHours(15, 30, 0, 0)
-  const e2 = new Date(base); e2.setHours(16, 30, 0, 0)
-  return {
-    hasConflict,
-    conflicts: hasConflict ? [{ courseCode: `SWP391 (${studentCode})`, slotLabel: 'Slot 1–2 FAP', startsAt, endsAt }] : [],
-    suggestedSlots: hasConflict
-      ? [
-          { startsAt: s1.toISOString(), endsAt: e1.toISOString(), label: '14:00 – 15:00' },
-          { startsAt: s2.toISOString(), endsAt: e2.toISOString(), label: '15:30 – 16:30' },
-        ]
-      : [],
-  }
+  return post<FapConflictCheckResult>('/admin/interviews/fap-conflict-check', { studentCode, startsAt, endsAt })
 }
 
-// TODO: waiting for backend POST /api/v1/admin/interviews
 export async function createAdminInterview(payload: {
   studentCode: string
-  studentName: string
-  organizationName: string
+  organizationId?: number
   startsAt: string
   endsAt: string
-  meetUrl: string
+  meetingUrl: string
 }) {
-  const item: AdminInterviewItem = {
-    interviewId: 9000 + adminInterviews.length + 1,
-    studentCode: payload.studentCode,
-    studentName: payload.studentName,
-    organizationName: payload.organizationName,
-    startsAt: payload.startsAt,
-    endsAt: payload.endsAt,
-    meetUrl: payload.meetUrl,
-    fapConflictChecked: true,
-    status: 'PROPOSED',
-  }
-  adminInterviews.unshift(item)
-  return item
+  return post<AdminInterviewItem>('/admin/interviews', payload)
 }
