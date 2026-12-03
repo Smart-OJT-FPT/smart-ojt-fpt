@@ -153,8 +153,8 @@ export function AdminPostingsPage() {
                 </div>
                 {active.postingStatus === 'PENDING_APPROVAL' && (
                   <div className="flex gap-gutter-sm pt-2 border-t border-border-hairline">
-                    <Button full loading={act.isPending && act.variables?.id === active.postingId} onClick={() => act.mutate({ id: active.postingId, decision: 'APPROVE' })}>{tr('Phê duyệt tin', 'Approve Posting')}</Button>
-                    <Button full variant="danger" onClick={() => { setRej(active); setReason('') }}>{tr('Từ chối', 'Reject')}</Button>
+                    <Button className="flex-1" loading={act.isPending && act.variables?.id === active.postingId} onClick={() => act.mutate({ id: active.postingId, decision: 'APPROVE' })}>{tr('Phê duyệt tin', 'Approve Posting')}</Button>
+                    <Button className="flex-1" variant="danger" onClick={() => { setRej(active); setReason('') }}>{tr('Từ chối', 'Reject')}</Button>
                   </div>
                 )}
               </Card>
