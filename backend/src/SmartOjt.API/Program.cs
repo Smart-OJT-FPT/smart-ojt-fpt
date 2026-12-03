@@ -113,10 +113,6 @@ builder.Services.AddSwaggerGen(c =>
         Version = "1.0.0",
         Description = "API shell đồng bộ với docs/07. API Specification.docx & docs/08. OpenAPI Specification.yaml (84 HTTP endpoints + SignalR NotificationHub)."
     });
-    var xmlFile = $"{typeof(Program).Assembly.GetName().Name}.xml";
-    var xmlPath = Path.Combine(AppContext.BaseDirectory, xmlFile);
-    if (File.Exists(xmlPath))
-        c.IncludeXmlComments(xmlPath);
 
     c.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
     {
