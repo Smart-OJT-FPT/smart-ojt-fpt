@@ -399,7 +399,12 @@ public sealed class InterviewService : IInterviewService
                 i.InterviewStatus.ToString(),
                 i.LocationText,
                 i.MeetingUrl,
-                i.InterviewOrganizationMembers.Select(m => m.OrganizationMember.FullName).ToList()))
+                i.InterviewOrganizationMembers.Select(m => m.OrganizationMember.FullName).ToList(),
+                i.Application.TermEnrollment.StudentProfile.FullName,
+                i.RoundNumber,
+                i.InterviewResult != null ? i.InterviewResult.ToString() : null,
+                i.ScoreValue,
+                i.RescheduleReason))
             .ToListAsync(ct);
     }
 

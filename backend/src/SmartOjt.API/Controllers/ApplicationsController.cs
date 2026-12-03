@@ -48,8 +48,8 @@ public sealed class ApplicationsController : BaseApiController
     [Authorize(Policy = RolePolicies.Recruiter)]
     [ProducesResponseType(typeof(ApiResponse<PagedResult<PostingApplicantItemDto>>), StatusCodes.Status200OK)]
     public async Task<IActionResult> ListPostingApplications(
-        int postingId, [FromQuery] int page = 1, [FromQuery] int pageSize = 20, [FromQuery] string? status = null, CancellationToken ct = default)
-        => OkEnvelope(await _applicationService.ListPostingApplicationsAsync(GetCurrentUser(), postingId, page, pageSize, status, ct), "Lấy danh sách ứng viên thành công.");
+        int postingId, [FromQuery] int page = 1, [FromQuery] int pageSize = 20, [FromQuery] string? status = null, [FromQuery] string? sort = null, CancellationToken ct = default)
+        => OkEnvelope(await _applicationService.ListPostingApplicationsAsync(GetCurrentUser(), postingId, page, pageSize, status, ct, sort), "Lấy danh sách ứng viên thành công.");
 
     /// <summary>FN-APP-06: Xem chi tiết đơn / hồ sơ ứng viên (UC-18, BR-REC-SCR-001).</summary>
     [HttpGet("applications/{applicationId:int}")]

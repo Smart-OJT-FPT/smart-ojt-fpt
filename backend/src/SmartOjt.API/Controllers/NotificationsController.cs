@@ -19,8 +19,13 @@ public sealed class NotificationsController : BaseApiController
     [Authorize(Policy = RolePolicies.AuthenticatedAll)]
     [ProducesResponseType(typeof(ApiResponse<NotificationListDto>), StatusCodes.Status200OK)]
     public async Task<IActionResult> ListMyNotifications(
-        [FromQuery] bool? unreadOnly = null, [FromQuery] int page = 1, [FromQuery] int pageSize = 20, CancellationToken ct = default)
-        => OkEnvelope(await _notificationService.ListMyNotificationsAsync(GetCurrentUser(), unreadOnly, page, pageSize, ct), "Lấy danh sách thông báo thành công.");
+        [FromQuery] bool? unreadOnly = null, [FromQuery] int page = 1, [FromQuery] int pageSize = 20, [FromQuery] string? category = null, CancellationToken ct = default)
+        => OkEnvelope(await _notificationService.ListMyNotificationsAsync(GetCurrentUser(), unreadOnly, page, pageSize, ct, category), "Lấy danh sách thông báo thành công.");
+
+    [HttpPatch("notifications/read-all")]
+    [Authorize(Policy = RolePolicies.AuthenticatedAll)]
+    public async Task<IActionResult> MarkAllAsRead(CancellationToken ct)
+        => OkEnvelope(await _notificationService.MarkAllAsReadAsync(GetCurrentUser(), ct), "Đánh dấu tất cả thông báo đã đọc thành công.");
 
     /// <summary>FN-NOTI-02: Đánh dấu thông báo đã đọc (UC-10).</summary>
     [HttpPatch("notifications/{notificationId:long}/read")]
