@@ -15,6 +15,7 @@ from app.api import (
     interview,
     jd_review,
     matching,
+    mock_interview,
     proposal_review,
     reschedule,
 )
@@ -22,6 +23,7 @@ from app.api.deps import get_llm_client, get_vector_store
 from app.clients.llm import LlmClientError
 from app.core.config import get_settings
 from app.core.logging import configure_logging, correlation_id_var
+from app.harness_core.stt_client import SttClientError
 from app.modules.knowledge_base.bootstrap import bootstrap_knowledge_if_empty
 from app.pipelines.pdf_parser import PdfParseError
 
@@ -66,6 +68,17 @@ async def llm_error_handler(_request: Request, exc: LlmClientError) -> JSONRespo
         status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
         content={
             "code": "ERR_AI_SERVICE_FALLBACK_ACTIVE",
+            "message": str(exc),
+        },
+    )
+
+
+@app.exception_handler(SttClientError)
+async def stt_error_handler(_request: Request, exc: SttClientError) -> JSONResponse:
+    return JSONResponse(
+        status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+        content={
+            "code": "ERR_STT_SERVICE_UNAVAILABLE",
             "message": str(exc),
         },
     )
@@ -120,3 +133,4 @@ app.include_router(interview.router)
 app.include_router(jd_review.router)
 app.include_router(github_verify.router)
 app.include_router(proposal_review.router)
+app.include_router(mock_interview.router)

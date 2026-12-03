@@ -6,7 +6,7 @@ import json
 from pydantic import BaseModel, Field
 
 from app.clients.llm import GeminiClient
-from app.prompts import load_prompt
+from app.harness_core.prompts import load_prompt
 from app.schemas.common import MissingSkillItem, RewriteTipItem
 from app.schemas.jd_skill import (
     JdReviewRequest,

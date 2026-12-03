@@ -10,7 +10,7 @@ from app.core.config import Settings
 from app.pipelines.pdf_parser import fetch_and_parse_pdf
 from app.pipelines.pii_masking import mask_pii
 from app.pipelines.sanitizer import wrap_untrusted
-from app.prompts import load_prompt
+from app.harness_core.prompts import load_prompt
 from app.schemas.interview import (
     InterviewQuestionsRequest,
     InterviewQuestionsResponse,

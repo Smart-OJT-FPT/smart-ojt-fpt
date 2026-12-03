@@ -12,7 +12,7 @@ from app.modules.knowledge_base.service import (
     ingest_knowledge,
     remove_knowledge,
 )
-from app.modules.rag_chat.service import answer_rag_chat
+from app.harness_core.global_supervisor import GlobalSupervisor
 from app.schemas.chat import (
     ChatRequest,
     ChatResponse,
@@ -32,8 +32,11 @@ def post_chat(
     req: ChatRequest,
     llm: GeminiClient = Depends(get_llm_client),
     vector_store: QdrantVectorStore = Depends(get_vector_store),
+    settings: Settings = Depends(get_settings),
 ) -> ChatResponse:
-    return answer_rag_chat(req, llm=llm, vector_store=vector_store)
+    sup = GlobalSupervisor(llm=llm, settings=settings, vector_store=vector_store)
+    assert sup.retrieve is not None
+    return sup.retrieve.answer_chat(req)
 
 
 @router.post("/knowledge/ingest", response_model=KnowledgeIngestResponse)
