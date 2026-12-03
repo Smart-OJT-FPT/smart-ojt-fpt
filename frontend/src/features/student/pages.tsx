@@ -128,17 +128,17 @@ export function StudentDashboard() {
         <div className="max-w-[1200px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-center">
           {/* Cột trái */}
           <div className="lg:col-span-5 flex flex-col items-start">
-            <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#FFEBDD] border border-[#FFD3B5] text-[#B84A0B] text-[14px] font-semibold">
+            <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#FFEBDD] border border-[#FFD3B5] text-[#B84A0B] text-[13px] font-semibold">
               <span className="w-2 h-2 rounded-full bg-[#FF6B1A] shrink-0" aria-hidden />
               {term ? `${term.termName} · ${tr('ĐH FPT TP.HCM', 'FPT University HCM')}` : tr('ĐH FPT TP.HCM', 'FPT University HCM')}
             </span>
 
-            <h1 className="mt-5 font-extrabold text-[clamp(38px,4.6vw,64px)] leading-[1.1] tracking-[-0.02em] text-[#14142B]">
+            <h1 className="mt-4 font-extrabold text-[clamp(34px,3.6vw,50px)] leading-[1.12] tracking-[-0.02em] text-[#14142B]">
               {tr('Xin chào,', 'Hello,')}
               <span className="block sm:whitespace-nowrap">{user?.displayName ?? ''}</span>
             </h1>
 
-            <p className="mt-5 text-[18px] leading-[1.6] text-[#5B5B7A] max-w-[480px]">
+            <p className="mt-4 text-[16px] leading-[1.6] text-[#5B5B7A] max-w-[440px]">
               {tr('Tìm vị trí phù hợp, tối ưu CV bằng AI và nhận lời mời thực tập trực tuyến.', 'Find matching positions, optimize your CV with AI, and accept Offers online.')}
             </p>
 
@@ -148,22 +148,22 @@ export function StudentDashboard() {
               </div>
             )}
 
-            <div className="mt-8 w-full sm:w-auto flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+            <div className="mt-7 w-full sm:w-auto flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
               <Link to="/student/jobs" className="w-full sm:w-auto">
                 <button
                   type="button"
-                  className="w-full sm:w-auto h-[52px] px-6 rounded-[12px] font-semibold text-[15px] text-white inline-flex items-center justify-center gap-2.5 bg-gradient-to-r from-[#FF6B1A] to-[#FF9A55] shadow-[0_10px_25px_rgba(255,107,26,0.35)] hover:shadow-[0_14px_30px_rgba(255,107,26,0.45)] hover:-translate-y-0.5 transition-all duration-200"
+                  className="w-full sm:w-auto h-[46px] px-5 rounded-[12px] font-semibold text-[14px] text-white inline-flex items-center justify-center gap-2 bg-gradient-to-r from-[#FF6B1A] to-[#FF9A55] shadow-[0_8px_20px_rgba(255,107,26,0.32)] hover:shadow-[0_12px_26px_rgba(255,107,26,0.42)] hover:-translate-y-0.5 transition-all duration-200"
                 >
-                  <Icon name="search" className="text-[20px]" />
+                  <Icon name="search" className="text-[19px]" />
                   <span>{tr('Khám phá vị trí OJT', 'Explore OJT Positions')}</span>
                 </button>
               </Link>
               <Link to="/student/cvs" className="w-full sm:w-auto">
                 <button
                   type="button"
-                  className="w-full sm:w-auto h-[52px] px-6 rounded-[12px] font-semibold text-[15px] text-[#14142B] bg-white border border-[#EADFD8] inline-flex items-center justify-center gap-2.5 hover:shadow-md hover:-translate-y-0.5 transition-all duration-200"
+                  className="w-full sm:w-auto h-[46px] px-5 rounded-[12px] font-semibold text-[14px] text-[#14142B] bg-white border border-[#EADFD8] inline-flex items-center justify-center gap-2 hover:shadow-md hover:-translate-y-0.5 transition-all duration-200"
                 >
-                  <Icon name="description" className="text-[20px] text-[#FF6B1A]" />
+                  <Icon name="description" className="text-[19px] text-[#FF6B1A]" />
                   <span>{tr('Cập nhật CV', 'Update CV')}</span>
                 </button>
               </Link>
@@ -190,10 +190,10 @@ export function StudentDashboard() {
 
                 {/* Blob cam tròn đè mép trái ảnh */}
                 <div
-                  className="relative sm:absolute z-20 mt-4 sm:mt-0 sm:-left-4 sm:top-1/2 sm:-translate-y-1/2 w-[184px] h-[184px] sm:w-[204px] sm:h-[204px] mx-auto sm:mx-0 rounded-full bg-gradient-to-br from-[#FF6B1A] to-[#FF8A42] text-white flex flex-col items-center justify-center text-center px-4 shadow-[0_12px_28px_rgba(255,107,26,0.40)]"
+                  className="relative sm:absolute z-20 mt-4 sm:mt-0 sm:-left-3 sm:top-1/2 sm:-translate-y-1/2 w-[172px] h-[172px] sm:w-[184px] sm:h-[184px] mx-auto sm:mx-0 rounded-full bg-gradient-to-br from-[#FF6B1A] to-[#FF8A42] text-white flex flex-col items-center justify-center text-center px-4 shadow-[0_12px_28px_rgba(255,107,26,0.40)]"
                 >
-                  <span className="text-[34px] sm:text-[36px] font-extrabold leading-none tracking-tight">KỲ OJT</span>
-                  <span className="mt-2 text-[17px] sm:text-[18px] font-bold leading-snug">
+                  <span className="text-[28px] sm:text-[30px] font-extrabold leading-none tracking-tight">KỲ OJT</span>
+                  <span className="mt-1.5 text-[15px] font-bold leading-snug">
                     {tr('quý giá thế nào với sinh viên FPT?', 'valuable for FPT students?')}
                   </span>
                 </div>
