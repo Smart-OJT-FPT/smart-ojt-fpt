@@ -50,7 +50,7 @@ CREATE TABLE dbo.Account (
     CONSTRAINT CK_Account_Credential CHECK (
         (Login_Provider = 'GOOGLE' AND Password_Hash IS NULL AND Feid_Username IS NULL)
         OR
-        (Login_Provider = 'FEID' AND Password_Hash IS NOT NULL AND Feid_Username IS NOT NULL AND Account_Role = 'STUDENT')
+        (Login_Provider = 'FEID' AND Password_Hash IS NOT NULL AND Feid_Username IS NOT NULL AND Account_Role IN ('STUDENT', 'RECRUITER'))
     ),
     CONSTRAINT CK_Account_Failed_Login CHECK (Failed_Login_Count >= 0)
 );

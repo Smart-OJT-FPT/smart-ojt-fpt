@@ -53,6 +53,20 @@ chmod +x ./database/setup.sh
 ./database/setup.sh --docker --recreate
 ```
 
+## Tài khoản doanh nghiệp do admin cấp
+
+Admin tạo doanh nghiệp và nhập email, mật khẩu ban đầu cho người phụ trách. Tài khoản được kích hoạt ngay và không bắt buộc đổi mật khẩu lần đầu; người dùng có thể tự đổi mật khẩu khi đã đăng nhập. Thành viên mới chỉ được liên kết với tài khoản doanh nghiệp đã tồn tại, không tự động được cấp tài khoản.
+
+Với database đã có, chạy các cập nhật schema trước đó theo thứ tự, rồi chạy `schema/06_allow_recruiter_password.sql` trên database `SmartOjt`. Script này mở rộng ràng buộc tài khoản dùng mật khẩu cho vai trò doanh nghiệp, không xóa hoặc thay đổi dữ liệu hiện có và có thể chạy lại. Với database tạo mới, `schema/01_create_tables.sql` đã bao gồm ràng buộc này. Sao lưu database trước khi cập nhật theo quy trình của môi trường triển khai.
+
+Ví dụ dùng sqlcmd (kết nối và xác thực theo cấu hình của môi trường):
+
+```powershell
+sqlcmd -S <server> -d SmartOjt -E -b -i database/schema/06_allow_recruiter_password.sql
+```
+
+Đăng nhập Google và khôi phục mật khẩu khi quên cần được xác định và kiểm thử riêng; thay đổi này không bổ sung luồng quên mật khẩu.
+
 ## Reverse-Engineer cho Backend (Database-First EF Core 8)
 
 Sau khi database `SmartOjt` đã được tạo trên SQL Server, `backend/src/SmartOjt.DAL` có thể scaffold entity & `AppDbContext` bằng:

@@ -31,7 +31,7 @@ public interface IProfileService
 
 public interface IOrganizationService
 {
-    Task<RegisterOrganizationResultDto> RegisterOrganizationAsync(RegisterOrganizationRequest request, CancellationToken ct = default);
+    Task<RegisterOrganizationResultDto> AdminCreateOrganizationAsync(CurrentUserContext admin, AdminCreateOrganizationRequest request, CancellationToken ct = default);
     Task<OrganizationProfileDto> GetMyOrganizationAsync(CurrentUserContext user, CancellationToken ct = default);
     Task<UpdateOrganizationResultDto> UpdateMyOrganizationAsync(CurrentUserContext user, UpdateOrganizationProfileRequest request, CancellationToken ct = default);
     Task<IReadOnlyList<OrganizationMemberDto>> ListMembersAsync(CurrentUserContext user, bool? isActive, CancellationToken ct = default);
