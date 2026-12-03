@@ -43,11 +43,20 @@ const BAR: Record<string, { vi: string; en: string; text: string; bar: string }>
   AWAITING_ASSIGNMENT: { vi: 'AWAITING_ASSIGNMENT (Cần P. QHDN phân bổ)', en: 'AWAITING_ASSIGNMENT (Needs Industry Relations assignment)', text: 'text-warning', bar: 'bg-warning' },
   INELIGIBLE: { vi: 'INELIGIBLE (Không đủ điều kiện)', en: 'INELIGIBLE (Ineligible)', text: 'text-on-surface-muted', bar: 'bg-border-steel' },
 }
-const sumOf = (rows: { status: string; count: number }[] = [], ...st: string[]) => rows.filter((r) => st.includes(r.status)).reduce((n, r) => n + r.count, 0)
 export function AdminDashboardPage() {
   const { tr } = useI18n()
   const q = useQuery({ queryKey: ['adm-overview'], queryFn: () => get<any>('/admin/statistics/overview') })
+  const orgAll = useQuery({ queryKey: ['adm-orgs-count'], queryFn: () => get<Paged<any>>('/admin/organizations', { page: 1, pageSize: 1 }) })
+  const orgPend = useQuery({ queryKey: ['adm-orgs-pend-count'], queryFn: () => get<Paged<any>>('/admin/organizations', { page: 1, pageSize: 1, status: 'PENDING' }) })
+  const postPend = useQuery({ queryKey: ['adm-posts-pend-count'], queryFn: () => get<any>('/admin/job-postings', { page: 1, pageSize: 1, status: 'PENDING_APPROVAL' }) })
+  const propPend = useQuery({ queryKey: ['adm-props-pend-count'], queryFn: () => get<Paged<any>>('/admin/proposals', { page: 1, pageSize: 1, status: 'SUBMITTED' }) })
   const open = useQuery({ queryKey: ['adm-open-postings'], queryFn: () => get<any>('/admin/job-postings', { page: 1, pageSize: 50, status: 'PUBLISHED' }) })
+
+  const pendingOrgs = orgPend.data?.totalItems ?? 0
+  const pendingPosts = postPend.data?.totalItems ?? 0
+  const pendingProps = propPend.data?.totalItems ?? 0
+  const totalPending = pendingOrgs + pendingPosts + pendingProps
+
   const kpi = (label: string, value: ReactNode, note: string, badge?: ReactNode) => (
     <div key={label} className="bg-surface border border-border-warm rounded-xl p-gutter-lg shadow-[0_1px_2px_rgba(16,24,40,0.04)] flex flex-col gap-gutter-xs">
       <span className="font-label text-label-sm text-on-surface-secondary uppercase">{label}</span>
@@ -60,33 +69,47 @@ export function AdminDashboardPage() {
     <PageHeader title={tr('Bảng điều khiển Quản trị OJT', 'OJT Admin Dashboard')} subtitle={tr('Theo dõi tiến độ phân bổ sinh viên và hàng chờ phê duyệt.', 'Monitor student placement progress and approval queues.')}
       action={<div className="flex flex-wrap gap-gutter-sm">
         {q.data && <Link to={`/admin/terms/${q.data.termId}/fap-export`}><Button variant="secondary" icon="download">{tr('Xuất báo cáo', 'Export Report')}</Button></Link>}
-        <Link to="/admin/organizations"><Button>{tr('Duyệt chờ xử lý', 'Pending Approvals')}{q.data ? ` (${(q.data.pendingOrganizations ?? 0) + (q.data.pendingPostings ?? 0)})` : ''}</Button></Link></div>} />
-    <Async q={q} rows={2}>{(d) => !d || !d.totalStudents ? <Empty text={tr('Chưa có dữ liệu thống kê trong kỳ', 'No statistics available for this term')} icon="monitoring" /> : <>
-      <section aria-label={tr('Chỉ số tổng quan kỳ OJT', 'OJT Term KPIs')} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md">
-        {kpi(tr('SV trong kỳ', 'Students in Term'), d.totalStudents, tr('Đã đồng bộ từ FAP', 'Synced from FAP'))}
-        {kpi(tr('Tin đang mở', 'Open Postings'), sumOf(d.postingsByStatus, 'PUBLISHED'), `${sumOf(d.postingsByStatus, 'PENDING_APPROVAL')} ${tr('tin chờ duyệt', 'pending approval')}`)}
-        {kpi(tr('Tổng đơn ứng tuyển', 'Total Applications'), d.applicationsByStatus?.reduce((n: number, r: any) => n + r.count, 0) ?? 0, tr(`Trên ${d.organizations} đơn vị`, `Across ${d.organizations} partners`))}
-        {kpi(tr('SV đã chốt (PLACED)', 'Placed Students'), d.placedStudents, tr('Tỷ lệ chốt vị trí', 'Placement rate'), <span className="px-2 py-0.5 rounded-full bg-success-bg border border-success-border text-success font-label text-label-sm tabular-nums">{d.placementRate}%</span>)}
-      </section>
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-gutter-lg items-start">
-        <section aria-label={tr('Phân bố trạng thái sinh viên', 'Student Status Distribution')} className={panel}>
-          <h2 className="font-headline text-headline-sm text-on-surface">{tr('Phân bố trạng thái sinh viên', 'Student Status Distribution')} ({d.totalStudents} {tr('SV', 'students')})</h2>
-          <div className="flex flex-col gap-gutter-md">{d.enrollmentsByStatus.map((r: any) => {
-            const m = BAR[r.status] ?? { vi: r.status, en: r.status, text: 'text-on-surface-muted', bar: 'bg-border-steel' }; const pct = (r.count / d.totalStudents) * 100
-            return <div key={r.status} className="flex flex-col gap-1">
-              <div className="flex items-center justify-between font-label text-label-sm"><span className="text-on-surface">{tr(m.vi, m.en)}</span><span className={`${m.text} tabular-nums`}>{r.count} ({pct.toFixed(1)}%)</span></div>
-              <div className="h-2.5 w-full rounded-full bg-surface-subtle overflow-hidden"><div className={`h-full rounded-full ${m.bar}`} style={{ width: `${Math.max(pct, 1)}%` }} /></div></div>
-          })}</div>
+        <Link to="/admin/organizations"><Button>{tr('Duyệt chờ xử lý', 'Pending Approvals')}{totalPending > 0 ? ` (${totalPending})` : ''}</Button></Link></div>} />
+    <Async q={q} rows={2}>{(d) => {
+      const enr = d?.enrollments
+      const pos = d?.postings
+      const app = d?.applications
+      if (!d || !enr) return <Empty text={tr('Chưa có dữ liệu thống kê trong kỳ', 'No statistics available for this term')} icon="monitoring" />
+      const totalStudents = enr.total ?? 0
+      const dist = [
+        { status: 'PLACED', count: enr.placed ?? 0 },
+        { status: 'ACTIVE', count: enr.active ?? 0 },
+        { status: 'ELIGIBLE', count: enr.eligible ?? 0 },
+        { status: 'AWAITING_ASSIGNMENT', count: enr.awaitingAssignment ?? 0 },
+        { status: 'INELIGIBLE', count: enr.ineligible ?? 0 },
+      ]
+      return <>
+        <section aria-label={tr('Chỉ số tổng quan kỳ OJT', 'OJT Term KPIs')} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md">
+          {kpi(tr('Tổng sinh viên', 'Total Students'), totalStudents, `${tr('Kỳ', 'Term')} ${d.termCode} · ${app?.total ?? 0} ${tr('đơn', 'apps')}`)}
+          {kpi(tr('Tổng doanh nghiệp', 'Total Partners'), orgAll.data?.totalItems ?? 0, `${pendingProps} ${tr('đề xuất chờ duyệt', 'proposals pending')}`, pendingOrgs > 0 ? <Pill tone="warning">{pendingOrgs} {tr('chờ duyệt', 'pending')}</Pill> : undefined)}
+          {kpi(tr('Vị trí còn chỗ', 'Remaining Quota'), `${pos?.remainingQuota ?? 0}/${pos?.totalQuota ?? 0}`, `${pos?.publishedCount ?? 0} ${tr('tin mở', 'open')} · ${pendingPosts} ${tr('chờ duyệt', 'pending')}`)}
+          {kpi(tr('SV đã chốt (PLACED)', 'Placed Students'), enr.placed ?? 0, tr('Tỷ lệ chốt vị trí', 'Placement rate'), <span className="px-2 py-0.5 rounded-full bg-success-bg border border-success-border text-success font-label text-label-sm tabular-nums">{enr.placementRatePercent ?? 0}%</span>)}
         </section>
-        <section aria-label={tr('Tin đang mở gần hạn', 'Closing Soon Postings')} className={panel}>
-          <div className="flex items-center justify-between gap-gutter-sm"><h2 className="font-headline text-headline-sm text-on-surface">{tr('Tin đang mở gần hạn', 'Closing Soon Postings')}</h2><Link to="/admin/postings" className="font-label text-label-sm text-primary hover:underline whitespace-nowrap">{tr('Xem tất cả →', 'View all →')}</Link></div>
-          <div className="overflow-x-auto"><table className="w-full text-left border-collapse">
-            <thead><tr className="border-b border-border-hairline">{[tr('Vị trí', 'Position'), tr('Đơn vị', 'Organization'), tr('Chỉ tiêu', 'Quota'), tr('Hạn nộp', 'Deadline')].map((h, i) => <th key={h} className={`py-2 font-label text-label-sm text-on-surface-secondary uppercase ${i === 3 ? 'pl-3 text-right' : 'pr-3'}`}>{h}</th>)}</tr></thead>
-            <tbody className="divide-y divide-border-hairline">{[...(open.data?.items ?? [])].sort((a: any, b: any) => +new Date(a.deadlineAt) - +new Date(b.deadlineAt)).slice(0, 5).map((p: any) => (
-              <tr key={p.postingId}><td className="py-3 pr-3 font-label text-label-md text-on-surface max-w-[220px] truncate">{p.postingTitle}</td><td className="py-3 pr-3 font-body text-body-md text-on-surface-secondary max-w-[160px] truncate">{p.organizationName}</td>
-                <td className="py-3 pr-3 font-label text-label-md text-on-primary-tint tabular-nums">{p.quotaCount}</td><td className="py-3 pl-3 font-body text-body-md text-on-surface-secondary text-right tabular-nums">{fmtDate(p.deadlineAt)}</td></tr>))}</tbody></table></div>
-        </section>
-      </div></>}</Async>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-gutter-lg items-start">
+          <section aria-label={tr('Phân bố trạng thái sinh viên', 'Student Status Distribution')} className={panel}>
+            <h2 className="font-headline text-headline-sm text-on-surface">{tr('Phân bố trạng thái sinh viên', 'Student Status Distribution')} ({totalStudents} {tr('SV', 'students')})</h2>
+            <div className="flex flex-col gap-gutter-md">{dist.map((r) => {
+              const m = BAR[r.status]; const pct = totalStudents > 0 ? (r.count / totalStudents) * 100 : 0
+              return <div key={r.status} className="flex flex-col gap-1">
+                <div className="flex items-center justify-between font-label text-label-sm"><span className="text-on-surface">{tr(m.vi, m.en)}</span><span className={`${m.text} tabular-nums`}>{r.count} ({pct.toFixed(1)}%)</span></div>
+                <div className="h-2.5 w-full rounded-full bg-surface-subtle overflow-hidden"><div className={`h-full rounded-full ${m.bar}`} style={{ width: `${Math.max(pct, r.count > 0 ? 2 : 0)}%` }} /></div></div>
+            })}</div>
+          </section>
+          <section aria-label={tr('Tin đang mở gần hạn', 'Closing Soon Postings')} className={panel}>
+            <div className="flex items-center justify-between gap-gutter-sm"><h2 className="font-headline text-headline-sm text-on-surface">{tr('Tin đang mở gần hạn', 'Closing Soon Postings')}</h2><Link to="/admin/postings" className="font-label text-label-sm text-primary hover:underline whitespace-nowrap">{tr('Xem tất cả →', 'View all →')}</Link></div>
+            <div className="overflow-x-auto"><table className="w-full text-left border-collapse">
+              <thead><tr className="border-b border-border-hairline">{[tr('Vị trí', 'Position'), tr('Đơn vị', 'Organization'), tr('Chỉ tiêu', 'Quota'), tr('Hạn nộp', 'Deadline')].map((h, i) => <th key={h} className={`py-2 font-label text-label-sm text-on-surface-secondary uppercase ${i === 3 ? 'pl-3 text-right' : 'pr-3'}`}>{h}</th>)}</tr></thead>
+              <tbody className="divide-y divide-border-hairline">{[...(open.data?.items ?? [])].sort((a: any, b: any) => +new Date(a.deadlineAt) - +new Date(b.deadlineAt)).slice(0, 5).map((p: any) => (
+                <tr key={p.postingId}><td className="py-3 pr-3 font-label text-label-md text-on-surface max-w-[220px] truncate">{p.postingTitle}</td><td className="py-3 pr-3 font-body text-body-md text-on-surface-secondary max-w-[160px] truncate">{p.organizationName}</td>
+                  <td className="py-3 pr-3 font-label text-label-md text-on-primary-tint tabular-nums">{p.quotaCount}</td><td className="py-3 pl-3 font-body text-body-md text-on-surface-secondary text-right tabular-nums">{fmtDate(p.deadlineAt)}</td></tr>))}</tbody></table></div>
+          </section>
+        </div></>
+    }}</Async>
   </>
 }
 
