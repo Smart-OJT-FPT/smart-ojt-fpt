@@ -8,19 +8,24 @@ import { fmtDate, vi } from '../../lib/format'
 import { toast } from '../../lib/toast'
 import { useI18n } from '../../lib/i18n'
 
-const ORG_TABS: [string, string, string][] = [['PENDING', 'Chờ duyệt', 'Pending'], ['APPROVED', 'Đã duyệt', 'Approved'], ['REJECTED', 'Từ chối', 'Rejected'], ['SUSPENDED', 'Tạm ngưng', 'Suspended'], ['', 'Tất cả', 'All']]
+const ORG_TABS: [string, string, string][] = [['', 'Tất cả', 'All'], ['APPROVED', 'Đang hoạt động', 'Active'], ['SUSPENDED', 'Tạm ngưng', 'Suspended']]
 const POST_TABS: [string, string, string][] = [['PENDING_APPROVAL', 'Chờ duyệt', 'Pending'], ['PUBLISHED', 'Đã đăng', 'Published'], ['DRAFT', 'Nháp / Từ chối', 'Draft / Rejected'], ['CLOSED', 'Đã đóng', 'Closed'], ['', 'Tất cả', 'All']]
 
 /* ================= SCR-23 Duyệt đơn vị ================= */
 export function AdminOrganizationsPage() {
   const { tr } = useI18n()
-  const [page, setPage] = useState(1); const [status, setStatus] = useState('PENDING'); const [kw, setKw] = useState('')
+  const [page, setPage] = useState(1); const [status, setStatus] = useState(''); const [kw, setKw] = useState('')
+  const [creating, setCreating] = useState(false)
+  const emptyOrg = { organizationName: '', industryField: '', addressText: '', websiteUrl: '', introductionText: '', contactName: '', jobTitle: '', email: '', password: '' }
+  const [org, setOrg] = useState(emptyOrg)
+  const [orgErrors, setOrgErrors] = useState<Record<string, string>>({})
+  const createOrg = useAct(() => post('/admin/organizations', Object.fromEntries(Object.entries(org).map(([key, value]) => [key, key === 'password' ? value : value.trim()]))), { ok: tr('Đã tạo doanh nghiệp', 'Organization created'), invalidate: [['adm-orgs'], ['adm-overview'], ['adm-orgs-count']], onDone: () => { setCreating(false); setOrg(emptyOrg); setOrgErrors({}); setStatus('APPROVED'); setPage(1) } })
   const q = useQuery({ queryKey: ['adm-orgs', page, status, kw], queryFn: () => get<Paged<any>>('/admin/organizations', { page, pageSize: 15, status: status || undefined, keyword: kw || undefined }) })
   const [rej, setRej] = useState<any>(null); const [reason, setReason] = useState(''); const [jdPdf, setJdPdf] = useState<{ title: string; url: string } | null>(null); const [detail, setDetail] = useState<any>(null)
   const act = useAct((p: { id: number; status: string; reason?: string }) => patch(`/admin/organizations/${p.id}/status`, { status: p.status, reason: p.reason ?? null }), { ok: tr('Đã cập nhật trạng thái đơn vị', 'Organization status updated'), invalidate: [['adm-orgs'], ['adm-overview'], ['adm-orgs-count'], ['adm-orgs-pend-count']], onDone: () => { setRej(null); setReason(''); setDetail(null) } })
   return <>
-    <PageHeader title={tr('Phê duyệt đơn vị tiếp nhận', 'Organization Approvals')} subtitle={tr('Thẩm định hồ sơ doanh nghiệp đăng ký OJT và quản lý trạng thái hoạt động.', 'Review OJT partner registrations and manage organization statuses.')}
-      action={<div className="w-60"><Input placeholder={tr('Tìm tên đơn vị, email…', 'Search organization, email…')} value={kw} onChange={(e) => { setKw(e.target.value); setPage(1) }} /></div>} />
+    <PageHeader title={tr('Quản lý đơn vị tiếp nhận', 'Manage organizations')} subtitle={tr('Tạo doanh nghiệp và quản lý trạng thái hoạt động.', 'Create organizations and manage their status.')}
+      action={<div className="flex flex-wrap gap-2"><div className="w-60"><Input placeholder={tr('Tìm tên đơn vị, email…', 'Search organization, email…')} value={kw} onChange={(e) => { setKw(e.target.value); setPage(1) }} /></div><Button icon="add" onClick={() => { setOrg(emptyOrg); setOrgErrors({}); setCreating(true) }}>{tr('Thêm doanh nghiệp', 'Add organization')}</Button></div>} />
     <div className="flex flex-wrap gap-2">
       {ORG_TABS.map(([v, viLbl, enLbl]) => (
         <button key={v} type="button" onClick={() => { setStatus(v); setPage(1) }}
@@ -38,19 +43,23 @@ export function AdminOrganizationsPage() {
           <Td className="tabular text-on-surface-muted">{fmtDate(o.createdAt)}</Td>
           <Td><StatusBadge status={o.approvalStatus} /></Td>
           <Td><div className="flex gap-gutter-xs justify-end" onClick={(e) => e.stopPropagation()}>
-            {o.approvalStatus === 'PENDING' && <><Button size="sm" loading={act.isPending && act.variables?.id === o.organizationId} onClick={() => act.mutate({ id: o.organizationId, status: 'APPROVED' })}>{tr('Duyệt', 'Approve')}</Button><Button size="sm" variant="danger" onClick={() => { setRej(o); setReason('') }}>{tr('Từ chối', 'Reject')}</Button></>}
             {o.approvalStatus === 'APPROVED' && <Button size="sm" variant="danger" onClick={() => { setRej({ ...o, suspend: true }); setReason('') }}>{tr('Tạm ngưng', 'Suspend')}</Button>}
-            {['REJECTED', 'SUSPENDED'].includes(o.approvalStatus) && <Button size="sm" variant="secondary" onClick={() => act.mutate({ id: o.organizationId, status: 'APPROVED' })}>{tr('Duyệt lại', 'Re-approve')}</Button>}
+            {o.approvalStatus === 'SUSPENDED' && <Button size="sm" variant="secondary" onClick={() => act.mutate({ id: o.organizationId, status: 'APPROVED' })}>{tr('Mở lại', 'Reactivate')}</Button>}
           </div></Td>
         </tr>))}</Table>
       <Pagination page={d.page} totalPages={d.totalPages} onChange={setPage} /></>}</Async>
+    <Modal open={creating} title={tr('Thêm doanh nghiệp', 'Add organization')} onClose={() => setCreating(false)} footer={<><Button variant="secondary" onClick={() => setCreating(false)}>{tr('Hủy', 'Cancel')}</Button><Button loading={createOrg.isPending} onClick={() => {
+      const errs: Record<string, string> = {}; const required = (key: keyof typeof org, min: number, max: number) => { const n = org[key].trim().length; if (n < min || n > max) errs[key] = tr(`Nhập từ ${min} đến ${max} ký tự.`, `Enter ${min} to ${max} characters.`) }; required('organizationName', 2, 200); required('industryField', 2, 100); required('addressText', 5, 300); required('contactName', 2, 100); if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(org.email.trim()) || org.email.trim().length > 254) errs.email = tr('Nhập email hợp lệ.', 'Enter a valid email.'); if (org.password.length < 8 || new TextEncoder().encode(org.password).length > 72 || !/[A-Za-z]/.test(org.password) || !/[0-9]/.test(org.password)) errs.password = tr('Mật khẩu cần ít nhất 8 ký tự, gồm chữ và số, tối đa 72 byte.', 'Use at least 8 characters including letters and digits, up to 72 bytes.'); if (org.websiteUrl.trim()) { try { const u = new URL(org.websiteUrl.trim()); if (!['http:', 'https:'].includes(u.protocol) || org.websiteUrl.trim().length > 300) throw new Error() } catch { errs.websiteUrl = tr('Nhập website bắt đầu bằng http:// hoặc https://.', 'Enter a valid http:// or https:// website.') } }; setOrgErrors(errs); if (!Object.keys(errs).length) createOrg.mutate()
+    }}>{tr('Tạo doanh nghiệp', 'Create organization')}</Button></>}>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+        {([{ key: 'organizationName', vi: 'Tên doanh nghiệp', en: 'Organization name', max: 200 }, { key: 'industryField', vi: 'Lĩnh vực', en: 'Industry', max: 100 }, { key: 'addressText', vi: 'Địa chỉ', en: 'Address', max: 300 }, { key: 'websiteUrl', vi: 'Website', en: 'Website', max: 300 }, { key: 'contactName', vi: 'Người phụ trách', en: 'Contact person', max: 100 }, { key: 'jobTitle', vi: 'Chức vụ', en: 'Job title', max: 100 }, { key: 'email', vi: 'Email người phụ trách', en: 'Contact email', max: 254 }] as const).map(({ key, vi: label, en, max }) => <Field key={key} label={tr(label, en)} required={!['websiteUrl', 'jobTitle'].includes(key)} error={orgErrors[key]}><Input type={key === 'email' ? 'email' : 'text'} maxLength={max} value={org[key]} onChange={(e) => { setOrg({ ...org, [key]: e.target.value }); setOrgErrors({ ...orgErrors, [key]: '' }) }} /></Field>)}
+        <Field label={tr('Mật khẩu ban đầu', 'Initial password')} required error={orgErrors.password} hint={tr('Ít nhất 8 ký tự, gồm chữ và số.', 'At least 8 characters, including letters and digits.')}><Input type="password" autoComplete="new-password" value={org.password} onChange={(e) => { setOrg({ ...org, password: e.target.value }); setOrgErrors({ ...orgErrors, password: '' }) }} /></Field><div className="sm:col-span-2"><Field label={tr('Giới thiệu', 'Introduction')}><Textarea maxLength={2000} value={org.introductionText} onChange={(e) => setOrg({ ...org, introductionText: e.target.value })} /></Field></div>
+        <p className="sm:col-span-2 text-body-md text-on-surface-muted">{tr('Người phụ trách đăng nhập bằng email và mật khẩu do admin cấp.', 'The contact signs in with the email and password set by the admin.')}</p>
+      </div>
+    </Modal>
     <Modal open={!!detail} title={detail?.organizationName ?? ''} onClose={() => setDetail(null)}
       footer={detail ? <>
         <Button variant="secondary" onClick={() => setDetail(null)}>{tr('Đóng', 'Close')}</Button>
-        {detail.approvalStatus === 'PENDING' && <>
-          <Button variant="danger" onClick={() => { setDetail(null); setRej(detail); setReason('') }}>{tr('Từ chối', 'Reject')}</Button>
-          <Button loading={act.isPending} onClick={() => act.mutate({ id: detail.organizationId, status: 'APPROVED' })}>{tr('Duyệt', 'Approve')}</Button>
-        </>}
       </> : undefined}>
       {detail && (
         <div className="flex flex-col gap-gutter-sm text-body-md bg-surface-subtle rounded p-gutter-md">
@@ -64,8 +73,8 @@ export function AdminOrganizationsPage() {
         </div>
       )}
     </Modal>
-    <Modal open={!!rej} title={rej?.suspend ? `${tr('Tạm ngưng:', 'Suspend:')} ${rej?.organizationName}` : `${tr('Từ chối:', 'Reject:')} ${rej?.organizationName}`} onClose={() => setRej(null)}
-      footer={<><Button variant="secondary" onClick={() => setRej(null)}>{tr('Hủy', 'Cancel')}</Button><Button variant="danger" disabled={reason.trim().length < 5} loading={act.isPending} onClick={() => act.mutate({ id: rej.organizationId, status: rej.suspend ? 'SUSPENDED' : 'REJECTED', reason })}>{tr('Xác nhận', 'Confirm')}</Button></>}>
+    <Modal open={!!rej} title={`${tr('Tạm ngưng:', 'Suspend:')} ${rej?.organizationName ?? ''}`} onClose={() => setRej(null)}
+      footer={<><Button variant="secondary" onClick={() => setRej(null)}>{tr('Hủy', 'Cancel')}</Button><Button variant="danger" disabled={reason.trim().length < 5} loading={act.isPending} onClick={() => act.mutate({ id: rej.organizationId, status: 'SUSPENDED', reason })}>{tr('Xác nhận', 'Confirm')}</Button></>}>
       <div className="flex flex-col gap-gutter-md">
         {rej?.suspend && <Banner tone="warning">{tr('Tạm ngưng đơn vị sẽ đóng các tin tuyển dụng đang mở và chặn gửi Offer mới.', 'Suspending an organization will close its open postings and block new Offers.')}</Banner>}
         <Field label={tr('Lý do (tối thiểu 5 ký tự)', 'Reason (min 5 characters)')} required><Textarea rows={3} value={reason} onChange={(e) => setReason(e.target.value)} /></Field>

@@ -25,9 +25,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     async loginGoogle(idToken) {
       const d = await post<LoginData>('/auth/google', { idToken })
       if (d.registrationRequired || !d.accessToken) return { registrationRequired: true }
-      return { user: apply(d) }
+      return { user: apply({ ...d, user: { ...d.user, loginMethod: 'google' } }) }
     },
-    async loginFeid(username, password) { return apply(await post<LoginData>('/auth/feid/login', { username, password })) },
+    async loginFeid(username, password) { const d = await post<LoginData>('/auth/feid/login', { username, password }); return apply({ ...d, user: { ...d.user, loginMethod: 'password' } }) },
     async devLogin(email) { return apply(await post<LoginData>('/auth/dev-login', { email })) },
     async changePassword(currentPassword, newPassword) {
       const d = await post<{ accessToken: string; refreshToken: string }>('/auth/change-password', { currentPassword, newPassword })

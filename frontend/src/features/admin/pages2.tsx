@@ -48,15 +48,13 @@ export function AdminDashboardPage() {
   const { tr } = useI18n()
   const q = useQuery({ queryKey: ['adm-overview'], queryFn: () => get<any>('/admin/statistics/overview') })
   const orgAll = useQuery({ queryKey: ['adm-orgs-count'], queryFn: () => get<Paged<any>>('/admin/organizations', { page: 1, pageSize: 1 }) })
-  const orgPend = useQuery({ queryKey: ['adm-orgs-pend-count'], queryFn: () => get<Paged<any>>('/admin/organizations', { page: 1, pageSize: 1, status: 'PENDING' }) })
   const postPend = useQuery({ queryKey: ['adm-posts-pend-count'], queryFn: () => get<any>('/admin/job-postings', { page: 1, pageSize: 1, status: 'PENDING_APPROVAL' }) })
   const propPend = useQuery({ queryKey: ['adm-props-pend-count'], queryFn: () => get<Paged<any>>('/admin/proposals', { page: 1, pageSize: 1, status: 'SUBMITTED' }) })
   const open = useQuery({ queryKey: ['adm-open-postings'], queryFn: () => get<any>('/admin/job-postings', { page: 1, pageSize: 50, status: 'PUBLISHED' }) })
 
-  const pendingOrgs = orgPend.data?.totalItems ?? 0
   const pendingPosts = postPend.data?.totalItems ?? 0
   const pendingProps = propPend.data?.totalItems ?? 0
-  const totalPending = pendingOrgs + pendingPosts + pendingProps
+  const totalPending = pendingPosts + pendingProps
 
   const kpi = (label: string, value: ReactNode, note: string, badge?: ReactNode) => (
     <div key={label} className="bg-surface border border-border-warm rounded-xl p-gutter-lg shadow-[0_1px_2px_rgba(16,24,40,0.04)] flex flex-col gap-gutter-xs">
@@ -70,7 +68,7 @@ export function AdminDashboardPage() {
     <PageHeader title={tr('Bảng điều khiển Quản trị OJT', 'OJT Admin Dashboard')} subtitle={tr('Theo dõi tiến độ phân bổ sinh viên và hàng chờ phê duyệt.', 'Monitor student placement progress and approval queues.')}
       action={<div className="flex flex-wrap gap-gutter-sm">
         {q.data && <Link to={`/admin/terms/${q.data.termId}/fap-export`}><Button variant="secondary" icon="download">{tr('Xuất báo cáo', 'Export Report')}</Button></Link>}
-        <Link to="/admin/organizations"><Button>{tr('Duyệt chờ xử lý', 'Pending Approvals')}{totalPending > 0 ? ` (${totalPending})` : ''}</Button></Link></div>} />
+        <Link to="/admin/postings"><Button>{tr('Duyệt chờ xử lý', 'Pending Approvals')}{totalPending > 0 ? ` (${totalPending})` : ''}</Button></Link></div>} />
     <Async q={q} rows={2}>{(d) => {
       const enr = d?.enrollments
       const pos = d?.postings
@@ -87,7 +85,7 @@ export function AdminDashboardPage() {
       return <>
         <section aria-label={tr('Chỉ số tổng quan kỳ OJT', 'OJT Term KPIs')} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md">
           {kpi(tr('Tổng sinh viên', 'Total Students'), totalStudents, `${tr('Kỳ', 'Term')} ${d.termCode} · ${app?.total ?? 0} ${tr('đơn', 'apps')}`)}
-          {kpi(tr('Tổng doanh nghiệp', 'Total Partners'), orgAll.data?.totalItems ?? 0, `${pendingProps} ${tr('đề xuất chờ duyệt', 'proposals pending')}`, pendingOrgs > 0 ? <Pill tone="warning">{pendingOrgs} {tr('chờ duyệt', 'pending')}</Pill> : undefined)}
+          {kpi(tr('Tổng doanh nghiệp', 'Total Partners'), orgAll.data?.totalItems ?? 0, `${pendingProps} ${tr('đề xuất chờ duyệt', 'proposals pending')}`)}
           {kpi(tr('Vị trí còn chỗ', 'Remaining Quota'), `${pos?.remainingQuota ?? 0}/${pos?.totalQuota ?? 0}`, `${pos?.publishedCount ?? 0} ${tr('tin mở', 'open')} · ${pendingPosts} ${tr('chờ duyệt', 'pending')}`)}
           {kpi(tr('SV đã chốt (PLACED)', 'Placed Students'), enr.placed ?? 0, tr('Tỷ lệ chốt vị trí', 'Placement rate'), <span className="px-2 py-0.5 rounded-full bg-success-bg border border-success-border text-success font-label text-label-sm tabular-nums">{enr.placementRatePercent ?? 0}%</span>)}
         </section>
