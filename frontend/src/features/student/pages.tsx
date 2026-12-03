@@ -180,17 +180,17 @@ export function StudentDashboard() {
               </svg>
 
               {/* Khối ảnh + ô cam đổ khối phía sau */}
-              <div className="relative mx-auto max-w-[520px] pt-2 pb-4 pl-4 sm:pl-8 pr-4 sm:pr-6">
-                <div className="absolute inset-0 top-6 left-10 sm:left-14 -right-1 -bottom-1 rounded-[16px] bg-[#FF6B1A]" aria-hidden />
+              <div className="relative mx-auto max-w-[520px] pt-2 pb-4 pl-6 sm:pl-16 pr-3 sm:pr-5">
+                <div className="absolute top-7 left-12 sm:left-24 right-0 bottom-1 rounded-[16px] bg-[#FF6B1A]" aria-hidden />
                 <img
-                  src="/landing/hero-ojt.png"
+                  src="/landing/hero-students.jpg"
                   alt={tr('Sinh viên ĐH FPT TP.HCM thảo luận dự án', 'FPT University HCM students collaborating')}
-                  className="relative z-10 w-full h-[260px] sm:h-[320px] object-cover rounded-[8px] shadow-[0_14px_34px_rgba(20,20,43,0.16)]"
+                  className="relative z-10 w-full h-[260px] sm:h-[320px] object-cover object-top rounded-[8px] shadow-[0_14px_34px_rgba(20,20,43,0.16)]"
                 />
 
                 {/* Blob cam tròn đè mép trái ảnh */}
                 <div
-                  className="relative sm:absolute z-20 mt-4 sm:mt-0 sm:-left-4 sm:top-1/2 sm:-translate-y-1/2 w-[156px] h-[156px] sm:w-[168px] sm:h-[168px] mx-auto sm:mx-0 rounded-full bg-gradient-to-br from-[#FF6B1A] to-[#FF8A42] text-white flex flex-col items-center justify-center text-center px-3 shadow-[0_12px_28px_rgba(255,107,26,0.40)]"
+                  className="relative sm:absolute z-20 mt-4 sm:mt-0 sm:-left-2 sm:top-1/2 sm:-translate-y-1/2 w-[156px] h-[156px] sm:w-[168px] sm:h-[168px] mx-auto sm:mx-0 rounded-full bg-gradient-to-br from-[#FF6B1A] to-[#FF8A42] text-white flex flex-col items-center justify-center text-center px-3 shadow-[0_12px_28px_rgba(255,107,26,0.40)]"
                 >
                   <span className="text-[28px] font-extrabold leading-none tracking-tight">KỲ OJT</span>
                   <span className="mt-1.5 text-[15px] sm:text-[16px] font-bold leading-snug">
