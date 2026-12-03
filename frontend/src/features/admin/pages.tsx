@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Banner, Button, Card, Chip, Empty, Field, Icon, Input, Modal, PageHeader, Pagination, Pill, Select, StatusBadge, Table, Td, Textarea } from '../../components/ui'
+import { Banner, Button, Card, Chip, Empty, Field, Icon, Input, Modal, PageHeader, Pagination, PdfViewer, Pill, Select, StatusBadge, Table, Td, Textarea } from '../../components/ui'
+import { getOrgJdPdfUrl } from '../../lib/orgJds'
 import { Async, useAct } from '../../lib/hooks'
 import { get, itemsOf, Paged, patch, post } from '../../lib/api'
 import { fmtDate, vi } from '../../lib/format'
@@ -15,7 +16,7 @@ export function AdminOrganizationsPage() {
   const { tr } = useI18n()
   const [page, setPage] = useState(1); const [status, setStatus] = useState('PENDING'); const [kw, setKw] = useState('')
   const q = useQuery({ queryKey: ['adm-orgs', page, status, kw], queryFn: () => get<Paged<any>>('/admin/organizations', { page, pageSize: 15, status: status || undefined, keyword: kw || undefined }) })
-  const [rej, setRej] = useState<any>(null); const [reason, setReason] = useState(''); const [detail, setDetail] = useState<any>(null)
+  const [rej, setRej] = useState<any>(null); const [reason, setReason] = useState(''); const [jdPdf, setJdPdf] = useState<{ title: string; url: string } | null>(null); const [detail, setDetail] = useState<any>(null)
   const act = useAct((p: { id: number; status: string; reason?: string }) => patch(`/admin/organizations/${p.id}/status`, { status: p.status, reason: p.reason ?? null }), { ok: tr('Đã cập nhật trạng thái đơn vị', 'Organization status updated'), invalidate: [['adm-orgs'], ['adm-overview'], ['adm-orgs-count'], ['adm-orgs-pend-count']], onDone: () => { setRej(null); setReason(''); setDetail(null) } })
   return <>
     <PageHeader title={tr('Phê duyệt đơn vị tiếp nhận', 'Organization Approvals')} subtitle={tr('Thẩm định hồ sơ doanh nghiệp đăng ký OJT và quản lý trạng thái hoạt động.', 'Review OJT partner registrations and manage organization statuses.')}
@@ -79,7 +80,7 @@ export function AdminPostingsPage() {
   const [page, setPage] = useState(1); const [status, setStatus] = useState('PENDING_APPROVAL')
   const [kw, setKw] = useState(''); const [orgId, setOrgId] = useState(''); const [termId, setTermId] = useState('')
   const [selected, setSelected] = useState<any>(null)
-  const [rej, setRej] = useState<any>(null); const [reason, setReason] = useState('')
+  const [rej, setRej] = useState<any>(null); const [reason, setReason] = useState(''); const [jdPdf, setJdPdf] = useState<{ title: string; url: string } | null>(null)
   const orgs = useQuery({ queryKey: ['adm-orgs-filter'], queryFn: () => get<Paged<any>>('/admin/organizations', { page: 1, pageSize: 100, status: 'APPROVED' }) })
   const terms = useQuery({ queryKey: ['adm-terms-filter'], queryFn: () => get<Paged<any>>('/admin/terms', { page: 1, pageSize: 50 }) })
   const q = useQuery({
@@ -144,6 +145,7 @@ export function AdminPostingsPage() {
                 {!!active.skills?.length && <div><p className="font-label text-label-sm text-on-surface-muted mb-1">{tr('Kỹ năng yêu cầu', 'Required Skills')}</p><div className="flex flex-wrap gap-1">{active.skills.map((s: any, i: number) => { const txt = typeof s === 'string' ? s : (s.skillName ?? s.name ?? ''); return <Chip key={s.skillId ?? s.skillName ?? i}>{txt}</Chip> })}</div></div>}
                 <div><p className="font-label text-label-sm text-on-surface-muted mb-1">{tr('Mô tả công việc', 'Job Description')}</p><p className="text-body-md whitespace-pre-line max-h-48 overflow-y-auto">{active.jobDescriptionText}</p></div>
                 {active.requirementText && <div><p className="font-label text-label-sm text-on-surface-muted mb-1">{tr('Yêu cầu ứng viên', 'Candidate Requirements')}</p><p className="text-body-md whitespace-pre-line max-h-36 overflow-y-auto">{active.requirementText}</p></div>}
+                <Button variant="secondary" icon="picture_as_pdf" full onClick={() => { const url = getOrgJdPdfUrl(active.organizationId); if (url) setJdPdf({ title: active.postingTitle, url }) }}>{tr('Xem file PDF JD đính kèm', 'View Attached JD PDF')}</Button>
                 {active.postingStatus === 'PENDING_APPROVAL' && (
                   <div className="grid grid-cols-2 gap-gutter-sm pt-2 border-t border-border-hairline">
                     <Button full loading={act.isPending && act.variables?.id === active.postingId} onClick={() => act.mutate({ id: active.postingId, decision: 'APPROVE' })}>{tr('Phê duyệt tin', 'Approve Posting')}</Button>
@@ -159,6 +161,10 @@ export function AdminPostingsPage() {
     <Modal open={!!rej} title={`${tr('Từ chối tin:', 'Reject posting:')} ${rej?.postingTitle ?? ''}`} onClose={() => setRej(null)}
       footer={<><Button variant="secondary" onClick={() => setRej(null)}>{tr('Hủy', 'Cancel')}</Button><Button variant="danger" disabled={reason.trim().length < 5} loading={act.isPending} onClick={() => act.mutate({ id: rej.postingId, decision: 'REJECT', reason })}>{tr('Xác nhận từ chối', 'Confirm rejection')}</Button></>}>
       <Field label={tr('Lý do từ chối (tối thiểu 5 ký tự)', 'Rejection reason (min 5 characters)')} required><Textarea rows={3} value={reason} onChange={(e) => setReason(e.target.value)} /></Field>
+    </Modal>
+    <Modal open={!!jdPdf} maxWidth={780} title={jdPdf?.title ?? tr('File PDF JD đính kèm', 'Attached JD PDF')} onClose={() => setJdPdf(null)}
+      footer={jdPdf ? <><a href={jdPdf.url} target="_blank" rel="noreferrer"><Button variant="secondary" icon="open_in_new">{tr('Mở tab mới', 'Open in new tab')}</Button></a><Button onClick={() => setJdPdf(null)}>{tr('Đóng', 'Close')}</Button></> : undefined}>
+      <PdfViewer url={jdPdf?.url} />
     </Modal>
   </>
 }
