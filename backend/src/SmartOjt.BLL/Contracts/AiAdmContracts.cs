@@ -324,6 +324,7 @@ public sealed record KnowledgeDocumentItemDto(
     bool IsMandatory = false);
 
 public sealed record UploadKnowledgeDocumentResultDto(int DocumentId, string DocumentTitle, string? VectorPointId, bool IsActive, bool IsMandatory = false);
+public sealed record KnowledgeDocumentPreviewDto(int DocumentId, string DocumentTitle, string SourceName, string DocumentType, string? StoragePath, string? SignedUrl, bool IsPdf);
 public sealed record DeactivateKnowledgeDocumentResultDto(int DocumentId, bool IsActive, bool VectorRemoved);
 
 public sealed record EscalatedQuestionItemDto(
