@@ -132,19 +132,19 @@ public sealed class KnowledgeService : IKnowledgeService
 
         try
         {
+            var signedTtl = await _config.GetSystemIntAsync("SIGNED_URL_TTL_SECONDS", 300, ct);
+            var fileSignedUrl = await _fileStorage.GetSignedReadUrlAsync(doc.StoragePath, signedTtl, ct);
             var aiRes = await _aiClient.PostInternalAsync<object, InternalIngestResponse>(
                 "/internal/knowledge/ingest",
                 new
                 {
                     knowledgeDocumentId = doc.KnowledgeDocumentId,
-                    storagePath = doc.StoragePath,
+                    fileSignedUrl,
                     documentTitle = doc.DocumentTitle,
                     sourceName = doc.SourceName,
-                    documentType = doc.DocumentType.ToString(),
-                    applicableTermCode = doc.ApplicableTermCode,
-                    effectiveFromAt = doc.EffectiveFromAt,
-                    effectiveToAt = doc.EffectiveToAt,
-                    confidenceLevel = doc.ConfidenceLevel.ToString()
+                    isActive = doc.IsActive,
+                    effectiveFromAt = doc.EffectiveFromAt.ToString("O"),
+                    effectiveToAt = doc.EffectiveToAt?.ToString("O")
                 },
                 30,
                 ct);

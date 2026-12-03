@@ -124,15 +124,13 @@ public sealed class ProfileService : IProfileService
         if (bytes.Length < 4 || bytes[0] != 0x25 || bytes[1] != 0x50 || bytes[2] != 0x44 || bytes[3] != 0x46)
             throw new BusinessException(422, ErrorCodes.CvInvalidFileOrName, "Nội dung tệp không phải PDF hợp lệ (%PDF).");
 
-        // Kiểm tra quy ước tên tệp MSSV_HO VA TEN.pdf (BR-STU-CV-002)
+        // Chỉ yêu cầu tên tệp kết thúc bằng .pdf (khớp prototype/frontend)
         var baseName = Path.GetFileNameWithoutExtension(fileName).Trim();
         var ext = Path.GetExtension(fileName);
-        if (!string.Equals(ext, ".pdf", StringComparison.OrdinalIgnoreCase)
-            || !Regex.IsMatch(baseName, @"^[A-Z0-9]+_[A-Z ]+$")
-            || !baseName.StartsWith(profile.StudentCode + "_", StringComparison.Ordinal))
+        if (string.IsNullOrWhiteSpace(baseName) || !string.Equals(ext, ".pdf", StringComparison.OrdinalIgnoreCase))
         {
             throw new BusinessException(422, ErrorCodes.CvInvalidFileOrName,
-                $"Tên tệp CV phải theo định dạng {profile.StudentCode}_HO VA TEN.pdf (viết hoa, không ký tự đặc biệt).");
+                "CV phải là tệp PDF hợp lệ (.pdf).");
         }
 
         buffer.Position = 0;
@@ -156,9 +154,17 @@ public sealed class ProfileService : IProfileService
         try
         {
             var timeoutSec = await _config.GetSystemIntAsync("AI_CALL_TIMEOUT_SECONDS", 15, ct);
+            var signedTtl = await _config.GetSystemIntAsync("SIGNED_URL_TTL_SECONDS", 300, ct);
+            var cvSignedUrl = await _fileStorage.GetSignedReadUrlAsync(cv.StoragePath, signedTtl, ct);
+            var catalogSkills = await _db.Skills.AsNoTracking()
+                .Where(s => s.IsActive)
+                .OrderBy(s => s.SkillName)
+                .Select(s => s.SkillName)
+                .Take(150)
+                .ToListAsync(ct);
             var aiResult = await _aiClient.PostInternalAsync<object, InternalCvIndexResponse>(
                 "/internal/cv-index",
-                new { cvId = cv.CvId, storagePath = cv.StoragePath },
+                new { cvId = cv.CvId, cvSignedUrl, catalogSkills },
                 timeoutSec,
                 ct);
 

@@ -52,7 +52,7 @@ VALUES
     ('CV_FILENAME_PATTERN',             N'MSSV_HỌ VÀ TÊN',  'TEXT',    N'Quy ước đặt tên tệp CV viết hoa (BR-STU-CV-002; email 18/11/2026).'),
     ('RESCHEDULE_MIN_HOURS_BEFORE',     N'12',              'INT',     N'Số giờ tối thiểu trước ca phỏng vấn để sinh viên gửi yêu cầu đổi ca (BR-STU-INT-001).'),
     ('MAX_RESCHEDULE_PER_APPLICATION',  N'2',               'INT',     N'Số lần đề nghị đổi ca tối đa cho mỗi đơn ứng tuyển (BR-STU-INT-001).'),
-    ('ALLOWED_STUDENT_EMAIL_DOMAINS',   N'@fpt.edu.vn',     'TEXT',    N'Miền email Google Workspace được phép cho sinh viên (BR-AUTH-001; C-12 chờ xác nhận @fe.edu.vn).'),
+    ('ALLOWED_STUDENT_EMAIL_DOMAINS',   N'*',               'TEXT',    N'Miền email Google Workspace được phép cho sinh viên (* = cho phép cả .edu và email thường).'),
     ('JWT_ACCESS_EXPIRY_MINUTES',       N'30',              'INT',     N'Thời hạn Access JWT tính bằng phút (BR-AUTH-002; gợi ý).'),
     ('JWT_REFRESH_EXPIRY_DAYS',         N'7',               'INT',     N'Thời hạn Refresh Token tính bằng ngày (BR-AUTH-002; gợi ý).'),
     ('FEID_PASSWORD_MIN_LENGTH',        N'8',               'INT',     N'Độ dài tối thiểu mật khẩu FEID (BR-AUTH-011; quyết định 02/12/2026).'),

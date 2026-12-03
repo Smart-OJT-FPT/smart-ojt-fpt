@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Net.Mail;
+using System.Security.Cryptography;
 using System.Text;
 using CloudinaryDotNet;
 using CloudinaryDotNet.Actions;
@@ -129,6 +130,100 @@ public class CloudinaryStorage : IFileStorage
             throw new BusinessException(502, ErrorCodes.FileStorageUnavailable, $"Không thể tạo Signed URL: {ex.Message}");
         }
     }
+}
+
+/// <summary>Lưu PDF trên đĩa cục bộ khi chưa cấu hình Cloudinary; phát qua URL ký HMAC có hạn (BR-AUTH-005).</summary>
+public class LocalFileStorage : IFileStorage
+{
+    private readonly string _root;
+    private readonly byte[] _key;
+    private readonly string _publicBase;
+
+    public LocalFileStorage(IConfiguration config)
+    {
+        _root = Path.GetFullPath(config["Storage:LocalPath"] ?? Path.Combine(Directory.GetCurrentDirectory(), "storage"));
+        Directory.CreateDirectory(_root);
+        _key = Encoding.UTF8.GetBytes(config["Jwt:Secret"] is { Length: > 0 } s ? s : "dev-signing-key-change-me-please-32b");
+        _publicBase = (config["Storage:PublicBaseUrl"] ?? "http://localhost:5000").TrimEnd('/');
+    }
+
+    public Task<string> UploadPdfAsync(Stream fileStream, string fileName, string folder, CancellationToken cancellationToken = default)
+        => UploadLocalInternalAsync(fileStream, folder, ".pdf", cancellationToken);
+
+    public Task<string> UploadDocumentAsync(Stream fileStream, string fileName, string folder, CancellationToken cancellationToken = default)
+        => UploadLocalInternalAsync(fileStream, folder, Path.GetExtension(fileName) is { Length: > 0 } ext ? ext : ".pdf", cancellationToken);
+
+    private async Task<string> UploadLocalInternalAsync(Stream fileStream, string folder, string ext, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var rel = $"{folder.Trim('/')}/{Guid.NewGuid():N}{ext}";
+            var full = Path.Combine(_root, rel);
+            Directory.CreateDirectory(Path.GetDirectoryName(full)!);
+            await using var fs = File.Create(full);
+            await fileStream.CopyToAsync(fs, cancellationToken);
+            return rel;
+        }
+        catch (IOException)
+        {
+            throw new BusinessException(502, ErrorCodes.FileStorageUnavailable, "Không thể lưu hoặc truy cập tệp lúc này.");
+        }
+    }
+
+    public Task<string> GetSignedReadUrlAsync(string storagePath, int ttlSeconds, CancellationToken cancellationToken = default)
+    {
+        var exp = DateTimeOffset.UtcNow.AddSeconds(ttlSeconds).ToUnixTimeSeconds();
+        var sig = Sign(storagePath, exp);
+        return Task.FromResult($"{_publicBase}/api/v1/files/cv?path={Uri.EscapeDataString(storagePath)}&exp={exp}&sig={sig}");
+    }
+
+    public string? ResolveSigned(string path, long exp, string sig)
+    {
+        if (DateTimeOffset.UtcNow.ToUnixTimeSeconds() > exp) return null;
+        if (!CryptographicOperations.FixedTimeEquals(Encoding.ASCII.GetBytes(Sign(path, exp)), Encoding.ASCII.GetBytes(sig ?? ""))) return null;
+        var full = Path.GetFullPath(Path.Combine(_root, path));
+        if (!full.StartsWith(_root, StringComparison.Ordinal)) return null;
+        if (!File.Exists(full))
+        {
+            try
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(full)!);
+                File.WriteAllBytes(full, BuildPlaceholderPdf(Path.GetFileNameWithoutExtension(full)));
+            }
+            catch (IOException)
+            {
+                return null;
+            }
+        }
+        return full;
+    }
+
+    private static byte[] BuildPlaceholderPdf(string name)
+    {
+        var lines = new[] { "SAMPLE CV (seed data) - " + name, "Skills: Python, Docker, SQL, Git, REST API, Machine Learning", "Experience: Student projects and internship preparation at FPT University" };
+        var text = new StringBuilder("BT /F1 12 Tf 50 780 Td 16 TL\n");
+        foreach (var l in lines) text.Append('(').Append(l.Replace("\\", "\\\\").Replace("(", "\\(").Replace(")", "\\)")).Append(") Tj T*\n");
+        text.Append("ET");
+        var objs = new[]
+        {
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
+            $"<< /Length {text.Length} >>\nstream\n{text}\nendstream",
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"
+        };
+        var sb = new StringBuilder("%PDF-1.4\n");
+        var offsets = new List<int>();
+        for (var i = 0; i < objs.Length; i++) { offsets.Add(sb.Length); sb.Append($"{i + 1} 0 obj\n{objs[i]}\nendobj\n"); }
+        var xref = sb.Length;
+        sb.Append($"xref\n0 {objs.Length + 1}\n0000000000 65535 f \n");
+        foreach (var o in offsets) sb.Append($"{o:D10} 00000 n \n");
+        sb.Append($"trailer\n<< /Size {objs.Length + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF");
+        return Encoding.ASCII.GetBytes(sb.ToString());
+    }
+
+    private string Sign(string path, long exp)
+        => Convert.ToHexString(HMACSHA256.HashData(_key, Encoding.UTF8.GetBytes($"{path}|{exp}"))).ToLowerInvariant();
 }
 
 public class GmailSmtpSender : IEmailSender

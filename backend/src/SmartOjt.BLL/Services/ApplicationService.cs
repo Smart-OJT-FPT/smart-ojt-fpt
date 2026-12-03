@@ -175,7 +175,8 @@ public sealed class ApplicationService : IApplicationService
                 a.JobPosting.Organization.OrganizationName,
                 a.ApplicationStatus.ToString(),
                 a.SubmittedAt,
-                a.UpdatedAt))
+                a.UpdatedAt,
+                _db.AiAnalyses.Where(z => z.ApplicationId == a.ApplicationId && z.AnalysisType == AiAnalysisType.EVIDENCE_MATCH).OrderByDescending(z => z.AiAnalysisId).Select(z => (decimal?)z.ScoreValue).FirstOrDefault()))
             .ToListAsync(ct);
 
         var totalPages = (int)Math.Ceiling(total / (double)pageSize);
@@ -371,7 +372,8 @@ public sealed class ApplicationService : IApplicationService
                 a.TermEnrollment.StudentProfile.GpaValue,
                 a.ApplicationStatus.ToString(),
                 a.SubmittedAt,
-                a.CvId))
+                a.CvId,
+                _db.AiAnalyses.Where(z => z.ApplicationId == a.ApplicationId && z.AnalysisType == AiAnalysisType.EVIDENCE_MATCH).OrderByDescending(z => z.AiAnalysisId).Select(z => (decimal?)z.ScoreValue).FirstOrDefault()))
             .ToListAsync(ct);
 
         var totalPages = (int)Math.Ceiling(total / (double)pageSize);

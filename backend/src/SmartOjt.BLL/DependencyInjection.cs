@@ -39,7 +39,12 @@ public static class DependencyInjection
 
         // External Integrations (plan/6 §4)
         services.AddScoped<IGoogleAuthVerifier, GoogleAuthVerifier>();
-        services.AddScoped<IFileStorage, CloudinaryStorage>();
+        var hasCloudinary = !string.IsNullOrWhiteSpace(configuration["Cloudinary:Url"])
+            || (!string.IsNullOrWhiteSpace(configuration["Cloudinary:CloudName"]) && !string.IsNullOrWhiteSpace(configuration["Cloudinary:ApiKey"]));
+        if (hasCloudinary && !string.Equals(configuration["Storage:Provider"], "Local", StringComparison.OrdinalIgnoreCase))
+            services.AddScoped<IFileStorage, CloudinaryStorage>();
+        else
+            services.AddSingleton<IFileStorage, LocalFileStorage>();
         services.AddScoped<IEmailSender, GmailSmtpSender>();
         services.AddScoped<IFapGateway, FapGateway>();
         services.AddScoped<HttpClient>();

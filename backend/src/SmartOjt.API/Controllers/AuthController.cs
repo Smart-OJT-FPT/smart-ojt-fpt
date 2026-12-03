@@ -26,6 +26,16 @@ public sealed class AuthController : BaseApiController
         return OkEnvelope(data, data.RegistrationRequired ? "Tài khoản chưa tồn tại; cần đăng ký đơn vị." : "Đăng nhập thành công.");
     }
 
+    /// <summary>BR-AUTH-007: đăng nhập nhanh ở môi trường Development (phục vụ prototype/local dev).</summary>
+    [HttpPost("auth/dev-login")]
+    [AllowAnonymous]
+    [ApiExplorerSettings(IgnoreApi = true)]
+    public async Task<IActionResult> DevLogin([FromBody] DevLoginRequest request, [FromServices] IWebHostEnvironment env, CancellationToken ct)
+    {
+        if (!env.IsDevelopment()) return NotFound();
+        return OkEnvelope(await _authService.DevLoginAsync(request.Email, ct), "Đăng nhập thành công.");
+    }
+
     /// <summary>FN-AUTH-02: Đăng nhập bằng FEID (MSSV + mật khẩu nội bộ) (UC-39, BR-AUTH-013).</summary>
     [HttpPost("auth/feid/login")]
     [AllowAnonymous]
