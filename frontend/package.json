@@ -1,0 +1,37 @@
+{
+  "name": "smartojt-frontend",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "gen:types": "openapi-typescript openapi/openapi.yaml -o src/types/api.d.ts"
+  },
+  "dependencies": {
+    "@hookform/resolvers": "^7.0.10",
+    "@microsoft/signalr": "^11.0.0",
+    "@tanstack/react-query": "^5.108.4",
+    "@types/three": "^0.187.0",
+    "axios": "^1.21.1",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-hook-form": "^7.92.0",
+    "react-router-dom": "^6.30.6",
+    "simli-client": "^3.2.0",
+    "three": "^0.187.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.32",
+    "@types/react-dom": "^18.3.7",
+    "@vitejs/plugin-react": "^4.7.0",
+    "autoprefixer": "^10.7.1",
+    "openapi-typescript": "^7.13.0",
+    "postcss": "^8.5.34",
+    "tailwindcss": "^3.4.19",
+    "typescript": "^5.9.3",
+    "vite": "^5.4.21"
+  }
+}

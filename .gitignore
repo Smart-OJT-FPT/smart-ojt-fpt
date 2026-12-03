@@ -1,5 +1,11 @@
 .DS_Store
 .env*
+appsettings.Development.json
+appsettings.Local.json
+appsettings.*.local.json
+secrets.json
+*.key
+*.pem
 .vercel
 __pycache__/
 *.pyc
@@ -11,3 +17,7 @@ obj/
 __pycache__/
 .venv/
 *.pyc
+.vscode/
+.vite/
+.agent/skills/strict-docs-grounding/
+prototype/

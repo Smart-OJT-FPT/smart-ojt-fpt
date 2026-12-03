@@ -1,0 +1,134 @@
+<svg xmlns="http://www.w3.org/2000/svg" style="background:#ffffff;color:#1f2937;font-family: 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;" class="dg dg--uml" viewBox="0 0 1002 862" role="img" aria-label="OJT-FLOW-03: đơn vị tiếp nhận đề xuất ca, backend kiểm tra trùng lịch hai phía; trùng thì chọn ca khác; không trùng thì lưu Proposed và báo sinh viên; sinh viên xin đổi ca thì quay lại đề xuất, xác nhận thì backend chốt Confirmed; sau đó phỏng vấn và ghi kết quả."><style>.uml-frame { fill: #ffffff; stroke: #6b7280; stroke-width: 1.2; }
+.uml-title { fill: #f6f7f9; stroke: #6b7280; stroke-width: 1.2; }
+.uml-titletext { font-size: 14px; font-weight: 700; fill: #1f2937; }
+.uml-code { fill: #c2410c; font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 13px; }
+.uml-head { fill: #ffffff; stroke: #6b7280; stroke-width: 1.2; }
+.uml-head--sv { fill: #fff4ec; }
+.uml-head--sys { fill: #eff4ff; }
+.uml-headtext { font-size: 12.5px; font-weight: 700; fill: #1f2937; }
+.uml-lane { stroke: #6b7280; stroke-width: 1; }
+.uml-node { fill: #ffffff; stroke: #1f2937; stroke-width: 1.3; }
+.uml-node--sys { fill: #eff4ff; stroke: #2563eb; }
+.uml-diamond { fill: #fff4ec; stroke: #c2410c; stroke-width: 1.3; }
+.uml-t { font-size: 12.5px; font-weight: 500; fill: #1f2937; }
+.uml-start { fill: #1f2937; }
+.uml-endring { fill: #ffffff; stroke: #1f2937; stroke-width: 1.6; }
+.uml-x { stroke: #1f2937; stroke-width: 1.8; }
+.uml-note { font-size: 11px; font-weight: 700; fill: #6b7280; }
+.uml-edge { fill: none; stroke: currentColor; stroke-width: 1.3; }
+.uml-guard { font-size: 11.5px; font-weight: 600; fill: #c2410c; paint-order: stroke; stroke: #ffffff; stroke-width: 4px; stroke-linejoin: round; }
+.ctx-ent { fill: #ffffff; stroke: #1f2937; stroke-width: 1.4; }
+.ctx-ent--sv { fill: #fff4ec; stroke: #c2410c; }
+.ctx-ent--office { fill: #ecfdf3; stroke: #15803d; }
+.ctx-ent--ext { fill: #f6f7f9; stroke: #6b7280; stroke-dasharray: 5 4; }
+.ctx-en { font-size: 13.5px; font-weight: 700; fill: #1f2937; }
+.ctx-vi { font-size: 12px; fill: #6b7280; }
+.ctx-sys { fill: #fff4ec; stroke: #c2410c; stroke-width: 2; }
+.ctx-sysname { font-size: 24px; font-weight: 800; fill: #c2410c; }
+.ctx-syssub { font-size: 13px; font-weight: 600; fill: #4b5563; }
+.ctx-edge { fill: none; stroke-width: 1.4; }
+.ctx-edge--in { stroke: #1f2937; color: #1f2937; }
+.ctx-edge--out { stroke: #2563eb; color: #2563eb; }
+.ctx-label { font-size: 11px; font-weight: 600; fill: #4b5563; paint-order: stroke; stroke: #ffffff; stroke-width: 4px; stroke-linejoin: round; }
+
+.c2-edge { fill: none; stroke: #1f2937; stroke-width: 1.4; }
+.c2-label { font-size: 11.5px; font-weight: 700; fill: #1f2937; paint-order: stroke; stroke: #ffffff; stroke-width: 4px; stroke-linejoin: round; }
+.c2-ent { fill: #ffffff; stroke: #1f2937; stroke-width: 1.5; }
+.c2-ent--ext { stroke-dasharray: 6 4; }
+.c2-name { font-size: 14px; font-weight: 700; fill: #1f2937; }
+.c2-sub { font-size: 11px; fill: #6b7280; }
+.c2-sys { fill: #f6f7f9; stroke: #1f2937; stroke-width: 2; }
+.c2-sysname { font-size: 19px; font-weight: 800; font-style: italic; fill: #1f2937; }
+.c2-syssub { font-size: 14px; fill: #6b7280; }
+.a-frame { fill: #ffffff; stroke: #1f2937; stroke-width: 2; }
+.a-titlebar { fill: #ffffff; stroke: #1f2937; stroke-width: 2; }
+.a-title { font-size: 20px; font-weight: 800; fill: #1f2937; }
+.a-layer { fill: #ffffff; stroke: #cfd4dc; stroke-width: 1.5; }
+.a-lhead { stroke: #cfd4dc; stroke-width: 1.5; fill: #f6f7f9; }
+.a-lhead--fe { fill: #eff4ff; stroke: #2563eb; }
+.a-lhead--be { fill: #ecfdf3; stroke: #15803d; }
+.a-lhead--tp { fill: #EDE9FE; stroke: #7C3AED; }
+.a-lhead--ai { fill: #FFEDD5; stroke: #EA8B2C; }
+.a-lhead--user { fill: #f6f7f9; stroke: #cfd4dc; }
+.a-el--tp { fill: #7C3AED; }
+.a-edge--tp { stroke: #7C3AED; stroke-dasharray: 6 5; }
+.a-card--dash { stroke-dasharray: 6 4; }
+.a-lhead--data { fill: #fef9c3; stroke: #a16207; }
+.a-lt { font-size: 13.5px; font-weight: 800; fill: #1f2937; }
+.a-card { fill: #ffffff; stroke: #1f2937; stroke-width: 1.2; }
+.a-badge { fill: #fff4ec; stroke: #ffd9bf; }
+.a-badget { font-size: 11.5px; font-weight: 800; fill: #c2410c; font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+.a-ct { font-size: 14px; font-weight: 700; fill: #1f2937; }
+.a-ct--sm { font-size: 12.5px; }
+.a-cs { font-size: 11.5px; fill: #6b7280; }
+.a-big { font-size: 17px; font-weight: 800; fill: #1f2937; }
+.a-tag { font-size: 10px; font-weight: 700; fill: #2563eb; }
+.a-edge { fill: none; stroke: #1f2937; stroke-width: 1.3; }
+.a-el { font-size: 10.5px; font-weight: 600; fill: #4b5563; paint-order: stroke; stroke: #ffffff; stroke-width: 4px; stroke-linejoin: round; }
+.a-user { fill: #2563eb; }
+.uc-box { fill: none; stroke: #1f2937; stroke-width: 2; }
+.uc-title { font-size: 15px; font-weight: 800; fill: #1f2937; }
+.uc-ell { fill: #ffffff; stroke: #1f2937; stroke-width: 1.8; }
+.uc-t { font-size: 12.5px; font-weight: 700; fill: #1f2937; }
+.uc-line { stroke: #1f2937; stroke-width: 1.4; fill: none; }
+.uc-dash { stroke: #1f2937; stroke-width: 1.6; stroke-dasharray: 6 5; fill: none; }
+.uc-gen { fill: #ffffff; stroke: #1f2937; stroke-width: 1.4; }
+.uc-rel { font-size: 11.5px; font-weight: 700; fill: #1f2937; paint-order: stroke; stroke: #ffffff; stroke-width: 4px; stroke-linejoin: round; }
+.uc-actor { fill: #ffffff; stroke: #1f2937; stroke-width: 2; }
+.uc-aname { font-size: 13px; font-weight: 800; fill: #1f2937; }
+.uc-asub { font-size: 11px; fill: #6b7280; }
+</style>
+<defs><marker id="uc3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10" fill="none" stroke="currentColor" stroke-width="1.6"/></marker></defs>
+<rect class="uml-frame" x="1" y="1" width="1000" height="860"/>
+<rect class="uml-title" x="1" y="1" width="1000" height="38"/>
+<text class="uml-titletext" x="501.0" y="24.0" text-anchor="middle"><tspan class="uml-code">[OJT-FLOW-03]</tspan> Schedule &amp; reschedule interviews</text>
+<rect class="uml-head uml-head--sv" x="1" y="39" width="250" height="34"/>
+<text class="uml-headtext" x="126.0" y="60.0" text-anchor="middle">Student (Actor)</text>
+<rect class="uml-head uml-head--client" x="251" y="39" width="250" height="34"/>
+<text class="uml-headtext" x="376.0" y="60.0" text-anchor="middle">Web Client</text>
+<line class="uml-lane" x1="251" y1="39" x2="251" y2="861"/>
+<rect class="uml-head uml-head--sys" x="501" y="39" width="250" height="34"/>
+<text class="uml-headtext" x="626.0" y="60.0" text-anchor="middle">NestJS Backend + DB</text>
+<line class="uml-lane" x1="501" y1="39" x2="501" y2="861"/>
+<rect class="uml-head uml-head--org" x="751" y="39" width="250" height="34"/>
+<text class="uml-headtext" x="876.0" y="60.0" text-anchor="middle">Host organization (Actor)</text>
+<line class="uml-lane" x1="751" y1="39" x2="751" y2="861"/>
+<line class="uml-lane" x1="1" y1="73" x2="1001" y2="73"/>
+<path class="uml-edge" d="M876.0 122.0V162.0" marker-end="url(#uc3)"/>
+<path class="uml-edge" d="M773.0 187.0H626.0V238.0" marker-end="url(#uc3)"/>
+<path class="uml-edge" d="M626.0 286.0V313.0" marker-end="url(#uc3)"/>
+<path class="uml-edge" d="M688.0 339.0H876.0V212.0" marker-end="url(#uc3)"/>
+<text class="uml-guard" x="696.0" y="332.0" text-anchor="start">[Yes] pick another slot</text>
+<path class="uml-edge" d="M626.0 363.0V390.0" marker-end="url(#uc3)"/>
+<text class="uml-guard" x="634.0" y="379.0" text-anchor="start">[No]</text>
+<path class="uml-edge" d="M523.0 415.0H126.0V466.0" marker-end="url(#uc3)"/>
+<path class="uml-edge" d="M126.0 514.0V541.0" marker-end="url(#uc3)"/>
+<path class="uml-edge" d="M188.0 567.0H876.0V212.0" marker-end="url(#uc3)"/>
+<text class="uml-guard" x="196.0" y="560.0" text-anchor="start">[Yes] change slot</text>
+<path class="uml-edge" d="M126.0 591.0V643.0H521.0" marker-end="url(#uc3)"/>
+<text class="uml-guard" x="134.0" y="607.0" text-anchor="start">[No] confirm</text>
+<path class="uml-edge" d="M729.0 643.0H876.0V694.0" marker-end="url(#uc3)"/>
+<path class="uml-edge" d="M876.0 742.0V782.0" marker-end="url(#uc3)"/>
+<circle class="uml-start" cx="876.0" cy="111.0" r="10"/>
+<rect class="uml-node " x="773.0" y="164.0" width="206" height="46" rx="18"/>
+<text class="uml-t" x="876.0" y="191.0" text-anchor="middle">1. Propose interview slot</text>
+<rect class="uml-node uml-node--sys" x="523.0" y="240.0" width="206" height="46" rx="18"/>
+<text class="uml-t" x="626.0" y="259.5" text-anchor="middle">2. Check schedule conflict</text>
+<text class="uml-t" x="626.0" y="274.5" text-anchor="middle">both sides (BR-05)</text>
+<path class="uml-diamond" d="M626.0 315.0L688.0 339.0L626.0 363.0L564.0 339.0Z"/><text class="uml-t" x="626.0" y="343.0" text-anchor="middle">Conflict?</text>
+<rect class="uml-node uml-node--sys" x="523.0" y="392.0" width="206" height="46" rx="18"/>
+<text class="uml-t" x="626.0" y="411.5" text-anchor="middle">3. Save "Proposed",</text>
+<text class="uml-t" x="626.0" y="426.5" text-anchor="middle">notify student</text>
+<rect class="uml-node " x="23.0" y="468.0" width="206" height="46" rx="18"/>
+<text class="uml-t" x="126.0" y="487.5" text-anchor="middle">4. Confirm or request change</text>
+<text class="uml-t" x="126.0" y="502.5" text-anchor="middle">(BR-06, AI free-slot hints)</text>
+<path class="uml-diamond" d="M126.0 543.0L188.0 567.0L126.0 591.0L64.0 567.0Z"/><text class="uml-t" x="126.0" y="571.0" text-anchor="middle">Change slot?</text>
+<rect class="uml-node uml-node--sys" x="523.0" y="620.0" width="206" height="46" rx="18"/>
+<text class="uml-t" x="626.0" y="639.5" text-anchor="middle">5. Finalize "Confirmed"</text>
+<text class="uml-t" x="626.0" y="654.5" text-anchor="middle">in one transaction</text>
+<rect class="uml-node " x="773.0" y="696.0" width="206" height="46" rx="18"/>
+<text class="uml-t" x="876.0" y="715.5" text-anchor="middle">6. Interview,</text>
+<text class="uml-t" x="876.0" y="730.5" text-anchor="middle">record Passed / Failed</text>
+<circle class="uml-endring" cx="876.0" cy="795.0" r="12"/><circle class="uml-start" cx="876.0" cy="795.0" r="7"/>
+<text class="uml-note" x="876.0" y="823.0" text-anchor="middle">Continue to OJT-FLOW-04</text>
+</svg>
