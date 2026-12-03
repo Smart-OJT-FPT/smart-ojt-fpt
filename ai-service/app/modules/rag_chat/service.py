@@ -12,7 +12,7 @@ from app.clients.vector_store import KnowledgeHit, QdrantVectorStore
 from app.pipelines.embedding import embed_query
 from app.pipelines.pii_masking import mask_pii
 from app.pipelines.sanitizer import wrap_untrusted
-from app.prompts import load_prompt
+from app.harness_core.prompts import load_prompt
 from app.schemas.chat import ChatRequest, ChatResponse, CitationItem
 
 _RISKY_PATTERNS = re.compile(
