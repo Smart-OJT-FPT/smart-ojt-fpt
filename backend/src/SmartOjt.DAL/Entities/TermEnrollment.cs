@@ -14,8 +14,10 @@ public class TermEnrollment
     public int StudentProfileId { get; set; }
     /// <summary>Khóa ngoại tới OjtTerm(Ojt_Term_ID): kỳ tham gia. (SQL: Ojt_Term_ID INT)</summary>
     public int OjtTermId { get; set; }
-    /// <summary>Khóa ngoại tới Application(Application_ID): đơn đã chốt (đã Accept). NULL khi chưa chốt. Là nơi giữ BR-01. (SQL: Placed_Application_ID INT)</summary>
+    /// <summary>Khóa ngoại tới Application(Application_ID): đơn đã chốt (đã Accept). NULL khi chưa chốt hoặc chốt qua đề xuất DN ngoài. (SQL: Placed_Application_ID INT)</summary>
     public int? PlacedApplicationId { get; set; }
+    /// <summary>Khóa ngoại tới EnterpriseProposal(Enterprise_Proposal_ID): hồ sơ đề xuất DN ngoài đã hoàn tất. NULL khi chưa chốt hoặc chốt qua Offer. (SQL: Placed_Proposal_ID INT)</summary>
+    public int? PlacedProposalId { get; set; }
     /// <summary>Trạng thái trong kỳ: ELIGIBLE, ACTIVE, PLACED, AWAITING_ASSIGNMENT, INELIGIBLE. ACTIVE khi SV có ít nhất một đơn đang hoạt động, về ELIGIBLE khi không còn đơn nào. AWAITING_ASSIGNMENT chỉ đặt ở cấp này. (SQL: Enrollment_Status VARCHAR(25))</summary>
     public EnrollmentStatus EnrollmentStatus { get; set; }
     /// <summary>Cờ đã dự Orientation, điều kiện ứng tuyển hiển thị cho sinh viên. (SQL: Has_Attended_Orientation BIT)</summary>
@@ -34,4 +36,5 @@ public class TermEnrollment
     public StudentProfile StudentProfile { get; set; } = null!;
     public OjtTerm OjtTerm { get; set; } = null!;
     public Application? PlacedApplication { get; set; }
+    public EnterpriseProposal? PlacedProposal { get; set; }
 }

@@ -38,8 +38,8 @@ function loadSessions(): SavedSession[] {
   }
 }
 const PROMPTS = [
-  { tag: { vi: 'Thời lượng OJT', en: 'OJT Duration' }, icon: 'timer', color: 'text-fpt-blue', title: { vi: 'Thời gian thực tập', en: 'Internship duration' }, q: { vi: 'Kỳ OJT diễn ra trong bao lâu?', en: 'How long does the OJT term last?' } },
-  { tag: { vi: 'Đăng ký OJT', en: 'OJT Registration' }, icon: 'calendar_month', color: 'text-fpt-green', title: { vi: 'Mốc đăng ký doanh nghiệp', en: 'Company registration window' }, q: { vi: 'Khi nào sẽ được bắt đầu đăng ký Doanh nghiệp OJT?', en: 'When does OJT company registration open?' } },
+  { tag: { vi: 'Thời lượng OJT', en: 'OJT Duration' }, icon: 'timer', color: 'text-on-surface-secondary', title: { vi: 'Thời gian thực tập', en: 'Internship duration' }, q: { vi: 'Kỳ OJT diễn ra trong bao lâu?', en: 'How long does the OJT term last?' } },
+  { tag: { vi: 'Đăng ký OJT', en: 'OJT Registration' }, icon: 'calendar_month', color: 'text-on-surface-secondary', title: { vi: 'Mốc đăng ký doanh nghiệp', en: 'Company registration window' }, q: { vi: 'Khi nào sẽ được bắt đầu đăng ký Doanh nghiệp OJT?', en: 'When does OJT company registration open?' } },
   { tag: { vi: 'Điều kiện OJT', en: 'OJT Eligibility' }, icon: 'checklist', color: 'text-on-surface-secondary', title: { vi: 'Điều kiện tham gia thực tập OJT', en: 'OJT eligibility requirements' }, q: { vi: 'Điều kiện tham gia thực tập OJT là gì?', en: 'What are the eligibility requirements to join OJT?' } },
   { tag: { vi: 'Đánh giá & Điểm', en: 'Grading' }, icon: 'verified', color: 'text-on-surface-secondary', title: { vi: 'Cách tính điểm OJT', en: 'OJT grading & GPA' }, q: { vi: 'Điểm OJT có tính vào GPA không?', en: 'Does the OJT grade count toward GPA?' } },
 ]
@@ -56,8 +56,11 @@ export function ChatbotPage() {
   const [cooldown, setCooldown] = useState(0)
   const [collapsed, setCollapsed] = useState(false)
   const [sessions, setSessions] = useState<SavedSession[]>(loadSessions)
-  const [viewingCitation, setViewingCitation] = useState<Citation | null>(null)
+  const [viewingSource, setViewingSource] = useState<{ citation: Citation; answerText: string } | null>(null)
+  const viewingCitation = viewingSource?.citation ?? null
   const endRef = useRef<HTMLDivElement>(null)
+  const matchedRowRef = useRef<HTMLTableRowElement | null>(null)
+  const matchedBlockRef = useRef<HTMLDivElement | null>(null)
 
   const docDetail = useQuery({
     queryKey: ['knowledge-doc-detail', viewingCitation?.knowledgeDocumentId],
@@ -66,21 +69,30 @@ export function ChatbotPage() {
   })
   const [fileBlobUrl, setFileBlobUrl] = useState<string | null>(null)
   const [fileLoading, setFileLoading] = useState(false)
+  const [highlightMeta, setHighlightMeta] = useState<{ page?: number; count?: number } | null>(null)
 
   useEffect(() => {
     const doc = docDetail.data
     if (!viewingCitation || !doc?.hasFile || (doc.viewType !== 'pdf' && doc.viewType !== 'image' && doc.viewType !== 'excel')) {
       setFileBlobUrl(null)
+      setHighlightMeta(null)
       return
     }
     let revoked = false
     let objectUrl: string | null = null
     setFileLoading(true)
-    http.get(`/chat/knowledge-documents/${doc.documentId}/file`, { responseType: 'blob' })
+    setHighlightMeta(null)
+    const params = doc.viewType === 'pdf' && viewingSource?.answerText
+      ? { q: viewingSource.answerText.slice(0, 600) }
+      : undefined
+    http.get(`/chat/knowledge-documents/${doc.documentId}/file`, { params, responseType: 'blob' })
       .then((res) => {
         if (revoked) return
         objectUrl = URL.createObjectURL(res.data)
         setFileBlobUrl(objectUrl)
+        const p = Number(res.headers?.['x-highlight-page'])
+        const c = Number(res.headers?.['x-highlight-count'])
+        if (p > 0) setHighlightMeta({ page: p, count: c > 0 ? c : undefined })
       })
       .catch(() => { if (!revoked) setFileBlobUrl(null) })
       .finally(() => { if (!revoked) setFileLoading(false) })
@@ -88,7 +100,16 @@ export function ChatbotPage() {
       revoked = true
       if (objectUrl) URL.revokeObjectURL(objectUrl)
     }
-  }, [viewingCitation, docDetail.data?.documentId, docDetail.data?.hasFile, docDetail.data?.viewType])
+  }, [viewingCitation, viewingSource?.answerText, docDetail.data?.documentId, docDetail.data?.hasFile, docDetail.data?.viewType])
+
+  useEffect(() => {
+    if (!viewingSource || !docDetail.data) return
+    const timer = setTimeout(() => {
+      matchedRowRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+      matchedBlockRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+    }, 80)
+    return () => clearTimeout(timer)
+  }, [viewingSource, docDetail.data])
 
   const persistSessions = (next: SavedSession[] | ((prev: SavedSession[]) => SavedSession[])) => {
     setSessions((prev) => {
@@ -217,7 +238,7 @@ export function ChatbotPage() {
             <div className="flex-1 min-h-0 flex flex-col gap-gutter-sm overflow-y-auto pr-0.5">
               {pinnedSessions.length > 0 && (
                 <div>
-                  <div className="px-1 pb-1"><span className="font-label text-label-sm text-on-surface-muted uppercase">{tr('Đã ghim', 'Pinned')}</span></div>
+                  <div className="px-1 pb-1"><span className="font-label text-label-sm font-bold text-on-surface uppercase">{tr('Đã ghim', 'Pinned')}</span></div>
                   <nav aria-label={tr('Cuộc trò chuyện đã ghim', 'Pinned conversations')} className="flex flex-col gap-1">
                     {pinnedSessions.map((s) => (
                       <SessionItem key={s.sessionId} s={s} active={s.sessionId === sessionId} onSelect={() => selectSession(s.sessionId)} onTogglePin={() => togglePin(s.sessionId)} onDelete={() => deleteSession(s.sessionId)} />
@@ -227,7 +248,7 @@ export function ChatbotPage() {
               )}
               {recentSessions.length > 0 && (
                 <div>
-                  <div className="px-1 pb-1 pt-gutter-xs"><span className="font-label text-label-sm text-on-surface-muted uppercase">{tr('Gần đây', 'Recent')}</span></div>
+                  <div className="px-1 pb-1 pt-gutter-xs"><span className="font-label text-label-sm font-bold text-on-surface uppercase">{tr('Gần đây', 'Recent')}</span></div>
                   <nav aria-label={tr('Lịch sử hội thoại', 'Conversation history')} className="flex flex-col gap-1">
                     {recentSessions.map((s) => (
                       <SessionItem key={s.sessionId} s={s} active={s.sessionId === sessionId} onSelect={() => selectSession(s.sessionId)} onTogglePin={() => togglePin(s.sessionId)} onDelete={() => deleteSession(s.sessionId)} />
@@ -241,17 +262,16 @@ export function ChatbotPage() {
         {!collapsed ? (
           <div className="pt-gutter-md border-t border-border-hairline">
             <div className="p-gutter-sm rounded bg-surface border border-border-hairline flex flex-col gap-gutter-xs">
-              <div className="flex items-center gap-1.5 text-on-surface font-label text-label-md"><Icon name="support_agent" className="text-[16px] text-fpt-blue" /><span>{tr('Cần hỗ trợ trực tiếp?', 'Need direct support?')}</span></div>
-              <p className="font-body text-label-sm text-on-surface-muted leading-snug">{tr('Câu hỏi đặc thù tự động chuyển đến cán bộ Phòng QHDN.', 'Specific questions are automatically escalated to Industry Relations staff.')}</p>
+              <div className="flex items-center gap-1.5 text-on-surface font-label text-label-md"><Icon name="support_agent" className="text-[16px] text-fpt-green" /><span>{tr('Cần hỗ trợ trực tiếp?', 'Need direct support?')}</span></div>
               <div className="pt-1.5 mt-0.5 border-t border-border-hairline flex flex-col gap-1 text-label-sm text-on-surface-secondary">
-                <a href="tel:0934177713" className="inline-flex items-center gap-1.5 hover:text-fpt-blue transition-colors"><Icon name="call" className="text-[14px] text-on-surface-muted" /><span>Hotline: 0934 177 713</span></a>
-                <a href="mailto:qhdn.fuhcm@fe.edu.vn" className="inline-flex items-center gap-1.5 hover:text-fpt-blue transition-colors truncate"><Icon name="mail" className="text-[14px] text-on-surface-muted shrink-0" /><span className="truncate">qhdn.fuhcm@fe.edu.vn</span></a>
+                <a href="tel:0934177713" className="inline-flex items-center gap-1.5 hover:text-primary transition-colors"><Icon name="call" className="text-[14px] text-on-surface-muted" /><span>Hotline: 0934 177 713</span></a>
+                <a href="mailto:qhdn.fuhcm@fe.edu.vn" className="inline-flex items-center gap-1.5 hover:text-primary transition-colors truncate"><Icon name="mail" className="text-[14px] text-on-surface-muted shrink-0" /><span className="truncate">qhdn.fuhcm@fe.edu.vn</span></a>
               </div>
             </div>
           </div>
         ) : (
           <div className="pt-gutter-md border-t border-border-hairline w-full flex justify-center">
-            <span title={tr('P. QHDN · Hotline: 0934 177 713 · Email: qhdn.fuhcm@fe.edu.vn', 'Industry Relations · Hotline: 0934 177 713 · Email: qhdn.fuhcm@fe.edu.vn')} className="inline-flex items-center justify-center w-9 h-9 rounded bg-surface border border-border-hairline text-fpt-blue">
+            <span title={tr('P. QHDN · Hotline: 0934 177 713 · Email: qhdn.fuhcm@fe.edu.vn', 'Industry Relations · Hotline: 0934 177 713 · Email: qhdn.fuhcm@fe.edu.vn')} className="inline-flex items-center justify-center w-9 h-9 rounded bg-surface border border-border-hairline text-fpt-green">
               <Icon name="support_agent" className="text-[18px]" />
             </span>
           </div>
@@ -273,10 +293,10 @@ export function ChatbotPage() {
                   const q = tr(c.q.vi, c.q.en)
                   return (
                   <button key={c.title.vi} type="button" disabled={busy || !sessionId} onClick={() => submit(q)}
-                    className="group text-left p-gutter-md rounded-lg bg-surface border border-border-hairline hover:border-fpt-blue/40 shadow-[0_1px_2px_rgba(16,24,40,0.04)] flex flex-col gap-gutter-sm disabled:opacity-60 transition-colors duration-state-change">
+                    className="group text-left p-gutter-md rounded bg-primary-tint/70 border border-primary-border hover:bg-primary-tint hover:border-fpt-orange shadow-[0_4px_12px_-2px_rgba(16,24,40,0.08),0_2px_4px_-1px_rgba(16,24,40,0.04)] hover:shadow-[0_10px_24px_-6px_rgba(243,112,33,0.18),0_4px_8px_-2px_rgba(16,24,40,0.06)] hover:-translate-y-0.5 flex flex-col gap-gutter-sm disabled:opacity-60 transition-all duration-state-change">
                     <div className="flex items-center justify-between">
-                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-surface-subtle border border-border-hairline font-label text-label-sm text-on-surface-secondary"><Icon name={c.icon} className={`text-[14px] ${c.color}`} /><span>{tr(c.tag.vi, c.tag.en)}</span></span>
-                      <Icon name="north_east" className="text-[16px] text-on-surface-muted group-hover:text-on-surface" />
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-surface border border-primary-border font-label text-label-sm text-on-surface-secondary"><Icon name={c.icon} className={`text-[14px] ${c.color}`} /><span>{tr(c.tag.vi, c.tag.en)}</span></span>
+                      <Icon name="north_east" className="text-[16px] text-on-surface-muted group-hover:text-fpt-orange transition-colors duration-state-change" />
                     </div>
                     <h2 className="font-headline text-headline-sm text-on-surface">{title}</h2>
                     <p className="font-body text-body-md text-on-surface-secondary text-pretty">{q}</p>
@@ -286,7 +306,7 @@ export function ChatbotPage() {
             </section>
           ) : (
             <section aria-label={tr('Hội thoại', 'Conversation')} className="flex-1 flex flex-col gap-gutter-md py-gutter-md">
-              {items.map((m) => <Bubble key={m.messageId} m={m} onOpenCitation={setViewingCitation} />)}
+              {items.map((m) => <Bubble key={m.messageId} m={m} onOpenCitation={(citation) => setViewingSource({ citation, answerText: m.messageText })} />)}
               {pending && <>
                 <div className="flex justify-end"><div className="bg-fpt-blue text-on-primary rounded-lg px-gutter-md py-3 max-w-[78%] font-body text-body-md text-pretty">{pending}</div></div>
                 <div className="flex items-center gap-gutter-sm text-on-surface-muted text-body-md"><Icon name="progress_activity" className="animate-spin" />{tr('Trợ lý đang trả lời…', 'Assistant is replying…')}</div>
@@ -297,10 +317,10 @@ export function ChatbotPage() {
         </div>
         <div className="shrink-0 px-page-margin pb-gutter-md pt-gutter-sm bg-surface-canvas">
           <div className="w-full max-w-[820px] mx-auto flex flex-col gap-gutter-xs">
-            <form className="bg-surface border border-border-steel rounded-xl px-gutter-md py-2 flex items-center gap-gutter-sm shadow-[0_1px_2px_rgba(16,24,40,0.04)] focus-within:border-fpt-blue transition-colors duration-state-change" onSubmit={(e) => { e.preventDefault(); if (!busy && cooldown === 0) submit(text) }}>
+            <form className="bg-surface border border-border-steel rounded-xl px-gutter-md py-2 flex items-center gap-gutter-sm shadow-[0_1px_2px_rgba(16,24,40,0.04)] focus-within:border-fpt-orange transition-colors duration-state-change" onSubmit={(e) => { e.preventDefault(); if (!busy && cooldown === 0) submit(text) }}>
               <input type="text" className="flex-1 bg-transparent border-0 p-1.5 font-body text-body-md text-on-surface placeholder:text-on-surface-muted focus:outline-none focus:ring-0" placeholder={tr('Nhập câu hỏi của bạn về quy chế OJT, điều kiện FAP, lịch trình...', 'Ask about OJT policies, FAP eligibility, schedules...')} value={text} disabled={busy || !sessionId} maxLength={1100}
                 onChange={(e) => { setText(e.target.value); setFieldErr('') }} />
-              <button type="submit" aria-label={tr('Gửi câu hỏi', 'Send question')} disabled={!sessionId || busy || cooldown > 0} className="inline-flex items-center justify-center min-w-9 h-9 px-1 rounded bg-surface-subtle border border-border-hairline text-on-surface-secondary hover:bg-fpt-blue hover:text-on-primary hover:border-fpt-blue disabled:opacity-50 transition-colors duration-state-change">
+              <button type="submit" aria-label={tr('Gửi câu hỏi', 'Send question')} disabled={!sessionId || busy || cooldown > 0} className="inline-flex items-center justify-center min-w-9 h-9 px-1 rounded bg-surface-subtle border border-border-hairline text-on-surface-secondary hover:bg-fpt-orange hover:text-on-primary hover:border-fpt-orange disabled:opacity-50 transition-colors duration-state-change">
                 {busy ? <Icon name="progress_activity" className="animate-spin text-[18px]" /> : cooldown > 0 ? <span className="text-label-sm px-1.5">{cooldown}s</span> : <Icon name="send" className="text-[18px]" />}
               </button>
             </form>
@@ -311,7 +331,7 @@ export function ChatbotPage() {
       <Modal
         open={!!viewingCitation}
         title={docDetail.data?.documentTitle ?? viewingCitation?.documentTitle ?? tr('Tài liệu nguồn', 'Source document')}
-        onClose={() => setViewingCitation(null)}
+        onClose={() => setViewingSource(null)}
         maxWidth={960}
         footer={
           <div className="flex items-center gap-gutter-sm">
@@ -325,57 +345,139 @@ export function ChatbotPage() {
                 <span>{tr('Tải tệp gốc', 'Download file')}</span>
               </a>
             )}
-            <Button variant="secondary" size="sm" onClick={() => setViewingCitation(null)}>{tr('Đóng', 'Close')}</Button>
+            <Button variant="secondary" size="sm" onClick={() => setViewingSource(null)}>{tr('Đóng', 'Close')}</Button>
           </div>
         }
       >
         <div className="flex flex-col gap-gutter-sm">
-          <div className="flex flex-wrap items-center gap-gutter-xs text-label-sm text-on-surface-secondary">
-            <Pill tone="info">{docDetail.data?.documentType ?? 'DOCUMENT'}</Pill>
-            {docDetail.data?.applicableTermCode && <Pill>{docDetail.data.applicableTermCode}</Pill>}
-            <span>{tr('Nguồn:', 'Source:')} {docDetail.data?.sourceName ?? viewingCitation?.sourceName}</span>
-            {docDetail.data?.fileName && <span className="text-on-surface-muted">· {docDetail.data.fileName}</span>}
-          </div>
-          {docDetail.isLoading || (fileLoading && !fileBlobUrl && (docDetail.data?.viewType === 'pdf' || docDetail.data?.viewType === 'image')) ? (
-            <Skeleton rows={5} />
-          ) : docDetail.isError ? (
-            <Banner tone="warning">{tr('Không thể tải nội dung chi tiết tài liệu lúc này.', 'Unable to load document content right now.')}</Banner>
-          ) : docDetail.data?.viewType === 'pdf' && fileBlobUrl ? (
-            <iframe
-              src={fileBlobUrl}
-              title={docDetail.data.documentTitle}
-              className="w-full h-[70vh] rounded border border-border-hairline bg-white"
-            />
-          ) : docDetail.data?.viewType === 'image' && fileBlobUrl ? (
-            <div className="max-h-[70vh] overflow-auto rounded border border-border-hairline bg-surface-subtle p-2 flex justify-center">
-              <img src={fileBlobUrl} alt={docDetail.data.documentTitle} className="max-h-[66vh] w-auto object-contain rounded" />
-            </div>
-          ) : docDetail.data?.viewType === 'excel' && docDetail.data.tableRows?.length ? (
-            <div className="max-h-[65vh] overflow-auto rounded border border-border-hairline bg-white">
-              <table className="w-full border-collapse text-left text-body-md">
-                <tbody>
-                  {docDetail.data.tableRows.map((row, rIdx) => {
-                    const isHeader = rIdx === 0 || (row[0] === 'STT' && rIdx <= 3)
+          {(() => {
+            const srcName = docDetail.data?.sourceName ?? viewingCitation?.sourceName ?? ''
+            const fName = docDetail.data?.fileName
+            return (
+              <div className="flex flex-col gap-0.5 text-label-sm text-on-surface-secondary">
+                <div>
+                  <span>{tr('Nguồn:', 'Source:')} {srcName}</span>
+                  {fName && fName !== srcName && <span className="text-on-surface-muted"> · {fName}</span>}
+                </div>
+                {docDetail.data?.viewType === 'pdf' && highlightMeta?.page && (
+                  <p className="text-on-primary-tint font-label">
+                    {highlightMeta.count
+                      ? tr(`AI đã khoanh vùng ${highlightMeta.count} đoạn liên quan tại Trang ${highlightMeta.page}.`, `AI highlighted ${highlightMeta.count} relevant sections on Page ${highlightMeta.page}.`)
+                      : tr(`AI đang mở tại Trang ${highlightMeta.page}.`, `AI opened at Page ${highlightMeta.page}.`)}
+                  </p>
+                )}
+              </div>
+            )
+          })()}
+          {(() => {
+            const faqNum = extractFaqNumber(docDetail.data?.documentTitle ?? viewingCitation?.documentTitle ?? '')
+            const keywords = extractHighlightKeywords(viewingSource?.answerText ?? '')
+            matchedRowRef.current = null
+            matchedBlockRef.current = null
+            let firstRowAssigned = false
+            let firstBlockAssigned = false
+
+            if (docDetail.isLoading || (fileLoading && !fileBlobUrl && (docDetail.data?.viewType === 'pdf' || docDetail.data?.viewType === 'image'))) {
+              return <Skeleton rows={5} />
+            }
+            if (docDetail.isError) {
+              return <Banner tone="warning">{tr('Không thể tải nội dung chi tiết tài liệu lúc này.', 'Unable to load document content right now.')}</Banner>
+            }
+            if (docDetail.data?.viewType === 'pdf' && fileBlobUrl) {
+              const pdfSrc = highlightMeta?.page ? `${fileBlobUrl}#page=${highlightMeta.page}` : fileBlobUrl
+              return (
+                <iframe
+                  key={pdfSrc}
+                  src={pdfSrc}
+                  title={docDetail.data.documentTitle}
+                  className="w-full h-[68vh] rounded border border-border-hairline bg-white"
+                />
+              )
+            }
+            if (docDetail.data?.viewType === 'image' && fileBlobUrl) {
+              return (
+                <div className="max-h-[70vh] overflow-auto rounded border border-border-hairline bg-surface-subtle p-2 flex justify-center">
+                  <img src={fileBlobUrl} alt={docDetail.data.documentTitle} className="max-h-[66vh] w-auto object-contain rounded" />
+                </div>
+              )
+            }
+            if (docDetail.data?.viewType === 'excel' && docDetail.data.tableRows?.length) {
+              return (
+                <div className="max-h-[65vh] overflow-auto rounded border border-border-hairline bg-white">
+                  <table className="w-full border-collapse text-left text-body-md">
+                    <tbody>
+                      {docDetail.data.tableRows.map((row, rIdx) => {
+                        const isHeader = rIdx === 0 || (row[0] === 'STT' && rIdx <= 3)
+                        const firstCell = (row[0] ?? '').trim()
+                        const isMatched = !isHeader && (
+                          faqNum !== null
+                            ? /^\d+(?:\.0+)?$/.test(firstCell) && parseInt(firstCell, 10) === faqNum
+                            : keywords.length > 0 && keywords.some((kw) => row.join(' ').toLowerCase().includes(kw))
+                        )
+                        const assignRef = isMatched && !firstRowAssigned ? ((el: HTMLTableRowElement | null) => { matchedRowRef.current = el }) : undefined
+                        if (isMatched && !firstRowAssigned) firstRowAssigned = true
+                        return (
+                          <tr
+                            key={rIdx}
+                            ref={assignRef}
+                            className={
+                              isHeader
+                                ? 'bg-surface-subtle font-semibold sticky top-0 z-10'
+                                : isMatched
+                                  ? 'bg-primary-tint outline outline-2 -outline-offset-2 outline-fpt-orange relative z-[1]'
+                                  : rIdx % 2 === 0 ? 'bg-white' : 'bg-surface-app/40'
+                            }
+                          >
+                            {row.map((cell, cIdx) => (
+                              <td key={cIdx} className="border border-border-hairline px-3 py-2 align-top whitespace-pre-wrap text-on-surface">
+                                {isMatched && cIdx === 0 && (
+                                  <div className="mb-1">
+                                    <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-fpt-orange text-on-primary font-label text-[10px] leading-none uppercase">
+                                      {tr('Trích dẫn', 'Cited')}
+                                    </span>
+                                  </div>
+                                )}
+                                {cell}
+                              </td>
+                            ))}
+                          </tr>
+                        )
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )
+            }
+            if (docDetail.data?.contentText) {
+              const sections = docDetail.data.contentText.split(/\n{2,}/)
+              return (
+                <div className="max-h-[65vh] overflow-y-auto rounded border border-border-hairline bg-surface-subtle p-gutter-md flex flex-col gap-gutter-sm">
+                  {sections.map((sec, sIdx) => {
+                    const isMatched = keywords.length > 0 && keywords.some((kw) => sec.toLowerCase().includes(kw))
+                    const assignRef = isMatched && !firstBlockAssigned ? ((el: HTMLDivElement | null) => { matchedBlockRef.current = el }) : undefined
+                    if (isMatched && !firstBlockAssigned) firstBlockAssigned = true
                     return (
-                      <tr key={rIdx} className={isHeader ? 'bg-surface-subtle font-semibold sticky top-0 z-10' : rIdx % 2 === 0 ? 'bg-white' : 'bg-surface-app/40'}>
-                        {row.map((cell, cIdx) => (
-                          <td key={cIdx} className="border border-border-hairline px-3 py-2 align-top whitespace-pre-wrap text-on-surface">
-                            {cell}
-                          </td>
-                        ))}
-                      </tr>
+                      <div
+                        key={sIdx}
+                        ref={assignRef}
+                        className={isMatched ? 'rounded-md border-2 border-fpt-orange bg-primary-tint/70 p-gutter-sm' : ''}
+                      >
+                        {isMatched && (
+                          <div className="mb-1">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-fpt-orange text-on-primary font-label text-[11px] uppercase">
+                              {tr('Vùng dữ liệu trích dẫn', 'Cited excerpt')}
+                            </span>
+                          </div>
+                        )}
+                        <FormattedMessage text={sec} />
+                      </div>
                     )
                   })}
-                </tbody>
-              </table>
-            </div>
-          ) : docDetail.data?.contentText ? (
-            <div className="max-h-[65vh] overflow-y-auto rounded border border-border-hairline bg-surface-subtle p-gutter-md">
-              <FormattedMessage text={docDetail.data.contentText} />
-            </div>
-          ) : (
-            <p className="text-body-md text-on-surface-muted">{tr('Không có nội dung hiển thị cho tài liệu này.', 'No preview available for this document.')}</p>
-          )}
+                </div>
+              )
+            }
+            return <p className="text-body-md text-on-surface-muted">{tr('Không có nội dung hiển thị cho tài liệu này.', 'No preview available for this document.')}</p>
+          })()}
         </div>
       </Modal>
     </div>
@@ -396,23 +498,38 @@ function SessionItem({
   onDelete: () => void
 }) {
   const { tr } = useI18n()
+  const [hoverPos, setHoverPos] = useState<{ top: number; left: number } | null>(null)
   return (
-    <div className={`group flex items-center gap-1 rounded px-2 py-1.5 transition-colors duration-state-change ${active ? 'bg-surface-subtle text-on-surface-body' : 'text-on-surface-secondary hover:bg-surface-subtle/60'}`}>
+    <div
+      onMouseEnter={(e) => {
+        const r = e.currentTarget.getBoundingClientRect()
+        setHoverPos({ top: r.top + r.height / 2, left: r.right + 10 })
+      }}
+      onMouseLeave={() => setHoverPos(null)}
+      className={`group flex items-center gap-1 rounded px-2 py-1.5 border transition-all duration-150 ease-out hover:-translate-y-0.5 hover:shadow-[0_4px_12px_-2px_rgba(16,24,40,0.08)] ${active ? 'bg-primary-tint/80 border-primary-border/70 text-on-surface' : 'border-transparent text-on-surface-secondary hover:bg-surface hover:border-primary-border/70 hover:text-on-surface'}`}
+    >
       <button
         type="button"
         onClick={onSelect}
-        title={s.title}
-        className="flex-1 min-w-0 text-left text-body-md truncate"
+        className="flex-1 min-w-0 text-left text-body-md truncate transition-transform duration-150 group-hover:translate-x-0.5"
       >
         {s.title}
       </button>
+      {hoverPos && (
+        <div
+          style={{ top: hoverPos.top, left: hoverPos.left }}
+          className="fixed z-50 -translate-y-1/2 pointer-events-none max-w-[320px] rounded bg-surface border border-primary-border px-3 py-2 shadow-[0_10px_25px_-5px_rgba(16,24,40,0.12),0_4px_10px_-4px_rgba(243,112,33,0.16)] text-body-md font-medium text-on-surface leading-snug"
+        >
+          {s.title}
+        </div>
+      )}
       <div className={`flex items-center gap-0.5 shrink-0 ${s.pinned || active ? 'opacity-100' : 'opacity-0 group-hover:opacity-100 focus-within:opacity-100'} transition-opacity`}>
         <button
           type="button"
           onClick={(e) => { e.stopPropagation(); onTogglePin() }}
           aria-label={s.pinned ? tr('Bỏ ghim cuộc trò chuyện', 'Unpin conversation') : tr('Ghim cuộc trò chuyện', 'Pin conversation')}
           title={s.pinned ? tr('Bỏ ghim', 'Unpin') : tr('Ghim', 'Pin')}
-          className={`inline-flex items-center justify-center w-6 h-6 rounded hover:bg-surface ${s.pinned ? 'text-fpt-blue' : 'text-on-surface-muted hover:text-on-surface'}`}
+          className={`inline-flex items-center justify-center w-6 h-6 rounded hover:bg-surface ${s.pinned ? 'text-fpt-orange' : 'text-on-surface-muted hover:text-on-surface'}`}
         >
           <Icon name="push_pin" className="text-[15px]" />
         </button>
@@ -428,6 +545,27 @@ function SessionItem({
       </div>
     </div>
   )
+}
+
+function extractFaqNumber(title: string): number | null {
+  const m = title.match(/FAQ\s*#?\s*(\d+)/i)
+  return m ? parseInt(m[1], 10) : null
+}
+
+function extractHighlightKeywords(answerText: string): string[] {
+  const kws: string[] = []
+  const boldRe = /\*\*([^*]+)\*\*/g
+  let m: RegExpExecArray | null
+  while ((m = boldRe.exec(answerText)) !== null) {
+    const k = m[1].trim().toLowerCase()
+    if (k.length >= 2) kws.push(k)
+  }
+  const numRe = /\b(\d+%|\d+\s*(?:tuần|giờ|ngày|lần)|[A-Z]{2,4}\d{3})\b/g
+  while ((m = numRe.exec(answerText)) !== null) {
+    const k = m[1].trim().toLowerCase()
+    if (!kws.includes(k)) kws.push(k)
+  }
+  return kws.slice(0, 8)
 }
 
 function renderInline(text: string): (string | JSX.Element)[] {
@@ -522,12 +660,19 @@ function Bubble({ m, onOpenCitation }: { m: Msg; onOpenCitation: (c: Citation) =
   const { tr } = useI18n()
   const [showSources, setShowSources] = useState(false)
   const mine = m.senderRole === 'STUDENT'
-  if (mine) return <div className="flex justify-end"><div className="bg-fpt-blue text-on-primary rounded-lg px-gutter-md py-3 max-w-[78%] font-body text-body-md text-pretty whitespace-pre-wrap">{m.messageText}</div></div>
+  if (mine) {
+    return (
+      <div className="flex flex-col items-end gap-1">
+        <div className="bg-fpt-blue text-on-primary rounded-lg px-gutter-md py-3 max-w-[78%] font-body text-body-md text-pretty whitespace-pre-wrap">{m.messageText}</div>
+        <span className="text-label-sm text-on-surface-muted px-1">{fmtDateTime(m.sentAt)}</span>
+      </div>
+    )
+  }
   const sys = m.senderRole === 'QHDN' || m.senderRole === 'ADMIN'
   return (
     <div className="flex items-start gap-gutter-sm max-w-[85%]">
-      <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-surface border border-border-hairline text-fpt-blue shrink-0 mt-0.5"><Icon name={sys ? 'support_agent' : 'auto_awesome'} className="text-[18px]" /></span>
-      <div className="bg-surface border border-border-hairline rounded-lg p-gutter-md shadow-[0_1px_2px_rgba(16,24,40,0.04)] flex flex-col gap-gutter-sm min-w-0">
+      <span className={`inline-flex items-center justify-center w-8 h-8 rounded-full border shrink-0 mt-0.5 ${sys ? 'bg-success-bg border-success-border text-fpt-green' : 'bg-info-bg border-info-border text-fpt-blue'}`}><Icon name={sys ? 'support_agent' : 'auto_awesome'} className="text-[18px]" /></span>
+      <div className="bg-surface border border-border-warm rounded-lg p-gutter-md shadow-[0_1px_2px_rgba(16,24,40,0.04)] flex flex-col gap-gutter-sm min-w-0">
         {sys && <div><Pill tone="info">{tr('P. QHDN trả lời', 'Industry Relations reply')}</Pill></div>}
         <FormattedMessage text={m.messageText} />
         {m.isEscalated && <div><Pill tone="warning">{tr('Đã chuyển P. QHDN xử lý', 'Escalated to Industry Relations')}</Pill></div>}
@@ -538,7 +683,7 @@ function Bubble({ m, onOpenCitation }: { m: Msg; onOpenCitation: (c: Citation) =
                 type="button"
                 onClick={() => setShowSources((v) => !v)}
                 aria-expanded={showSources}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-surface-subtle border border-border-hairline hover:border-fpt-blue/50 text-on-surface-secondary hover:text-on-surface font-label text-label-sm transition-colors duration-state-change"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-surface-subtle border border-border-hairline hover:border-fpt-orange/60 text-on-surface-secondary hover:text-primary font-label text-label-sm transition-colors duration-state-change"
               >
                 <Icon name="menu_book" className="text-[14px]" />
                 <span>{showSources ? tr('Ẩn nguồn', 'Hide sources') : tr(`Xem nguồn (${m.citations.length})`, `Show sources (${m.citations.length})`)}</span>
@@ -553,7 +698,7 @@ function Bubble({ m, onOpenCitation }: { m: Msg; onOpenCitation: (c: Citation) =
                     type="button"
                     onClick={() => onOpenCitation(c)}
                     title={tr('Bấm để xem nội dung tài liệu', 'Click to view document content')}
-                    className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-surface-subtle border border-border-hairline hover:border-fpt-blue hover:text-fpt-blue text-on-surface-secondary font-label text-label-sm transition-colors duration-state-change text-left"
+                    className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-surface-subtle border border-border-hairline hover:border-fpt-orange hover:text-primary text-on-surface-secondary font-label text-label-sm transition-colors duration-state-change text-left"
                   >
                     <Icon name="description" className="text-[14px] shrink-0" />
                     <span>{c.documentTitle}</span>

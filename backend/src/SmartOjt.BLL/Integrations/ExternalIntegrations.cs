@@ -366,7 +366,7 @@ public class AiServiceClient : IAiClient
                 "Dịch vụ AI chưa sẵn sàng hoặc chưa cấu hình kết nối nội bộ; đang kích hoạt chế độ dự phòng.");
 
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        cts.CancelAfter(TimeSpan.FromSeconds(Math.Max(1, timeoutSeconds)));
+        cts.CancelAfter(TimeSpan.FromSeconds(Math.Max(45, timeoutSeconds)));
 
         using var req = new HttpRequestMessage(System.Net.Http.HttpMethod.Post, $"{baseUrl.TrimEnd('/')}/{internalPath.TrimStart('/')}");
         req.Headers.Add("X-Internal-Key", internalKey);
@@ -396,6 +396,38 @@ public class AiServiceClient : IAiClient
         catch (Exception ex)
         {
             throw new BusinessException(503, ErrorCodes.AiServiceFallbackActive, $"Không thể kết nối AI-Service ({ex.Message}); đang kích hoạt chế độ dự phòng.");
+        }
+    }
+
+    public async Task<(byte[] Bytes, string? HighlightPage, string? HighlightCount)> PostInternalPdfAsync<TRequest>(
+        string internalPath, TRequest payload, int timeoutSeconds, CancellationToken cancellationToken = default)
+    {
+        var baseUrl = _config["AiService:Url"];
+        var internalKey = _config["AiService:InternalApiKey"];
+        if (string.IsNullOrWhiteSpace(baseUrl) || string.IsNullOrWhiteSpace(internalKey))
+            throw new BusinessException(503, ErrorCodes.AiServiceFallbackActive, "AI-Service chưa cấu hình.");
+
+        using var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        cts.CancelAfter(TimeSpan.FromSeconds(Math.Max(30, timeoutSeconds)));
+
+        using var req = new HttpRequestMessage(System.Net.Http.HttpMethod.Post, $"{baseUrl.TrimEnd('/')}/{internalPath.TrimStart('/')}");
+        req.Headers.Add("X-Internal-Key", internalKey);
+        req.Content = JsonContent.Create(payload);
+
+        try
+        {
+            using var res = await _http.SendAsync(req, cts.Token);
+            if (!res.IsSuccessStatusCode)
+                throw new BusinessException(503, ErrorCodes.AiServiceFallbackActive, $"AI-Service phản hồi lỗi ({(int)res.StatusCode}).");
+            var bytes = await res.Content.ReadAsByteArrayAsync(cts.Token);
+            var page = res.Headers.TryGetValues("X-Highlight-Page", out var pVals) ? pVals.FirstOrDefault() : null;
+            var cnt = res.Headers.TryGetValues("X-Highlight-Count", out var cVals) ? cVals.FirstOrDefault() : null;
+            return (bytes, page, cnt);
+        }
+        catch (BusinessException) { throw; }
+        catch (Exception ex)
+        {
+            throw new BusinessException(503, ErrorCodes.AiServiceFallbackActive, $"Không thể kết nối AI-Service ({ex.Message}).");
         }
     }
 }

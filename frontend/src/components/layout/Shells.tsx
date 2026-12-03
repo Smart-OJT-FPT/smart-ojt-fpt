@@ -69,6 +69,7 @@ const NAV: Record<Role, NavItem[]> = {
     { to: '/student', vi: 'Giới thiệu', en: 'Overview', end: true },
     { to: '/student/jobs', vi: 'Tìm vị trí', en: 'Find Jobs' },
     { to: '/student/applications', vi: 'Đơn ứng tuyển', en: 'Applications' },
+    { to: '/student/proposals', vi: 'Đề xuất OJT', en: 'Propose OJT' },
     { to: '/student/interviews', vi: 'Phỏng vấn & AI', en: 'Interviews & AI', also: ['/student/offers'] },
     { to: '/student/chatbot', vi: 'Trợ lý OJT', en: 'OJT Chatbot' },
   ],

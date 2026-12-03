@@ -24,7 +24,7 @@ public sealed class PostingService : IPostingService
     }
 
     public async Task<PagedResult<PostingSearchItemDto>> SearchPostingsAsync(
-        int page, int pageSize, string? keyword, int? majorId, int? skillId, string? workMode, bool? hasAllowance, bool? onlyRemainingQuota, CancellationToken ct = default)
+        int page, int pageSize, string? keyword, int? majorId, int? skillId, string? workMode, bool? hasAllowance, bool? onlyRemainingQuota, int? organizationId = null, CancellationToken ct = default)
     {
         if (page < 1 || pageSize is < 1 or > 100)
             throw new BusinessException(400, ErrorCodes.Validation, "Tham số phân trang không hợp lệ.");
@@ -63,6 +63,9 @@ public sealed class PostingService : IPostingService
 
         if (hasAllowance.HasValue)
             query = query.Where(p => p.HasAllowance == hasAllowance.Value);
+
+        if (organizationId.HasValue && organizationId.Value > 0)
+            query = query.Where(p => p.OrganizationId == organizationId.Value);
 
         var rawItems = await query
             .OrderByDescending(p => p.PublishedAt ?? p.CreatedAt)

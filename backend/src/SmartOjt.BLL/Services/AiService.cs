@@ -1166,6 +1166,33 @@ public sealed class AiService : IAiService
         return (fullPath, contentType, fileName);
     }
 
+    public async Task<(byte[]? Bytes, string FullPath, string ContentType, string FileName, string? HighlightPage, string? HighlightCount)> GetKnowledgeDocumentHighlightedFileAsync(int documentId, string? queryText, CancellationToken ct = default)
+    {
+        var doc = await _db.KnowledgeDocuments.AsNoTracking()
+            .FirstOrDefaultAsync(d => d.KnowledgeDocumentId == documentId && d.DeletedAt == null && d.IsActive, ct)
+            ?? throw new BusinessException(404, ErrorCodes.NotFound, "Không tìm thấy tài liệu.");
+        var (fullPath, contentType, fileName, _) = ResolveSourceFile(doc, queryText);
+        if (fullPath is null)
+            throw new BusinessException(404, ErrorCodes.NotFound, "Không tìm thấy tệp gốc của tài liệu.");
+        if (string.IsNullOrWhiteSpace(queryText) || !string.Equals(contentType, "application/pdf", StringComparison.OrdinalIgnoreCase))
+            return (null, fullPath, contentType, fileName, null, null);
+
+        try
+        {
+            var timeout = await _config.GetSystemIntAsync("AI_CALL_TIMEOUT_SECONDS", 15, ct);
+            var (bytes, page, cnt) = await _aiClient.PostInternalPdfAsync(
+                "/internal/knowledge/highlight-pdf",
+                new { filePath = fullPath, queryText },
+                timeout,
+                ct);
+            return (bytes, fullPath, contentType, fileName, page, cnt);
+        }
+        catch (BusinessException ex) when (ex.ErrorCode == ErrorCodes.AiServiceFallbackActive)
+        {
+            return (null, fullPath, contentType, fileName, null, null);
+        }
+    }
+
     private static string? FindDriveRoot()
     {
         var dir = new DirectoryInfo(Directory.GetCurrentDirectory());
@@ -1177,7 +1204,7 @@ public sealed class AiService : IAiService
         return null;
     }
 
-    private (string? FullPath, string ContentType, string FileName, string ViewType) ResolveSourceFile(KnowledgeDocument doc)
+    private (string? FullPath, string ContentType, string FileName, string ViewType) ResolveSourceFile(KnowledgeDocument doc, string? queryText = null)
     {
         var drive = FindDriveRoot();
         var vp = doc.VectorPointId ?? "";
@@ -1186,6 +1213,18 @@ public sealed class AiService : IAiService
         string? path = null;
         if (drive is not null)
         {
+            var gmailDir = Path.Combine(Path.GetDirectoryName(drive)!, "1. Gmail");
+            static string? FindGmailPdf(string dir, params string[] needles)
+            {
+                if (!Directory.Exists(dir)) return null;
+                foreach (var f in Directory.GetFiles(dir, "*.pdf"))
+                {
+                    var name = Path.GetFileName(f).Normalize(System.Text.NormalizationForm.FormC);
+                    if (needles.All(n => name.Contains(n, StringComparison.OrdinalIgnoreCase))) return f;
+                }
+                return null;
+            }
+
             if (sp.StartsWith("drive/dn_ojt/", StringComparison.OrdinalIgnoreCase))
             {
                 var name = sp["drive/dn_ojt/".Length..];
@@ -1199,6 +1238,25 @@ public sealed class AiService : IAiService
                 path = Path.Combine(drive, "OJT UPDATE", "TÀI LIỆU VÀ FORM ĐÁNH GIÁ OJT", "ĐÁNH GIÁ CUỐI KỲ SV OJT.xlsx");
             else if (vp == "vec-kdoc-ann-01")
                 path = Path.Combine(drive, "OJT UPDATE", "Timeline OJT.jpg");
+            else if (vp == "vec-kdoc-ann-02")
+                path = FindGmailPdf(gmailDir, "ORIENTATION");
+            else if (vp == "vec-kdoc-ann-03")
+                path = FindGmailPdf(gmailDir, "SPRING 2027", "ĐĂNG KÝ DOANH NGHIỆP") ?? FindGmailPdf(gmailDir, "ĐĂNG KÝ DOANH NGHIỆP");
+            else if (vp == "vec-kdoc-ann-gmail-all" || sp.Contains("EXTRACTED_GMAIL", StringComparison.OrdinalIgnoreCase))
+            {
+                var q = (queryText ?? "").Normalize(System.Text.NormalizationForm.FormC);
+                if (q.Contains("orientation", StringComparison.OrdinalIgnoreCase) || q.Contains("định hướng", StringComparison.OrdinalIgnoreCase))
+                    path = FindGmailPdf(gmailDir, "ORIENTATION");
+                else if (q.Contains("philippines", StringComparison.OrdinalIgnoreCase))
+                    path = FindGmailPdf(gmailDir, "Philippines");
+                else if (q.Contains("pass môn", StringComparison.OrdinalIgnoreCase) || q.Contains("dự kiến đủ điều kiện", StringComparison.OrdinalIgnoreCase))
+                    path = FindGmailPdf(gmailDir, "dự kiến đủ điều kiện");
+                else if (q.Contains("90%", StringComparison.OrdinalIgnoreCase) || q.Contains("JPD133", StringComparison.OrdinalIgnoreCase) || q.Contains("điều kiện", StringComparison.OrdinalIgnoreCase))
+                    path = FindGmailPdf(gmailDir, "Điều kiện chuyển giai đoạn");
+                else if (q.Contains("đối tác chiến lược", StringComparison.OrdinalIgnoreCase) || q.Contains("04 đơn vị", StringComparison.OrdinalIgnoreCase))
+                    path = FindGmailPdf(gmailDir, "04 ĐƠN VỊ");
+                path ??= FindGmailPdf(gmailDir, "[OJT SPRING 2027] ĐĂNG KÝ DOANH NGHIỆP") ?? FindGmailPdf(gmailDir, "ĐĂNG KÝ DOANH NGHIỆP");
+            }
             else if (vp == "vec-kdoc-reg-02")
                 path = Path.Combine(drive, "OJT UPDATE", "FORM ĐƠN ĐỀ XUẤT DOANH NGHIỆP", "BIÊN BẢN THỎA THUẬN OJT- MOU.docx");
         }

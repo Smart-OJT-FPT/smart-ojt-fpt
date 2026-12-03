@@ -47,4 +47,5 @@ public interface IFapGateway
 public interface IAiClient
 {
     Task<TResponse> PostInternalAsync<TRequest, TResponse>(string internalPath, TRequest payload, int timeoutSeconds, CancellationToken cancellationToken = default);
+    Task<(byte[] Bytes, string? HighlightPage, string? HighlightCount)> PostInternalPdfAsync<TRequest>(string internalPath, TRequest payload, int timeoutSeconds, CancellationToken cancellationToken = default);
 }

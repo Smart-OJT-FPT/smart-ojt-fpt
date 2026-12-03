@@ -40,6 +40,8 @@ public class AppDbContext : DbContext
     public DbSet<CvSkill> CvSkills => Set<CvSkill>();
     public DbSet<InterviewOrganizationMember> InterviewOrganizationMembers => Set<InterviewOrganizationMember>();
     public DbSet<ChatMessageKnowledgeDocument> ChatMessageKnowledgeDocuments => Set<ChatMessageKnowledgeDocument>();
+    public DbSet<EnterpriseProposal> EnterpriseProposals => Set<EnterpriseProposal>();
+    public DbSet<EnterpriseProposalDocument> EnterpriseProposalDocuments => Set<EnterpriseProposalDocument>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -72,6 +74,8 @@ public class AppDbContext : DbContext
         modelBuilder.ApplyConfiguration(new CvSkillConfiguration());
         modelBuilder.ApplyConfiguration(new InterviewOrganizationMemberConfiguration());
         modelBuilder.ApplyConfiguration(new ChatMessageKnowledgeDocumentConfiguration());
+        modelBuilder.ApplyConfiguration(new EnterpriseProposalConfiguration());
+        modelBuilder.ApplyConfiguration(new EnterpriseProposalDocumentConfiguration());
 
         modelBuilder.Entity<Account>()
             .HasOne(a => a.StudentProfile)
@@ -99,6 +103,15 @@ public class AppDbContext : DbContext
             .HasOne(e => e.OjtTerm).WithMany().HasForeignKey(e => e.OjtTermId);
         modelBuilder.Entity<TermEnrollment>()
             .HasOne(e => e.PlacedApplication).WithMany().HasForeignKey(e => e.PlacedApplicationId);
+        modelBuilder.Entity<TermEnrollment>()
+            .HasOne(e => e.PlacedProposal).WithMany().HasForeignKey(e => e.PlacedProposalId);
+
+        modelBuilder.Entity<EnterpriseProposal>()
+            .HasOne(p => p.TermEnrollment).WithMany().HasForeignKey(p => p.TermEnrollmentId);
+        modelBuilder.Entity<EnterpriseProposal>()
+            .HasOne(p => p.ReviewedByAccount).WithMany().HasForeignKey(p => p.ReviewedByAccountId);
+        modelBuilder.Entity<EnterpriseProposalDocument>()
+            .HasOne(d => d.EnterpriseProposal).WithMany(p => p.Documents).HasForeignKey(d => d.EnterpriseProposalId);
 
         modelBuilder.Entity<JobPosting>()
             .HasOne(p => p.Organization).WithMany(o => o.JobPostings).HasForeignKey(p => p.OrganizationId);

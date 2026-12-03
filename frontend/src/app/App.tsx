@@ -5,6 +5,7 @@ import { Empty, PageHeader } from '../components/ui'
 import { ChangePasswordPage, LoginPage } from '../features/auth/pages'
 import { OrgRegisterPage } from '../features/auth/OrgRegister'
 import * as S from '../features/student/pages'
+import * as SP from '../features/student/proposals'
 import * as R from '../features/recruiter/pages'
 import * as A from '../features/admin/pages'
 import * as A2 from '../features/admin/pages2'
@@ -39,6 +40,10 @@ export function App() {
             <Route path="/student/jobs/:postingId" element={<S.JobDetailPage />} />
             <Route path="/student/applications" element={<S.ApplicationsPage />} />
             <Route path="/student/applications/:applicationId" element={<S.ApplicationDetailPage />} />
+            <Route path="/student/proposals" element={<SP.ProposalsPage />} />
+            <Route path="/student/proposals/new" element={<SP.ProposalEditorPage />} />
+            <Route path="/student/proposals/:proposalId" element={<SP.ProposalDetailPage />} />
+            <Route path="/student/proposals/:proposalId/edit" element={<SP.ProposalEditorPage />} />
             <Route path="/student/interviews" element={<S.InterviewsPage />} />
             <Route path="/student/offers" element={<S.OffersPage />} />
             <Route path="/student/chatbot" element={<ChatbotPage />} />

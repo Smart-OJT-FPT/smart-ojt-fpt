@@ -19,6 +19,13 @@ public sealed class FilesController : BaseApiController
     public IActionResult GetCv([FromQuery] string path, [FromQuery] long exp, [FromQuery] string sig)
     {
         var full = (_storage as LocalFileStorage)?.ResolveSigned(path, exp, sig);
-        return full is null ? NotFound() : PhysicalFile(full, "application/pdf");
+        if (full is null) return NotFound();
+        var mime = Path.GetExtension(full).ToLowerInvariant() switch
+        {
+            ".png" => "image/png",
+            ".jpg" or ".jpeg" => "image/jpeg",
+            _ => "application/pdf"
+        };
+        return PhysicalFile(full, mime);
     }
 }

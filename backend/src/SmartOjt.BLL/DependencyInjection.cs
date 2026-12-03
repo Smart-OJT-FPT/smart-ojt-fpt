@@ -36,6 +36,7 @@ public static class DependencyInjection
         services.AddScoped<IReportService, ReportService>();
         services.AddScoped<IKnowledgeService, KnowledgeService>();
         services.AddScoped<IHealthCheckService, HealthCheckService>();
+        services.AddScoped<IEnterpriseProposalService, EnterpriseProposalService>();
 
         // External Integrations (plan/6 §4)
         services.AddScoped<IGoogleAuthVerifier, GoogleAuthVerifier>();

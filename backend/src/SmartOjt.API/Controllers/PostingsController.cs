@@ -27,8 +27,9 @@ public sealed class PostingsController : BaseApiController
         [FromQuery] string? workMode = null,
         [FromQuery] bool? hasAllowance = null,
         [FromQuery] bool? onlyRemainingQuota = null,
+        [FromQuery] int? organizationId = null,
         CancellationToken ct = default)
-        => OkEnvelope(await _postingService.SearchPostingsAsync(page, pageSize, keyword, majorId, skillId, workMode, hasAllowance, onlyRemainingQuota, ct), "Tìm kiếm tin tuyển dụng thành công.");
+        => OkEnvelope(await _postingService.SearchPostingsAsync(page, pageSize, keyword, majorId, skillId, workMode, hasAllowance, onlyRemainingQuota, organizationId, ct), "Tìm kiếm tin tuyển dụng thành công.");
 
     /// <summary>FN-POST-02: Xem chi tiết tin tuyển dụng kèm remainingQuota (UC-05, BR-STU-SRC-002).</summary>
     [HttpGet("job-postings/{postingId:int}")]

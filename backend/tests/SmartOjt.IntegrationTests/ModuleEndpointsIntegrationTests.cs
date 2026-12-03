@@ -361,5 +361,9 @@ public sealed class MockedExternalWebFactory : WebApplicationFactory<Program>
             var parsed = JsonSerializer.Deserialize<TResponse>(json, new JsonSerializerOptions(JsonSerializerDefaults.Web))!;
             return Task.FromResult(parsed);
         }
+
+        public Task<(byte[] Bytes, string? HighlightPage, string? HighlightCount)> PostInternalPdfAsync<TRequest>(
+            string internalPath, TRequest payload, int timeoutSeconds, CancellationToken cancellationToken = default)
+            => Task.FromResult((Array.Empty<byte>(), (string?)null, (string?)null));
     }
 }

@@ -30,9 +30,7 @@ const Row = ({ children }: { children: React.ReactNode }) => <div className="fle
 export function StudentDashboard() {
   const { user } = useAuth()
   const { tr } = useI18n()
-  const offers = useQuery({ queryKey: ['my-offers'], queryFn: () => get<OfferRow[] | Paged<OfferRow>>('/students/me/offers') })
   const prof = useQuery({ queryKey: ['profile'], queryFn: () => get<any>('/students/me/profile') })
-  const openOffers = itemsOf(offers.data).filter((o) => o.offerStatus === 'OFFERED')
   const term = prof.data?.enrollment
   const feature = (to: string, icon: string, title: string, text: string, img?: string, imgPos = 'object-center') => (
     <Link to={to} key={title} className="h-full">
@@ -162,12 +160,6 @@ export function StudentDashboard() {
           </button>
         </div>
       </section>
-      {openOffers[0] && (
-        <Card className="flex items-center justify-between gap-gutter-md flex-wrap bg-primary-tint border-primary-border">
-          <div><div className="font-label text-label-lg">{openOffers[0].postingTitle}</div><div className="text-body-md text-on-surface-muted">{openOffers[0].organizationName}</div></div>
-          <Row><CountdownTimer expiresAt={openOffers[0].expiresAt} /><Link to="/student/offers"><Button size="sm">{tr('Xem lời mời', 'View Offer')}</Button></Link></Row>
-        </Card>
-      )}
       <div id="student-features" className="min-h-[calc(100vh-7rem)] flex flex-col justify-center gap-gutter-xl scroll-mt-24">
         <section aria-label={tr('Tính năng chính', 'Key Features')} className="flex flex-col gap-gutter-md">
           <h2 className="font-headline text-headline-md text-on-surface">{tr('Tính năng chính', 'Key Features')}</h2>
@@ -638,6 +630,12 @@ export function JobSearchPage() {
             </article>))}</section>
           <Pagination page={d.page} totalPages={d.totalPages} onChange={changePage} />
         </>)}</Async>
+      <Banner tone="info">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span>{tr('Bạn đã được một doanh nghiệp ngoài danh sách trường tiếp nhận thực tập OJT?', 'Already accepted by an enterprise outside the university list?')}</span>
+          <Link to="/student/proposals" className="font-label text-primary underline underline-offset-2 whitespace-nowrap">{tr('Đề xuất doanh nghiệp OJT →', 'Propose OJT Enterprise →')}</Link>
+        </div>
+      </Banner>
     </>
   )
 }
@@ -1689,7 +1687,6 @@ export function InterviewsPage() {
   const q = useQuery({ queryKey: ['my-interviews'], queryFn: () => get<InterviewRow[] | Paged<InterviewRow>>('/interviews') })
   const appsQ = useQuery({ queryKey: ['my-apps', 1, ''], queryFn: () => get<Paged<AppRow>>('/students/me/applications', { page: 1, pageSize: 50 }) })
   const offersQ = useQuery({ queryKey: ['my-offers'], queryFn: () => get<OfferRow[] | Paged<OfferRow>>('/students/me/offers') })
-  const [viewMode, setViewMode] = useState<'calendar' | 'list'>('calendar')
   const [weekStart, setWeekStart] = useState<Date>(() => startOfWeekMon(new Date()))
   const [rs, setRs] = useState<InterviewRow | null>(null)
   const [text, setText] = useState('')
@@ -1709,7 +1706,7 @@ export function InterviewsPage() {
   const weekEnd = weekDays[6]
   const dayHasItems = weekDays.map((d) => items.some((i) => isSameDay(new Date(i.startsAt), d)))
   const weekGridStyle = {
-    gridTemplateColumns: dayHasItems.map((has) => (has ? 'minmax(185px, 1.85fr)' : 'minmax(64px, 0.55fr)')).join(' '),
+    gridTemplateColumns: ['68px', ...dayHasItems.map((has) => (has ? 'minmax(175px, 1.85fr)' : 'minmax(60px, 0.55fr)'))].join(' '),
   }
   const aiStudioRef = useRef<HTMLElement | null>(null)
   const proposedCount = items.filter((i) => i.interviewStatus === 'PROPOSED').length
@@ -1734,79 +1731,31 @@ export function InterviewsPage() {
     <PageHeader title={tr('Lịch phỏng vấn & AI gợi ý đổi ca', 'Interviews & AI Reschedule')} subtitle={tr('Xác nhận lịch hẹn với doanh nghiệp hoặc chọn khung giờ thay thế không trùng lịch học.', 'Confirm your interview schedule or choose an alternative slot with no conflicts.')}
       action={<InterviewOfferTabs active="interviews" interviews={q.data ? items.length : undefined} offers={offersQ.data ? itemsOf(offersQ.data).length : undefined} />} />
 
-    {/* AI Coordination Banner */}
-    <section aria-label={tr('Trợ lý AI điều phối lịch', 'AI Schedule Coordinator')} className="rounded-xl border border-primary-border bg-gradient-to-r from-[#FFF5EC] via-[#FFF9F4] to-[#FFFCF9] px-gutter-lg py-gutter-md flex flex-col md:flex-row md:items-center md:justify-between gap-gutter-md">
-      <div className="flex items-start gap-3">
-        <span className="inline-flex items-center justify-center w-10 h-10 rounded-lg bg-primary text-white shrink-0 shadow-sm">
-          <Icon name="auto_awesome" className="text-[20px]" />
-        </span>
-        <div className="flex flex-col gap-0.5">
-          <div className="flex flex-wrap items-center gap-2">
-            <h2 className="font-headline text-label-lg text-on-surface">{tr('AI Điều phối Lịch Phỏng vấn', 'AI Interview Coordinator')}</h2>
-            <Chip>{tr('Kiểm trùng 2 chiều FAP & Doanh nghiệp', '2-way FAP & Company Conflict Check')}</Chip>
-          </div>
-          <p className="font-body text-body-sm text-on-surface-secondary">
-            {items.length === 0
-              ? tr('Khi doanh nghiệp gửi lịch phỏng vấn, AI sẽ tự động kiểm tra trùng lịch học và gợi ý ca phù hợp.', 'When a company proposes an interview, AI automatically checks schedule conflicts and suggests optimal slots.')
-              : tr(`Tuần này bạn có ${proposedCount} ca đề xuất cần phản hồi và ${confirmedCount} ca đã xác nhận. Chọn "Đổi ca AI" để AI tìm khung giờ trống mới.`, `You have ${proposedCount} proposed and ${confirmedCount} confirmed interviews. Click "AI Swap" on any slot to find conflict-free alternatives.`)}
-          </p>
-        </div>
-      </div>
-      {activeTarget && (
-        <Button size="sm" icon="auto_awesome" className="shrink-0 self-start md:self-center" onClick={() => selectForAi(activeTarget)}>
-          {tr('Mở AI gợi ý đổi ca', 'Open AI Reschedule')}
-        </Button>
-      )}
-    </section>
-
-    <section aria-label={tr('Lịch phỏng vấn', 'Interview schedule')} className="flex flex-col gap-gutter-md">
+    <section aria-label={tr('Lịch phỏng vấn', 'Interview schedule')} className="min-h-[calc(100vh-210px)] flex flex-col gap-gutter-md">
       <Async q={q}>{() => items.length === 0 ? <Empty text={tr('Chưa có lịch phỏng vấn', 'No interviews scheduled')} icon="event" /> : (
-        <div className="flex flex-col gap-gutter-md">
+        <div className="flex-1 flex flex-col gap-gutter-md">
           {/* Toolbar */}
           <div className={`bg-surface border border-border-warm rounded-none px-gutter-md py-2.5 ${cardShadow} flex flex-wrap items-center justify-between gap-gutter-sm`}>
-            <div className="flex flex-wrap items-center gap-2">
-              {viewMode === 'calendar' ? (
-                <>
-                  <div className="inline-flex items-center border border-border-steel bg-surface-canvas p-0.5">
-                    <button type="button" onClick={() => setWeekStart((w) => addDays(w, -7))} aria-label={tr('Tuần trước', 'Previous week')} className="w-8 h-8 inline-flex items-center justify-center hover:bg-surface-subtle text-on-surface-body"><Icon name="chevron_left" className="text-[18px]" /></button>
-                    <span className="px-3 font-label text-label-md text-on-surface tabular-nums whitespace-nowrap">
-                      {tr('Tuần', 'Week')} {fmtDdMm(weekStart)} – {fmtDdMm(weekEnd)}/{weekEnd.getFullYear()}
-                    </span>
-                    <button type="button" onClick={() => setWeekStart((w) => addDays(w, 7))} aria-label={tr('Tuần sau', 'Next week')} className="w-8 h-8 inline-flex items-center justify-center hover:bg-surface-subtle text-on-surface-body"><Icon name="chevron_right" className="text-[18px]" /></button>
-                  </div>
-                  <Button size="sm" variant="secondary" onClick={() => setWeekStart(startOfWeekMon(new Date()))}>{tr('Hôm nay', 'Today')}</Button>
-                </>
-              ) : (
-                <span className="font-label text-label-md text-on-surface-secondary">{tr(`Tổng cộng ${items.length} lịch phỏng vấn`, `${items.length} interviews total`)}</span>
-              )}
+            <div className="inline-flex items-center border border-border-steel bg-surface-canvas p-0.5">
+              <button type="button" onClick={() => setWeekStart((w) => addDays(w, -7))} aria-label={tr('Tuần trước', 'Previous week')} className="w-8 h-8 inline-flex items-center justify-center hover:bg-surface-subtle text-on-surface-body"><Icon name="chevron_left" className="text-[18px]" /></button>
+              <span className="px-3 font-label text-label-md text-on-surface tabular-nums whitespace-nowrap">
+                {tr('Tuần', 'Week')} {fmtDdMm(weekStart)} – {fmtDdMm(weekEnd)}/{weekEnd.getFullYear()}
+              </span>
+              <button type="button" onClick={() => setWeekStart((w) => addDays(w, 7))} aria-label={tr('Tuần sau', 'Next week')} className="w-8 h-8 inline-flex items-center justify-center hover:bg-surface-subtle text-on-surface-body"><Icon name="chevron_right" className="text-[18px]" /></button>
             </div>
-            <div className="flex flex-wrap items-center gap-gutter-md">
-              {viewMode === 'calendar' && (
-                <div className="hidden md:flex items-center gap-3 text-[11px] font-label text-on-surface-muted">
-                  <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-warning" />{tr('Đề xuất', 'Proposed')}</span>
-                  <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-fpt-blue" />{tr('Đã xác nhận', 'Confirmed')}</span>
-                  <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-success" />{tr('Hoàn tất', 'Completed')}</span>
-                </div>
-              )}
-              <div role="tablist" className="inline-flex items-center bg-surface-subtle border border-border-hairline p-0.5">
-                <button type="button" role="tab" aria-selected={viewMode === 'calendar'} onClick={() => setViewMode('calendar')}
-                  className={`inline-flex items-center gap-1 px-2.5 py-1 font-label text-label-sm transition-colors ${viewMode === 'calendar' ? 'bg-surface text-on-surface shadow-sm' : 'text-on-surface-muted hover:text-on-surface'}`}>
-                  <Icon name="calendar_view_week" className="text-[15px]" />{tr('Lịch tuần', 'Week')}
-                </button>
-                <button type="button" role="tab" aria-selected={viewMode === 'list'} onClick={() => setViewMode('list')}
-                  className={`inline-flex items-center gap-1 px-2.5 py-1 font-label text-label-sm transition-colors ${viewMode === 'list' ? 'bg-surface text-on-surface shadow-sm' : 'text-on-surface-muted hover:text-on-surface'}`}>
-                  <Icon name="view_agenda" className="text-[15px]" />{tr('Danh sách', 'List')}
-                </button>
-              </div>
-            </div>
+            <Button icon="auto_awesome" onClick={() => activeTarget ? selectForAi(activeTarget) : aiStudioRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
+              {tr('Gợi ý đổi lịch thông minh bằng AI', 'Smart AI Reschedule')}
+            </Button>
           </div>
 
-          {viewMode === 'calendar' ? (
-            <div className={`bg-surface border border-border-warm rounded-none overflow-hidden ${cardShadow}`}>
-              <div className="overflow-x-auto">
-                <div className="min-w-[880px]">
+          <div className={`flex-1 bg-surface border border-border-warm rounded-none overflow-hidden flex flex-col ${cardShadow}`}>
+              <div className="overflow-x-auto flex-1 flex flex-col">
+                <div className="min-w-[920px] flex-1 flex flex-col">
                   {/* Day headers */}
                   <div className="grid border-b border-border-warm bg-surface-subtle/60" style={weekGridStyle}>
+                    <div className="py-2.5 px-2 text-center border-r border-border-hairline flex items-center justify-center">
+                      <span className="font-label text-[11px] uppercase text-on-surface-muted">{tr('Ca', 'Shift')}</span>
+                    </div>
                     {weekDays.map((d, idx) => {
                       const isToday = isSameDay(d, today)
                       return (
@@ -1820,131 +1769,114 @@ export function InterviewsPage() {
                     })}
                   </div>
 
-                  {/* 7-day Agenda columns */}
-                  <div className="grid" style={weekGridStyle}>
-                    {weekDays.map((d, dayIdx) => {
-                      const isToday = isSameDay(d, today)
-                      const isWeekend = dayIdx >= 5
-                      const dayItems = items
-                        .filter((i) => isSameDay(new Date(i.startsAt), d))
-                        .sort((a, b) => new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime())
-                      return (
-                        <div key={dayIdx} className={`min-h-[240px] p-2 border-r last:border-r-0 border-border-hairline flex flex-col gap-2 ${isToday ? 'bg-primary-peach/15' : isWeekend && dayItems.length === 0 ? 'bg-surface-subtle/45' : 'bg-surface'}`}>
-                          {dayItems.length === 0 ? (
-                            <div className="flex-1 flex items-center justify-center">
-                              <span className="text-[11px] text-on-surface-muted/50">—</span>
-                            </div>
-                          ) : dayItems.map((i) => {
-                            const orgName = (i as any).organizationName || orgByAppId.get(i.applicationId) || ''
-                            const selected = rs?.interviewId === i.interviewId
-                            const isAm = new Date(i.startsAt).getHours() < 12
-                            return (
-                              <div
-                                key={i.interviewId}
-                                className={`flex-1 rounded-none border border-border-warm p-2.5 flex flex-col justify-between gap-2.5 min-w-0 transition-all ${statusAccent(i.interviewStatus)} ${selected ? 'ring-2 ring-primary' : 'hover:shadow-sm'}`}
-                              >
-                                <div className="flex flex-col gap-2 min-w-0">
-                                  <div className="flex items-center justify-between gap-1.5">
+                  {/* 2 rows: Sáng (07:00–12:00) & Chiều (13:00–17:00) */}
+                  {([
+                    { id: 'am', label: tr('Sáng', 'Morning'), sub: '07:00–12:00', match: (h: number) => h < 12 },
+                    { id: 'pm', label: tr('Chiều', 'Afternoon'), sub: '13:00–17:00', match: (h: number) => h >= 12 },
+                  ] as const).map((shift) => (
+                    <div key={shift.id} className="grid flex-1 border-b last:border-b-0 border-border-warm" style={weekGridStyle}>
+                      <div className="p-2 border-r border-border-hairline bg-surface-subtle/40 flex flex-col items-center justify-center text-center">
+                        <span className="font-headline text-label-md text-on-surface">{shift.label}</span>
+                        <span className="font-mono text-[10px] text-on-surface-muted tabular-nums mt-0.5">{shift.sub}</span>
+                      </div>
+                      {weekDays.map((d, dayIdx) => {
+                        const isToday = isSameDay(d, today)
+                        const isWeekend = dayIdx >= 5
+                        const dayItems = items
+                          .filter((i) => isSameDay(new Date(i.startsAt), d) && shift.match(new Date(i.startsAt).getHours()))
+                          .sort((a, b) => new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime())
+                        return (
+                          <div key={dayIdx} className={`min-h-[210px] p-2 border-r last:border-r-0 border-border-hairline flex flex-col gap-2 ${isToday ? 'bg-primary-peach/15' : isWeekend && dayItems.length === 0 ? 'bg-surface-subtle/45' : 'bg-surface'}`}>
+                            {dayItems.length === 0 ? (
+                              <div className="flex-1 flex items-center justify-center">
+                                <span className="text-[11px] text-on-surface-muted/50">—</span>
+                              </div>
+                            ) : dayItems.map((i) => {
+                              const orgName = (i as any).organizationName || orgByAppId.get(i.applicationId) || ''
+                              const selected = rs?.interviewId === i.interviewId
+                              return (
+                                <div
+                                  key={i.interviewId}
+                                  className={`flex-1 rounded-none border border-border-warm p-2.5 flex flex-col justify-between gap-2 min-w-0 transition-all ${statusAccent(i.interviewStatus)} ${selected ? 'ring-2 ring-primary' : 'hover:shadow-sm'}`}
+                                >
+                                  <div className="flex flex-col gap-1.5 min-w-0">
                                     <span className="font-mono text-[11px] font-bold text-on-surface tabular-nums whitespace-nowrap">
                                       {fmtHhMm(i.startsAt)} – {fmtHhMm(i.endsAt)}
                                     </span>
-                                    <span className="text-[10px] font-label uppercase px-1.5 py-0.5 bg-surface-subtle border border-border-hairline text-on-surface-muted whitespace-nowrap">
-                                      {isAm ? tr('Sáng', 'AM') : tr('Chiều', 'PM')}
-                                    </span>
-                                  </div>
 
-                                  <div className="flex items-center gap-2 min-w-0">
-                                    <OrgAvatar name={orgName || i.postingTitle} websiteUrl={(i as any).websiteUrl} />
-                                    <div className="min-w-0 flex-1">
-                                      <p className="font-label text-[12px] text-on-surface truncate">{orgName || tr('Doanh nghiệp', 'Company')}</p>
-                                      <p className="text-[11px] text-on-surface-muted">{tr('Vòng', 'Round')} {(i as any).roundNumber ?? 1}</p>
+                                    <div className="flex items-center gap-2 min-w-0">
+                                      <OrgAvatar name={orgName || i.postingTitle} websiteUrl={(i as any).websiteUrl} />
+                                      <div className="min-w-0 flex-1">
+                                        <p className="font-label text-[12px] text-on-surface truncate">{orgName || tr('Doanh nghiệp', 'Company')}</p>
+                                        <p className="text-[11px] text-on-surface-muted">{tr('Vòng', 'Round')} {(i as any).roundNumber ?? 1}</p>
+                                      </div>
                                     </div>
+
+                                    <p className="font-label text-[13px] leading-snug text-on-surface line-clamp-2 break-words">{i.postingTitle}</p>
+
+                                    <p className="text-[11px] text-on-surface-secondary truncate">
+                                      <Icon name={i.interviewFormat === 'ONLINE' ? 'videocam' : 'location_on'} className="text-[13px] align-text-bottom mr-1 text-on-surface-muted" />
+                                      {i.interviewFormat === 'ONLINE' ? 'Online' : `${tr('Trực tiếp', 'In-person')}${(i as any).locationText ? ` · ${(i as any).locationText}` : ''}`}
+                                    </p>
                                   </div>
 
-                                  <p className="font-label text-[13px] leading-snug text-on-surface line-clamp-2 break-words">{i.postingTitle}</p>
-
-                                  <p className="text-[11px] text-on-surface-secondary truncate">
-                                    <Icon name={i.interviewFormat === 'ONLINE' ? 'videocam' : 'location_on'} className="text-[13px] align-text-bottom mr-1 text-on-surface-muted" />
-                                    {i.interviewFormat === 'ONLINE' ? 'Online' : `${tr('Trực tiếp', 'In-person')}${(i as any).locationText ? ` · ${(i as any).locationText}` : ''}`}
-                                  </p>
-                                </div>
-
-                                <div className="flex flex-col gap-1.5 pt-2 border-t border-border-hairline/80 min-w-0">
-                                  <div className="flex items-center justify-between gap-1 [&>span]:text-[11px] [&>span]:px-2 [&>span]:py-0.5">
-                                    <StatusBadge status={i.interviewStatus} />
-                                  </div>
-                                  {['PROPOSED', 'CONFIRMED'].includes(i.interviewStatus) && (
-                                    <div className="flex items-center gap-1.5 w-full pt-0.5">
-                                      {i.interviewStatus === 'PROPOSED' && (
-                                        <button type="button" disabled={confirm.isPending} onClick={() => confirm.mutate(i.interviewId)}
-                                          className="flex-1 h-7 px-2 bg-primary text-white font-label text-[11px] hover:opacity-90 whitespace-nowrap">
-                                          {tr('Xác nhận', 'Confirm')}
+                                  <div className="flex flex-col gap-1.5 pt-2 border-t border-border-hairline/80 min-w-0">
+                                    <div className="flex items-center justify-between gap-1 [&>span]:text-[11px] [&>span]:px-2 [&>span]:py-0.5">
+                                      <StatusBadge status={i.interviewStatus} />
+                                    </div>
+                                    {['PROPOSED', 'CONFIRMED'].includes(i.interviewStatus) && (
+                                      <div className="flex items-center gap-1.5 w-full pt-0.5">
+                                        {i.interviewStatus === 'PROPOSED' && (
+                                          <button type="button" disabled={confirm.isPending} onClick={() => confirm.mutate(i.interviewId)}
+                                            className="flex-1 h-7 px-2 bg-primary text-white font-label text-[11px] hover:opacity-90 whitespace-nowrap">
+                                            {tr('Xác nhận', 'Confirm')}
+                                          </button>
+                                        )}
+                                        {i.interviewStatus === 'CONFIRMED' && i.interviewFormat === 'ONLINE' && i.meetingUrl && (
+                                          <a href={i.meetingUrl} target="_blank" rel="noreferrer"
+                                            className="flex-1 h-7 px-2 bg-fpt-blue text-white font-label text-[11px] inline-flex items-center justify-center gap-1 hover:opacity-90 whitespace-nowrap">
+                                            <Icon name="videocam" className="text-[13px]" />{tr('Vào họp', 'Join')}
+                                          </a>
+                                        )}
+                                        <button type="button" onClick={() => selectForAi(i)}
+                                          className="flex-1 h-7 px-2 border border-primary-border bg-primary-peach/60 text-primary font-label text-[11px] hover:bg-primary-tint whitespace-nowrap inline-flex items-center justify-center gap-1">
+                                          <Icon name="auto_awesome" className="text-[12px]" />{tr('Đổi ca AI', 'AI Swap')}
                                         </button>
-                                      )}
-                                      {i.interviewStatus === 'CONFIRMED' && i.interviewFormat === 'ONLINE' && i.meetingUrl && (
-                                        <a href={i.meetingUrl} target="_blank" rel="noreferrer"
-                                          className="flex-1 h-7 px-2 bg-fpt-blue text-white font-label text-[11px] inline-flex items-center justify-center gap-1 hover:opacity-90 whitespace-nowrap">
-                                          <Icon name="videocam" className="text-[13px]" />{tr('Vào họp', 'Join')}
-                                        </a>
-                                      )}
-                                      <button type="button" onClick={() => selectForAi(i)}
-                                        className="flex-1 h-7 px-2 border border-primary-border bg-primary-peach/60 text-primary font-label text-[11px] hover:bg-primary-tint whitespace-nowrap inline-flex items-center justify-center gap-1">
-                                        <Icon name="auto_awesome" className="text-[12px]" />{tr('Đổi ca AI', 'AI Swap')}
-                                      </button>
-                                    </div>
-                                  )}
+                                      </div>
+                                    )}
+                                  </div>
                                 </div>
-                              </div>
-                            )
-                          })}
-                        </div>
-                      )
-                    })}
-                  </div>
+                              )
+                            })}
+                          </div>
+                        )
+                      })}
+                    </div>
+                  ))}
                 </div>
               </div>
             </div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">{items.map((i) => {
-              const orgName = (i as any).organizationName || orgByAppId.get(i.applicationId) || ''
-              return (
-              <article key={i.interviewId} className={`bg-surface border border-border-warm rounded-lg p-gutter-lg ${cardShadow} flex flex-col gap-gutter-md ${rs?.interviewId === i.interviewId ? 'ring-2 ring-primary-border' : ''}`}>
-                <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-gutter-sm">
-                  <div className="flex items-start gap-gutter-sm">
-                    <OrgAvatar name={orgName || i.postingTitle} websiteUrl={(i as any).websiteUrl} />
-                    <div><h2 className="font-headline text-headline-sm text-on-surface">{i.postingTitle}</h2><p className="font-body text-body-md text-on-surface-secondary">{orgName ? `${orgName} · ` : ''}{tr('Vòng', 'Round')} {(i as any).roundNumber ?? 1}</p></div>
-                  </div>
-                  <div className="self-start"><StatusBadge status={i.interviewStatus} /></div>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md p-gutter-md rounded bg-surface-canvas border border-border-hairline">
-                  <div className="flex flex-col gap-gutter-xs"><span className="font-label text-label-sm uppercase text-on-surface-muted">{i.interviewStatus === 'PROPOSED' ? tr('Thời gian đề xuất', 'Proposed time') : tr('Thời gian', 'Time')}</span><span className="font-label text-label-lg text-on-surface tabular-nums">{fmtRange(i.startsAt, i.endsAt, lang)}</span></div>
-                  <div className="flex flex-col gap-gutter-xs"><span className="font-label text-label-sm uppercase text-on-surface-muted">{i.interviewFormat === 'ONLINE' ? tr('Hình thức', 'Format') : tr('Địa điểm', 'Location')}</span><span className="font-body text-body-md text-on-surface">{i.interviewFormat === 'ONLINE' ? 'Online' : `${tr('Trực tiếp', 'In-person')}${(i as any).locationText ? ` · ${(i as any).locationText}` : ''}`}</span></div>
-                </div>
-                {['PROPOSED', 'CONFIRMED'].includes(i.interviewStatus) && (
-                  <div className="flex flex-wrap items-center justify-end gap-gutter-sm">
-                    <Button variant="secondary" size="sm" icon="auto_awesome" onClick={() => selectForAi(i)}>{i.interviewStatus === 'PROPOSED' ? tr('Đổi ca bằng AI', 'AI Reschedule') : tr('Yêu cầu đổi ca', 'Request reschedule')}</Button>
-                    {i.interviewStatus === 'PROPOSED' && <Button loading={confirm.isPending} onClick={() => confirm.mutate(i.interviewId)}>{tr('Xác nhận lịch', 'Confirm slot')}</Button>}
-                    {i.interviewStatus === 'CONFIRMED' && i.interviewFormat === 'ONLINE' && i.meetingUrl && <a href={i.meetingUrl} target="_blank" rel="noreferrer" className="inline-flex items-center justify-center gap-1.5 h-9 px-gutter-md rounded bg-fpt-blue text-on-primary font-label text-label-md hover:opacity-90 whitespace-nowrap"><Icon name="videocam" className="text-[18px]" />{tr('Mở phòng họp', 'Join meeting')}</a>}
-                  </div>)}
-              </article>)})}</div>
-          )}
         </div>
       )}</Async>
     </section>
 
-    {/* Dedicated Always-Visible AI Reschedule Studio */}
+    {/* Dedicated Always-Visible AI Reschedule Studio (merged) */}
     <section ref={aiStudioRef} aria-label={tr('AI gợi ý đổi ca phỏng vấn', 'AI Interview Reschedule Studio')} className={`bg-surface border border-border-warm rounded-xl p-gutter-lg ${cardShadow} flex flex-col gap-gutter-md`}>
       <div className="flex flex-wrap items-center justify-between gap-2 pb-gutter-sm border-b border-border-hairline">
-        <div className="flex items-center gap-2.5">
-          <span className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-primary-peach border border-primary-border text-primary">
-            <Icon name="auto_awesome" className="text-[18px]" />
+        <div className="flex items-center gap-3">
+          <span className="inline-flex items-center justify-center w-9 h-9 rounded-lg bg-primary text-white shrink-0 shadow-sm">
+            <Icon name="auto_awesome" className="text-[19px]" />
           </span>
           <div>
-            <h2 className="font-headline text-headline-sm text-on-surface">{tr('AI gợi ý đổi ca phỏng vấn', 'AI Interview Reschedule Assistant')}</h2>
-            <p className="text-label-sm text-on-surface-muted">{tr('Nhập khung giờ bận/rảnh bằng ngôn ngữ tự nhiên — AI tự động lọc ca không trùng lịch học & lịch doanh nghiệp', 'Describe your busy/free hours in natural language — AI finds conflict-free slots')}</p>
+            <h2 className="font-headline text-headline-sm text-on-surface">{tr('AI Điều phối & Gợi ý đổi ca phỏng vấn', 'AI Interview Coordinator & Reschedule')}</h2>
+            <p className="text-label-sm text-on-surface-muted">
+              {items.length === 0
+                ? tr('Nhập khung giờ bận/rảnh bằng ngôn ngữ tự nhiên — AI tự động lọc ca không trùng lịch học & lịch doanh nghiệp', 'Describe your busy/free hours in natural language — AI finds conflict-free slots')
+                : tr(`Tuần này bạn có ${proposedCount} ca đề xuất cần phản hồi và ${confirmedCount} ca đã xác nhận. Nhập khung giờ bận/rảnh để AI lọc ca không trùng lịch học & doanh nghiệp.`, `You have ${proposedCount} proposed and ${confirmedCount} confirmed interviews. Describe your busy/free hours for conflict-free suggestions.`)}
+            </p>
           </div>
         </div>
-        <Chip>{tr('Kiểm trùng 2 chiều', '2-way conflict check')}</Chip>
+        <Chip>{tr('Kiểm trùng 2 chiều FAP & Doanh nghiệp', '2-way FAP & Company Conflict Check')}</Chip>
       </div>
 
       {!activeTarget ? (
@@ -2110,6 +2042,7 @@ export function NotificationsPage() {
   const linkOf = (n: any): [string, string] => {
     const t = n.relatedEntityType
     if (isStudent) {
+      if (t === 'PROPOSAL' && n.relatedEntityId) return [`/student/proposals/${n.relatedEntityId}`, tr('Xem đề xuất', 'View proposal')]
       if (t === 'OFFER' || /OFFER/.test(n.notificationType)) return ['/student/offers', tr('Xem Offer', 'View Offer')]
       if (t === 'INTERVIEW' || /INTERVIEW/.test(n.notificationType)) return ['/student/interviews', tr('Xem lịch', 'View schedule')]
       if (t === 'APPLICATION' && n.relatedEntityId) return [`/student/applications/${n.relatedEntityId}`, tr('Xem đơn', 'View application')]

@@ -45,7 +45,7 @@ public interface IOrganizationService
 
 public interface IPostingService
 {
-    Task<PagedResult<PostingSearchItemDto>> SearchPostingsAsync(int page, int pageSize, string? keyword, int? majorId, int? skillId, string? workMode, bool? hasAllowance, bool? onlyRemainingQuota, CancellationToken ct = default);
+    Task<PagedResult<PostingSearchItemDto>> SearchPostingsAsync(int page, int pageSize, string? keyword, int? majorId, int? skillId, string? workMode, bool? hasAllowance, bool? onlyRemainingQuota, int? organizationId = null, CancellationToken ct = default);
     Task<PostingDetailDto> GetPostingDetailAsync(CurrentUserContext user, int postingId, CancellationToken ct = default);
     Task<PostingStatusResultDto> CreateDraftAsync(CurrentUserContext user, CreateJobPostingDraftRequest request, CancellationToken ct = default);
     Task<PostingUpdatedResultDto> UpdatePostingAsync(CurrentUserContext user, int postingId, UpdateJobPostingRequest request, CancellationToken ct = default);
@@ -107,6 +107,7 @@ public interface IAiService
     Task<RateChatbotResultDto> RateChatbotAnswerAsync(CurrentUserContext user, long messageId, RateChatbotAnswerRequest request, CancellationToken ct = default);
     Task<object> GetKnowledgeDocumentAsync(int documentId, CancellationToken ct = default);
     Task<(string FullPath, string ContentType, string FileName)> GetKnowledgeDocumentFileAsync(int documentId, CancellationToken ct = default);
+    Task<(byte[]? Bytes, string FullPath, string ContentType, string FileName, string? HighlightPage, string? HighlightCount)> GetKnowledgeDocumentHighlightedFileAsync(int documentId, string? queryText, CancellationToken ct = default);
     Task<InterviewQuestionsResultDto> GenerateInterviewQuestionsAsync(CurrentUserContext user, InterviewQuestionsRequest request, CancellationToken ct = default);
     Task<RubricEmailDraftResultDto> DraftRubricAndEmailAsync(CurrentUserContext user, RubricEmailDraftRequest request, CancellationToken ct = default);
     Task<JdReviewResultDto> ReviewJobDescriptionAsync(CurrentUserContext user, JdReviewRequest request, CancellationToken ct = default);
@@ -158,4 +159,19 @@ public interface IKnowledgeService
 public interface IHealthCheckService
 {
     Task<(bool SqlHealthy, bool RedisHealthy)> CheckDependenciesAsync(CancellationToken cancellationToken = default);
+}
+
+public interface IEnterpriseProposalService
+{
+    Task<IReadOnlyList<EnterpriseProposalSummaryDto>> ListMyProposalsAsync(CurrentUserContext user, CancellationToken ct = default);
+    Task<EnterpriseProposalDto> GetProposalByIdAsync(CurrentUserContext user, int proposalId, CancellationToken ct = default);
+    Task<EnterpriseProposalDto> CreateDraftAsync(CurrentUserContext user, SaveEnterpriseProposalRequest request, CancellationToken ct = default);
+    Task<EnterpriseProposalDto> UpdateProposalAsync(CurrentUserContext user, int proposalId, SaveEnterpriseProposalRequest request, CancellationToken ct = default);
+    Task<ProposalDocumentDto> UploadDocumentAsync(CurrentUserContext user, int proposalId, string documentType, Stream fileStream, string fileName, string contentType, long fileSize, CancellationToken ct = default);
+    Task DeleteDocumentAsync(CurrentUserContext user, int proposalId, int documentId, CancellationToken ct = default);
+    Task<ProposalDocumentSignedUrlDto> GetDocumentSignedUrlAsync(CurrentUserContext user, int proposalId, int documentId, CancellationToken ct = default);
+    Task<EnterpriseProposalDto> SubmitProposalAsync(CurrentUserContext user, int proposalId, CancellationToken ct = default);
+    Task<EnterpriseProposalDto> WithdrawProposalAsync(CurrentUserContext user, int proposalId, CancellationToken ct = default);
+    Task<PagedResult<EnterpriseProposalSummaryDto>> AdminListProposalsAsync(int page, int pageSize, string? status, string? keyword, CancellationToken ct = default);
+    Task<EnterpriseProposalDto> AdminDecideProposalAsync(CurrentUserContext user, int proposalId, AdminProposalDecisionRequest request, CancellationToken ct = default);
 }

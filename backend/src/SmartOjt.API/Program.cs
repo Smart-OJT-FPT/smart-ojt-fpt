@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.HttpOverrides;
@@ -46,6 +47,7 @@ builder.Services.AddControllers()
     .AddJsonOptions(opts =>
     {
         opts.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
+        opts.JsonSerializerOptions.Converters.Add(new UtcDateTimeJsonConverter());
     });
 
 builder.Services.AddSignalR();
@@ -103,6 +105,7 @@ builder.Services.AddAuthorization(options =>
     options.AddPolicy(RolePolicies.Recruiter, p => p.RequireRole(RolePolicies.Recruiter));
     options.AddPolicy(RolePolicies.Admin, p => p.RequireRole(RolePolicies.Admin));
     options.AddPolicy(RolePolicies.StudentOrRecruiter, p => p.RequireRole(RolePolicies.Student, RolePolicies.Recruiter));
+    options.AddPolicy(RolePolicies.StudentOrAdmin, p => p.RequireRole(RolePolicies.Student, RolePolicies.Admin));
     options.AddPolicy(RolePolicies.AuthenticatedAll, p => p.RequireRole(RolePolicies.Student, RolePolicies.Recruiter, RolePolicies.Admin));
 });
 
@@ -195,3 +198,20 @@ static Dictionary<string, string?> LoadLocalDotEnv(params string[] paths)
 }
 
 public partial class Program { }
+
+internal sealed class UtcDateTimeJsonConverter : JsonConverter<DateTime>
+{
+    public override DateTime Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+    {
+        var dt = reader.GetDateTime();
+        return dt.Kind == DateTimeKind.Unspecified ? DateTime.SpecifyKind(dt, DateTimeKind.Utc) : dt.ToUniversalTime();
+    }
+
+    public override void Write(Utf8JsonWriter writer, DateTime value, JsonSerializerOptions options)
+    {
+        var utc = value.Kind == DateTimeKind.Unspecified
+            ? DateTime.SpecifyKind(value, DateTimeKind.Utc)
+            : value.ToUniversalTime();
+        writer.WriteStringValue(utc);
+    }
+}

@@ -49,6 +49,14 @@ public sealed class ApplicationService : IApplicationService
 
         Br10StudentEligibilityRule.EnsureCanApply(enrollment?.EnrollmentStatus);
 
+        var hasApprovedProposal = await _db.EnterpriseProposals.AsNoTracking().AnyAsync(
+            p => p.TermEnrollmentId == enrollment!.TermEnrollmentId
+                 && (p.ProposalStatus == EnterpriseProposalStatus.APPROVED_PENDING_HARDCOPY
+                     || p.ProposalStatus == EnterpriseProposalStatus.COMPLETED), ct);
+        if (hasApprovedProposal)
+            throw new BusinessException(409, ErrorCodes.AppAlreadyPlaced,
+                "Bạn đã được duyệt Đề xuất doanh nghiệp OJT ngoài danh sách nên không thể nộp đơn qua danh sách chung.");
+
         var now = DateTime.UtcNow;
 
         // Kiểm tra cửa sổ mở/đóng đăng ký nếu kỳ có cấu hình TermMilestone REGISTRATION_OPEN / REGISTRATION_CLOSE
