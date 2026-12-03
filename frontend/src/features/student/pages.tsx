@@ -1895,7 +1895,7 @@ export function OffersPage() {
           </section>) })}</>)}</Async>
     <Modal open={acting?.kind === 'accept'} title={tr('Chấp nhận Offer', 'Accept Offer')} onClose={() => setActing(null)}
       footer={<><Button variant="secondary" onClick={() => setActing(null)}>{tr('Hủy', 'Cancel')}</Button><Button loading={accept.isPending} onClick={() => accept.mutate(acting!.o.offerId)}>{tr('Xác nhận chốt', 'Confirm acceptance')}</Button></>}>
-      <Banner>{tr(`Sau khi chấp nhận, bạn được chốt tại “${acting?.o.organizationName}”, các đơn khác sẽ bị vô hiệu và không thể hoàn tác (BR-01).`, `Once accepted, your placement at “${acting?.o.organizationName}” is finalized, other applications will be voided, and this action cannot be undone (BR-01).`)}</Banner>
+      <Banner>{tr(`Sau khi chấp nhận, bạn được chốt tại “${acting?.o.organizationName}”, các đơn khác sẽ bị vô hiệu và không thể hoàn tác.`, `Once accepted, your placement at “${acting?.o.organizationName}” is finalized, other applications will be voided, and this action cannot be undone.`)}</Banner>
     </Modal>
     <Modal open={acting?.kind === 'decline'} title={tr('Từ chối Offer', 'Decline Offer')} onClose={() => setActing(null)}
       footer={<><Button variant="secondary" onClick={() => setActing(null)}>{tr('Hủy', 'Cancel')}</Button><Button variant="danger" loading={decline.isPending} disabled={reason.length < 5} onClick={() => decline.mutate(acting!.o.offerId)}>{tr('Từ chối', 'Decline')}</Button></>}>
@@ -1917,42 +1917,47 @@ export function NotificationsPage() {
   const { tr } = useI18n()
   const { user } = useAuth()
   const [tab, setTab] = useState<'all' | 'unread' | 'itv'>('all')
-  const q = useQuery({ queryKey: ['notifs', tab === 'unread'], queryFn: () => get<any>('/notifications', { unreadOnly: tab === 'unread', pageSize: 50 }) })
+  const [page, setPage] = useState(1)
+  const q = useQuery({ queryKey: ['notifs', tab, page], queryFn: () => get<any>('/notifications', { unreadOnly: tab === 'unread', category: tab === 'itv' ? 'interview_offer' : undefined, page, pageSize: 20 }), refetchInterval: 30000 })
+  useEffect(() => { if (q.data && page > Math.max(1, q.data.totalPages)) setPage(Math.max(1, q.data.totalPages)) }, [q.data, page])
   const read = useAct((id: number) => patch(`/notifications/${id}/read`), { invalidate: [['notifs'], ['notif-count']] })
-  const readAll = useAct(async (ids: number[]) => { await Promise.all(ids.map((id) => patch(`/notifications/${id}/read`))) }, { ok: tr('Đã đánh dấu tất cả đã đọc', 'All marked as read'), invalidate: [['notifs'], ['notif-count']] })
+  const readAll = useAct(() => patch('/notifications/read-all'), { ok: tr('Đã đánh dấu tất cả đã đọc', 'All marked as read'), invalidate: [['notifs'], ['notif-count']] })
   const isStudent = user?.role !== 'RECRUITER'
-  const linkOf = (n: any): [string, string] => {
+  const linkOf = (n: any): [string, string] | null => {
     const t = n.relatedEntityType
     if (isStudent) {
       if (t === 'PROPOSAL' && n.relatedEntityId) return [`/student/proposals/${n.relatedEntityId}`, tr('Xem đề xuất', 'View proposal')]
       if (t === 'OFFER' || /OFFER/.test(n.notificationType)) return ['/student/offers', tr('Xem Offer', 'View Offer')]
       if (t === 'INTERVIEW' || /INTERVIEW/.test(n.notificationType)) return ['/student/interviews', tr('Xem lịch', 'View schedule')]
       if (t === 'APPLICATION' && n.relatedEntityId) return [`/student/applications/${n.relatedEntityId}`, tr('Xem đơn', 'View application')]
-      return ['/student/applications', tr('Xem đơn', 'View application')]
+      if ((t === 'POSTING' || t === 'JOB_POSTING') && n.relatedEntityId) return [`/student/jobs/${n.relatedEntityId}`, tr('Xem vị trí', 'View position')]
+      if (t === 'TERM_ENROLLMENT') return ['/student/profile', tr('Xem hồ sơ', 'View profile')]
+      if (t === 'CHAT_SESSION') return ['/student/chatbot', tr('Xem trợ lý', 'View assistant')]
+      return null
     }
     if (t === 'INTERVIEW' || /INTERVIEW/.test(n.notificationType)) return ['/recruiter/interviews', tr('Xem lịch', 'View schedule')]
-    if (t === 'OFFER') return ['/recruiter/offers', tr('Xem Offer', 'View Offer')]
+    if (t === 'OFFER' || /OFFER/.test(n.notificationType)) return ['/recruiter/offers', tr('Xem Offer', 'View Offer')]
     if (t === 'APPLICATION' && n.relatedEntityId) return [`/recruiter/applications/${n.relatedEntityId}`, tr('Xem đơn', 'View application')]
-    return ['/recruiter/postings', tr('Xem tin', 'View posting')]
+    if ((t === 'POSTING' || t === 'JOB_POSTING') && n.relatedEntityId) return [`/recruiter/postings/${n.relatedEntityId}`, tr('Xem tin', 'View posting')]
+    if (t === 'ORGANIZATION') return ['/recruiter/organization', tr('Xem đơn vị', 'View organization')]
+    return null
   }
   const all: any[] = q.data?.items ?? []
-  const itv = (n: any) => /INTERVIEW|OFFER/.test(`${n.notificationType} ${n.relatedEntityType}`)
-  const list = tab === 'itv' ? all.filter(itv) : all
-  const unreadIds = all.filter((n) => !n.readAt).map((n) => n.notificationId)
+  const list = all
   const tabs: [typeof tab, string][] = [['all', tr('Tất cả', 'All')], ['unread', `${tr('Chưa đọc', 'Unread')}${q.data?.unreadCount != null ? ` (${q.data.unreadCount})` : ''}`], ['itv', tr('Phỏng vấn & Offer', 'Interviews & Offers')]]
   return <div className="w-full max-w-[960px] mx-auto flex flex-col gap-gutter-lg">
     <PageHeader title={tr('Thông báo', 'Notifications')} subtitle={tr('Cập nhật tức thì về đơn ứng tuyển, lịch phỏng vấn và lời mời Offer.', 'Instant updates on applications, interviews, and Offers.')}
-      action={<button type="button" disabled={unreadIds.length === 0 || readAll.isPending} onClick={() => readAll.mutate(unreadIds)}
+      action={<button type="button" disabled={!q.data?.unreadCount || readAll.isPending} onClick={() => readAll.mutate()}
         className="inline-flex items-center justify-center gap-1.5 h-10 px-gutter-md rounded bg-primary-tint border border-primary-border text-on-primary-tint font-label text-label-md hover:bg-primary-peach disabled:opacity-50 transition-colors duration-state-change whitespace-nowrap"><Icon name="done_all" className="text-[18px]" />{tr('Đánh dấu tất cả đã đọc', 'Mark all as read')}</button>} />
     <div role="tablist" aria-label={tr('Lọc thông báo', 'Filter notifications')} className="flex flex-wrap items-center gap-gutter-sm">
       {tabs.map(([id, label]) => (
-        <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)}
+        <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => { setTab(id); setPage(1) }}
           className={`px-3.5 py-2 rounded-full border font-label text-label-md whitespace-nowrap transition-colors duration-state-change ${tab === id ? 'bg-primary-tint border-primary-border text-on-primary-tint' : 'bg-surface border-border-hairline text-on-surface-secondary hover:bg-surface-subtle'}`}>{label}</button>))}
     </div>
     <Async q={q}>{() => list.length === 0 ? <Empty text={tr('Không có thông báo', 'No notifications')} icon="notifications_off" /> : (
       <section aria-label={tr('Danh sách thông báo', 'Notification list')} className="bg-surface border border-border-warm rounded-lg shadow-[0_1px_2px_rgba(16,24,40,0.04)] divide-y divide-border-hairline overflow-hidden">
         {list.map((n: any) => {
-          const [to, label] = linkOf(n)
+          const link = linkOf(n)
           const unread = !n.readAt
           return (
             <article key={n.notificationId} className={`p-gutter-lg flex flex-col sm:flex-row sm:items-center sm:justify-between gap-gutter-md ${unread ? 'bg-primary-tint/40' : ''}`}>
@@ -1964,11 +1969,13 @@ export function NotificationsPage() {
                   <span className="font-body text-body-md text-on-surface-muted tabular-nums">{ago(n.createdAt, tr)}</span>
                 </div>
               </div>
-              <Link to={to} onClick={() => unread && read.mutate(n.notificationId)}
-                className={`inline-flex items-center justify-center h-10 px-gutter-md rounded font-label text-label-md shrink-0 self-start sm:self-center whitespace-nowrap transition-colors duration-state-change ${unread ? 'bg-fpt-orange text-on-primary hover:bg-fpt-orange-soft' : 'bg-surface border border-border-steel text-on-surface-body hover:bg-surface-subtle'}`}>{label}</Link>
+              <div className="flex flex-wrap items-center gap-2 shrink-0">{unread && <Button size="sm" variant="secondary" loading={read.isPending && read.variables === n.notificationId} onClick={() => read.mutate(n.notificationId)}>{tr('Đánh dấu đã đọc', 'Mark as read')}</Button>}
+              {link && <Link to={link[0]} onClick={() => unread && read.mutate(n.notificationId)}
+                className={`inline-flex items-center justify-center h-10 px-gutter-md rounded font-label text-label-md shrink-0 self-start sm:self-center whitespace-nowrap transition-colors duration-state-change ${unread ? 'bg-fpt-orange text-on-primary hover:bg-fpt-orange-soft' : 'bg-surface border border-border-steel text-on-surface-body hover:bg-surface-subtle'}`}>{link[1]}</Link>}</div>
             </article>)
         })}
       </section>)}</Async>
+    {q.data && <Pagination page={page} totalPages={q.data.totalPages} onChange={setPage} />}
   </div>
 }
 
