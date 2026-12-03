@@ -190,10 +190,10 @@ export function StudentDashboard() {
 
                 {/* Blob cam tròn đè mép trái ảnh */}
                 <div
-                  className="relative sm:absolute z-20 mt-4 sm:mt-0 sm:-left-3 sm:top-1/2 sm:-translate-y-1/2 w-[172px] h-[172px] sm:w-[184px] sm:h-[184px] mx-auto sm:mx-0 rounded-full bg-gradient-to-br from-[#FF6B1A] to-[#FF8A42] text-white flex flex-col items-center justify-center text-center px-4 shadow-[0_12px_28px_rgba(255,107,26,0.40)]"
+                  className="relative sm:absolute z-20 mt-4 sm:mt-0 sm:-left-12 sm:top-1/2 sm:-translate-y-1/2 w-[210px] h-[210px] sm:w-[248px] sm:h-[248px] mx-auto sm:mx-0 rounded-full bg-gradient-to-br from-[#FF6B1A] to-[#FF8A42] text-white flex flex-col items-center justify-center text-center px-6 shadow-[0_14px_34px_rgba(255,107,26,0.42)]"
                 >
-                  <span className="text-[28px] sm:text-[30px] font-extrabold leading-none tracking-tight">KỲ OJT</span>
-                  <span className="mt-1.5 text-[15px] font-bold leading-snug">
+                  <span className="text-[36px] sm:text-[40px] font-extrabold leading-none tracking-tight">KỲ OJT</span>
+                  <span className="mt-2 text-[17px] sm:text-[18px] font-bold leading-snug">
                     {tr('quý giá thế nào với sinh viên FPT?', 'valuable for FPT students?')}
                   </span>
                 </div>
