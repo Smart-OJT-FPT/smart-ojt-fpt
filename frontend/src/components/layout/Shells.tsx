@@ -80,14 +80,13 @@ const NAV: Record<Role, NavItem[]> = {
   ],
   ADMIN: [
     { to: '/admin', vi: 'Tổng quan', en: 'Overview', end: true },
-    { to: '/admin/organizations', vi: 'Đơn vị', en: 'Organizations' },
+    { to: '/admin/students', vi: 'Sinh viên', en: 'Students' },
+    { to: '/admin/organizations', vi: 'Đơn vị', en: 'Partners' },
+    { to: '/admin/proposals', vi: 'Đề xuất', en: 'Proposals' },
     { to: '/admin/postings', vi: 'Duyệt tin', en: 'Postings' },
-    { to: '/admin/users', vi: 'Người dùng', en: 'Users' },
-    { to: '/admin/terms', vi: 'Kỳ OJT', en: 'OJT Terms' },
-    { to: '/admin/catalogs', vi: 'Danh mục', en: 'Catalogs' },
-    { to: '/admin/system-config', vi: 'Cấu hình', en: 'Config' },
     { to: '/admin/knowledge-base', vi: 'Tri thức', en: 'Knowledge' },
-    { to: '/admin/skill-gap', vi: 'Kỹ năng', en: 'Skill Gap' },
+    { to: '/admin/terms', vi: 'Kỳ OJT', en: 'Terms' },
+    { to: '/admin/users', vi: 'Tài khoản', en: 'Users' },
   ],
 }
 const isActive = (n: NavItem, path: string) => [n.to, ...(n.also ?? [])].some((t) => (n.end ? path === t : path === t || path.startsWith(t + '/')))
@@ -166,6 +165,11 @@ export function AppShell({ role }: { role: Role }) {
                   {role === 'RECRUITER' && (
                     <button className="w-full text-left px-gutter-md py-2 rounded hover:bg-surface-subtle text-body-md flex items-center gap-2" onClick={() => { setMenu(false); nav('/recruiter/organization') }}><Icon name="business" className="text-[18px] text-on-surface-muted" />{tr('Hồ sơ doanh nghiệp', 'Company Profile')}</button>
                   )}
+                  {role === 'ADMIN' && <>
+                    <button className="w-full text-left px-gutter-md py-2 rounded hover:bg-surface-subtle text-body-md flex items-center gap-2" onClick={() => { setMenu(false); nav('/admin/catalogs') }}><Icon name="category" className="text-[18px] text-on-surface-muted" />{tr('Danh mục ngành & KN', 'Catalogs')}</button>
+                    <button className="w-full text-left px-gutter-md py-2 rounded hover:bg-surface-subtle text-body-md flex items-center gap-2" onClick={() => { setMenu(false); nav('/admin/system-config') }}><Icon name="tune" className="text-[18px] text-on-surface-muted" />{tr('Cấu hình hệ thống', 'System Config')}</button>
+                    <button className="w-full text-left px-gutter-md py-2 rounded hover:bg-surface-subtle text-body-md flex items-center gap-2" onClick={() => { setMenu(false); nav('/admin/skill-gap') }}><Icon name="query_stats" className="text-[18px] text-on-surface-muted" />{tr('Thiếu hụt kỹ năng', 'Skill Gap')}</button>
+                  </>}
                   <button className="w-full text-left px-gutter-md py-2 rounded hover:bg-surface-subtle text-body-md flex items-center justify-between gap-2" onClick={() => { setMenu(false); setLangModal(true) }}>
                     <span className="flex items-center gap-2">
                       <Icon name="settings" className="text-[18px] text-on-surface-muted" />

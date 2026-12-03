@@ -9,6 +9,7 @@ import * as SP from '../features/student/proposals'
 import * as R from '../features/recruiter/pages'
 import * as A from '../features/admin/pages'
 import * as A2 from '../features/admin/pages2'
+import * as A3 from '../features/admin/pages3'
 import { ChatbotPage } from '../features/student/chatbot'
 import { useAuth } from './auth'
 import { homeOf } from '../lib/api'
@@ -68,7 +69,9 @@ export function App() {
         <Route element={<RequireRole roles={['ADMIN']} />}>
           <Route element={<AppShell role="ADMIN" />}>
             <Route path="/admin" element={<A2.AdminDashboardPage />} />
+            <Route path="/admin/students" element={<A3.AdminStudentsPage />} />
             <Route path="/admin/organizations" element={<A.AdminOrganizationsPage />} />
+            <Route path="/admin/proposals" element={<A3.AdminProposalsPage />} />
             <Route path="/admin/postings" element={<A.AdminPostingsPage />} />
             <Route path="/admin/users" element={<A.AdminUsersPage />} />
             <Route path="/admin/catalogs" element={<A2.AdminCatalogsPage />} />

@@ -15,8 +15,8 @@ export function AdminOrganizationsPage() {
   const { tr } = useI18n()
   const [page, setPage] = useState(1); const [status, setStatus] = useState('PENDING'); const [kw, setKw] = useState('')
   const q = useQuery({ queryKey: ['adm-orgs', page, status, kw], queryFn: () => get<Paged<any>>('/admin/organizations', { page, pageSize: 15, status: status || undefined, keyword: kw || undefined }) })
-  const [rej, setRej] = useState<any>(null); const [reason, setReason] = useState('')
-  const act = useAct((p: { id: number; status: string; reason?: string }) => patch(`/admin/organizations/${p.id}/status`, { status: p.status, reason: p.reason ?? null }), { ok: tr('Đã cập nhật trạng thái đơn vị', 'Organization status updated'), invalidate: [['adm-orgs'], ['adm-overview']], onDone: () => { setRej(null); setReason('') } })
+  const [rej, setRej] = useState<any>(null); const [reason, setReason] = useState(''); const [detail, setDetail] = useState<any>(null)
+  const act = useAct((p: { id: number; status: string; reason?: string }) => patch(`/admin/organizations/${p.id}/status`, { status: p.status, reason: p.reason ?? null }), { ok: tr('Đã cập nhật trạng thái đơn vị', 'Organization status updated'), invalidate: [['adm-orgs'], ['adm-overview'], ['adm-orgs-count'], ['adm-orgs-pend-count']], onDone: () => { setRej(null); setReason(''); setDetail(null) } })
   return <>
     <PageHeader title={tr('Phê duyệt đơn vị tiếp nhận', 'Organization Approvals')} subtitle={tr('Thẩm định hồ sơ doanh nghiệp đăng ký OJT và quản lý trạng thái hoạt động.', 'Review OJT partner registrations and manage organization statuses.')}
       action={<div className="w-60"><Input placeholder={tr('Tìm tên đơn vị, email…', 'Search organization, email…')} value={kw} onChange={(e) => { setKw(e.target.value); setPage(1) }} /></div>} />
@@ -30,19 +30,39 @@ export function AdminOrganizationsPage() {
     </div>
     <Async q={q}>{(d) => d.items.length === 0 ? <Empty text={tr('Không có đơn vị phù hợp', 'No matching organizations')} icon="business" /> : <>
       <Table head={[tr('Đơn vị & Địa chỉ', 'Organization & Address'), tr('Lĩnh vực', 'Industry'), tr('Email chủ tài khoản', 'Owner Email'), tr('Ngày đăng ký', 'Registered'), tr('Trạng thái', 'Status'), tr('Thao tác', 'Actions')]}>{d.items.map((o: any) => (
-        <tr key={o.organizationId} className="hover:bg-surface-canvas">
+        <tr key={o.organizationId} className="hover:bg-surface-canvas cursor-pointer" onClick={() => setDetail(o)}>
           <Td><div className="font-label text-on-surface">{o.organizationName}</div>{o.addressText && <div className="text-label-sm text-on-surface-muted font-normal truncate max-w-[260px]">{o.addressText}</div>}</Td>
           <Td className="text-on-surface-secondary">{o.industryField}</Td>
           <Td className="font-mono text-mono-sm text-on-surface-secondary">{o.ownerEmail}</Td>
           <Td className="tabular text-on-surface-muted">{fmtDate(o.createdAt)}</Td>
           <Td><StatusBadge status={o.approvalStatus} /></Td>
-          <Td><div className="flex gap-gutter-xs justify-end">
+          <Td><div className="flex gap-gutter-xs justify-end" onClick={(e) => e.stopPropagation()}>
             {o.approvalStatus === 'PENDING' && <><Button size="sm" loading={act.isPending && act.variables?.id === o.organizationId} onClick={() => act.mutate({ id: o.organizationId, status: 'APPROVED' })}>{tr('Duyệt', 'Approve')}</Button><Button size="sm" variant="danger" onClick={() => { setRej(o); setReason('') }}>{tr('Từ chối', 'Reject')}</Button></>}
             {o.approvalStatus === 'APPROVED' && <Button size="sm" variant="danger" onClick={() => { setRej({ ...o, suspend: true }); setReason('') }}>{tr('Tạm ngưng', 'Suspend')}</Button>}
             {['REJECTED', 'SUSPENDED'].includes(o.approvalStatus) && <Button size="sm" variant="secondary" onClick={() => act.mutate({ id: o.organizationId, status: 'APPROVED' })}>{tr('Duyệt lại', 'Re-approve')}</Button>}
           </div></Td>
         </tr>))}</Table>
       <Pagination page={d.page} totalPages={d.totalPages} onChange={setPage} /></>}</Async>
+    <Modal open={!!detail} title={detail?.organizationName ?? ''} onClose={() => setDetail(null)}
+      footer={detail ? <>
+        <Button variant="secondary" onClick={() => setDetail(null)}>{tr('Đóng', 'Close')}</Button>
+        {detail.approvalStatus === 'PENDING' && <>
+          <Button variant="danger" onClick={() => { setDetail(null); setRej(detail); setReason('') }}>{tr('Từ chối', 'Reject')}</Button>
+          <Button loading={act.isPending} onClick={() => act.mutate({ id: detail.organizationId, status: 'APPROVED' })}>{tr('Duyệt', 'Approve')}</Button>
+        </>}
+      </> : undefined}>
+      {detail && (
+        <div className="flex flex-col gap-gutter-sm text-body-md bg-surface-subtle rounded p-gutter-md">
+          <div><span className="text-label-sm text-on-surface-muted">{tr('Lĩnh vực', 'Industry')}</span><p className="font-label">{detail.industryField || '—'}</p></div>
+          <div><span className="text-label-sm text-on-surface-muted">{tr('Email chủ tài khoản', 'Owner Email')}</span><p className="font-mono text-mono-sm">{detail.ownerEmail || '—'}</p></div>
+          <div><span className="text-label-sm text-on-surface-muted">{tr('Địa chỉ', 'Address')}</span><p>{detail.addressText || '—'}</p></div>
+          <div className="flex items-center justify-between pt-1">
+            <span>{tr('Số thành viên hoạt động:', 'Active members:')} <b>{detail.activeMemberCount ?? 0}</b></span>
+            <StatusBadge status={detail.approvalStatus} />
+          </div>
+        </div>
+      )}
+    </Modal>
     <Modal open={!!rej} title={rej?.suspend ? `${tr('Tạm ngưng:', 'Suspend:')} ${rej?.organizationName}` : `${tr('Từ chối:', 'Reject:')} ${rej?.organizationName}`} onClose={() => setRej(null)}
       footer={<><Button variant="secondary" onClick={() => setRej(null)}>{tr('Hủy', 'Cancel')}</Button><Button variant="danger" disabled={reason.trim().length < 5} loading={act.isPending} onClick={() => act.mutate({ id: rej.organizationId, status: rej.suspend ? 'SUSPENDED' : 'REJECTED', reason })}>{tr('Xác nhận', 'Confirm')}</Button></>}>
       <div className="flex flex-col gap-gutter-md">
