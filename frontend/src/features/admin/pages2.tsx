@@ -33,7 +33,7 @@ function serverErrs(e: unknown, set: (e: Errs) => void) {
 const useTerms = () => useQuery({ queryKey: ['adm-terms-all'], queryFn: () => get<Paged<any>>('/admin/terms', { pageSize: 100 }) })
 const CurrentTermHint = () => {
   const { tr } = useI18n()
-  return <Banner tone="info">{tr('Thay đổi chỉ áp dụng cho giao dịch mới (BR-ADM-CFG-002).', 'Changes apply only to new transactions (BR-ADM-CFG-002).')}</Banner>
+  return <Banner tone="info">{tr('Thay đổi chỉ áp dụng cho giao dịch mới.', 'Changes apply only to new transactions.')}</Banner>
 }
 
 /* ================= SCR-22 Dashboard (bố cục theo Stitch scr_22) ================= */
@@ -321,7 +321,7 @@ export function AdminEligiblePage() {
         <Button icon="upload" loading={imp.isPending} onClick={onImport}>{tr('Nhập danh sách', 'Import list')}</Button>
       </div>
       <label className="flex items-center gap-gutter-sm text-body-md"><input type="checkbox" checked={issue} onChange={(e) => setIssue(e.target.checked)} />{tr('Tự động cấp tài khoản FEID & gửi email cho sinh viên chưa có tài khoản', 'Automatically issue FEID accounts & email students without an account')}</label>
-      <Banner tone="info">{tr('Theo chính sách bảo mật (BR-AUTH-010), mật khẩu tạm được gửi thẳng qua email sinh viên và không hiển thị trên màn hình.', 'Per security policy (BR-AUTH-010), temporary passwords are sent directly to student email and never shown on screen.')}</Banner>
+      <Banner tone="info">{tr('Theo chính sách bảo mật, mật khẩu tạm được gửi thẳng qua email sinh viên và không hiển thị trên màn hình.', 'Per security policy, temporary passwords are sent directly to student email and never shown on screen.')}</Banner>
       {result && <div className="flex flex-col gap-gutter-sm">
         <div className="grid grid-cols-2 md:grid-cols-4 gap-gutter-sm">
           {[[tr('Đã nhập', 'Imported'), result.importedCount], [tr('Cấp FEID', 'FEID Issued'), result.issuedFeidCount], [tr('Không đủ ĐK', 'Ineligible'), result.ineligibleCount], [tr('Bỏ qua', 'Skipped'), result.skippedCount]].map(([l, v]) => <div key={l as string} className="bg-surface-subtle rounded p-gutter-md"><div className="text-label-sm text-on-surface-muted uppercase font-label">{l}</div><div className="font-display text-headline-md tabular">{v}</div></div>)}</div>
@@ -596,7 +596,7 @@ export function AdminSkillGapPage() {
           <Card className="bg-primary-tint/30 border-primary-border flex flex-col gap-gutter-xs">
             <div className="flex items-center gap-2 font-headline text-headline-sm text-primary"><Icon name="auto_awesome" />{tr('Nhận định AI cho đào tạo & P. QHDN', 'AI Insights for Academic & Industry Relations')}</div>
             <AiSummaryList text={d.aiSummary} className="text-on-surface" />
-            <p className="text-label-sm text-on-surface-muted">{tr('Tổng hợp tham khảo từ dữ liệu kỳ OJT (BR-AI-HUM-001).', 'Advisory summary based on OJT term data (BR-AI-HUM-001).')}</p>
+            <p className="text-label-sm text-on-surface-muted">{tr('Tổng hợp tham khảo từ dữ liệu kỳ OJT.', 'Advisory summary based on OJT term data.')}</p>
           </Card>
         )}
       </>

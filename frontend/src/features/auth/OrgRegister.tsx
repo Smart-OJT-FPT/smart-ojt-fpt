@@ -15,12 +15,21 @@ const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undef
 function googleIdToken(): Promise<string> {
   return new Promise((resolve, reject) => {
     if (!GOOGLE_CLIENT_ID) return reject(new Error(trStatic('Chưa cấu hình VITE_GOOGLE_CLIENT_ID', 'VITE_GOOGLE_CLIENT_ID is not configured')))
+    const timer = window.setTimeout(() => {
+      window.google?.accounts?.id?.cancel()
+      reject(new Error(trStatic('Không nhận được xác thực Google. Hãy thử lại và kiểm tra cửa sổ đăng nhập.', 'Google sign-in did not complete. Please try again and check the sign-in window.')))
+    }, 60000)
+    const fail = (message: string) => { window.clearTimeout(timer); reject(new Error(message)) }
     const run = () => {
-      window.google.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, callback: (r: any) => resolve(r.credential) })
-      window.google.accounts.id.prompt()
+      window.google.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, callback: (r: any) => { window.clearTimeout(timer); resolve(r.credential) } })
+      window.google.accounts.id.prompt((moment: any) => {
+        if (moment.isNotDisplayed?.() || moment.isSkippedMoment?.() || (moment.isDismissedMoment?.() && moment.getDismissedReason?.() !== 'credential_returned')) {
+          fail(trStatic('Không thể hoàn tất xác thực Google. Hãy kiểm tra tài khoản Google và cấu hình địa chỉ trang.', 'Google sign-in could not be completed. Check your Google account and the configured site address.'))
+        }
+      })
     }
     if (window.google?.accounts) return run()
-    const s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client'; s.onload = run; s.onerror = () => reject(new Error(trStatic('Không tải được Google', 'Failed to load Google Sign-In')))
+    const s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client'; s.onload = run; s.onerror = () => fail(trStatic('Không tải được Google', 'Failed to load Google Sign-In'))
     document.head.appendChild(s)
   })
 }
