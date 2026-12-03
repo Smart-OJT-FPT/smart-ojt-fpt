@@ -33,6 +33,19 @@ class Settings(BaseSettings):
     pdf_download_timeout_seconds: float = 10.0
     max_pdf_size_bytes: int = 10 * 1024 * 1024  # 10 MB per NFR
 
+    # Voice & Mock Interview Harness settings
+    stt_provider: str = "groq"  # groq | openai
+    stt_api_key: str = ""
+    stt_model: str = "whisper-large-v3-turbo"
+    tts_provider: str = "edge"  # azure | elevenlabs | edge
+    tts_api_key: str = ""
+    tts_region: str = "southeastasia"
+    tts_voice_vi: str = "vi-VN-NamMinhNeural"
+    tts_voice_en: str = "en-US-AndrewMultilingualNeural"
+    max_audio_size_bytes: int = 10 * 1024 * 1024  # 10 MB
+    mock_interview_max_turns: int = 8
+    mock_interview_max_followups: int = 1
+
 
 @lru_cache(maxsize=1)
 def get_settings() -> Settings:

@@ -8,6 +8,8 @@ from pydantic import BaseModel
 from app.api.deps import get_llm_client
 from app.clients.llm import GeminiClient, LlmClientError
 from app.core.security import verify_internal_key
+from app.harness_core.agent_runner import AgentHarnessRunner
+from app.pipelines.sanitizer import wrap_untrusted
 
 router = APIRouter(prefix="/internal", dependencies=[Depends(verify_internal_key)])
 
@@ -52,15 +54,20 @@ def post_proposal_review(
         f"Chuyên ngành sinh viên: {req.studentMajor}\n"
         f"Doanh nghiệp: {req.companyName} | Lĩnh vực: {req.industryField}\n"
         f"Vị trí: {req.positionTitle} | Số giờ/tuần: {req.weeklyHours}\n"
-        f"Mô tả công việc: {req.jobDescription}\n"
+        f"Mô tả công việc:\n{wrap_untrusted(req.jobDescription, 'UNTRUSTED_PROPOSAL_JD')}\n"
         f"Điều kiện: {req.conditionType} | Xác nhận thời gian: {req.timeConditionConfirmed} | "
         f"Xác nhận MOU: {req.mouAgreementConfirmed} | Nợ MOU: {req.deferMou} | Số tài liệu: {req.documentCount}"
     )
+    runner = AgentHarnessRunner()
     try:
-        data = llm.generate_json_dict(
-            system_instruction=system_instruction,
-            user_prompt=user_prompt,
-            temperature=0.1,
+        data = runner.run_sync(
+            agent_name="matching_jd_agent",
+            action="review_enterprise_proposal",
+            fn=lambda: llm.generate_json_dict(
+                system_instruction=system_instruction,
+                user_prompt=user_prompt,
+                temperature=0.1,
+            ),
         )
         score = max(0, min(100, int(data.get("majorFitScore", 60))))
         verdict = str(data.get("verdict", "NEED_REVIEW")).upper()

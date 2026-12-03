@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field
 from app.clients.llm import GeminiClient
 from app.pipelines.pii_masking import mask_pii
 from app.pipelines.sanitizer import wrap_untrusted
-from app.prompts import load_prompt
+from app.harness_core.prompts import load_prompt
 from app.schemas.reschedule import (
     NlRescheduleRequest,
     NlRescheduleResponse,

@@ -6,7 +6,7 @@ from app.api.deps import get_llm_client
 from app.clients.llm import GeminiClient
 from app.core.config import Settings, get_settings
 from app.core.security import verify_internal_key
-from app.modules.github_verify.service import verify_github_evidence
+from app.harness_core.global_supervisor import GlobalSupervisor
 from app.schemas.github import GithubVerifyRequest, GithubVerifyResponse
 
 router = APIRouter(prefix="/internal", dependencies=[Depends(verify_internal_key)])
@@ -18,4 +18,5 @@ async def post_github_verify(
     llm: GeminiClient = Depends(get_llm_client),
     settings: Settings = Depends(get_settings),
 ) -> GithubVerifyResponse:
-    return await verify_github_evidence(req, llm=llm, settings=settings)
+    sup = GlobalSupervisor(llm=llm, settings=settings)
+    return await sup.cv_profile.verify_github(req)

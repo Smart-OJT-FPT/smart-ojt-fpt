@@ -1764,7 +1764,7 @@ function InterviewOfferTabs({ active, interviews, offers }: { active: 'interview
 }
 const fmtRange = (a: string, b: string, lang: 'vi' | 'en' = 'vi') => `${fmtDateTime(a)} – ${new Date(b).toLocaleTimeString(lang === 'en' ? 'en-US' : 'vi-VN', { hour: '2-digit', minute: '2-digit' })}`
 
-/* ================= SCR-10 Phỏng vấn + đổi ca AI ================= */
+/* ================= SCR-10 Phỏng vấn + Luyện phỏng vấn với AI ================= */
 function startOfWeekMon(d: Date) {
   const res = new Date(d.getFullYear(), d.getMonth(), d.getDate())
   const day = (res.getDay() + 6) % 7 // Mon = 0 .. Sun = 6
@@ -1791,19 +1791,11 @@ export function InterviewsPage() {
   const { lang, tr } = useI18n()
   const q = useQuery({ queryKey: ['my-interviews'], queryFn: () => get<InterviewRow[] | Paged<InterviewRow>>('/interviews') })
   const appsQ = useQuery({ queryKey: ['my-apps', 1, ''], queryFn: () => get<Paged<AppRow>>('/students/me/applications', { page: 1, pageSize: 50 }) })
-  const offersQ = useQuery({ queryKey: ['my-offers'], queryFn: () => get<OfferRow[] | Paged<OfferRow>>('/students/me/offers') })
   const [weekStart, setWeekStart] = useState<Date>(() => startOfWeekMon(new Date()))
-  const [rs, setRs] = useState<InterviewRow | null>(null)
-  const [text, setText] = useState('')
-  const [sug, setSug] = useState<any>(null)
-  const [slot, setSlot] = useState<number | null>(null)
   const confirm = useAct((id: number) => post(`/interviews/${id}/confirm`), { ok: tr('Đã xác nhận ca phỏng vấn', 'Interview slot confirmed'), invalidate: [['my-interviews'], ['my-apps']] })
-  const ask = useAct((interviewId: number) => post<any>('/ai/reschedule-suggestions', { interviewId, availabilityText: text }), { onDone: (r) => { setSug(r); setSlot(r?.suggestions?.[0]?.itemOrder ?? null) } })
-  const request = useAct(({ interviewId, reason }: { interviewId: number; reason: string }) => post(`/interviews/${interviewId}/reschedule-requests`, { reason }), { ok: tr('Đã gửi yêu cầu đổi ca', 'Reschedule request sent'), invalidate: [['my-interviews']], onDone: () => { setRs(null); setSug(null); setText(''); setSlot(null) } })
   const items = itemsOf(q.data ?? [])
   const orgByAppId = new Map<number, string>((appsQ.data?.items ?? []).map((a) => [a.applicationId, a.organizationName]))
   const cardShadow = 'shadow-[0_1px_2px_rgba(16,24,40,0.04),0_8px_24px_-6px_rgba(16,24,40,0.06)]'
-  const chosen = sug?.suggestions?.find((x: any) => x.itemOrder === slot)
 
   const today = new Date()
   const weekDays = Array.from({ length: 7 }, (_, idx) => addDays(weekStart, idx))
@@ -1812,17 +1804,6 @@ export function InterviewsPage() {
   const dayHasItems = weekDays.map((d) => items.some((i) => isSameDay(new Date(i.startsAt), d)))
   const weekGridStyle = {
     gridTemplateColumns: ['68px', ...dayHasItems.map((has) => (has ? 'minmax(175px, 1.85fr)' : 'minmax(60px, 0.55fr)'))].join(' '),
-  }
-  const aiStudioRef = useRef<HTMLElement | null>(null)
-  const proposedCount = items.filter((i) => i.interviewStatus === 'PROPOSED').length
-  const confirmedCount = items.filter((i) => i.interviewStatus === 'CONFIRMED').length
-  const activeTarget = rs ?? items.find((i) => i.interviewStatus === 'PROPOSED') ?? items.find((i) => i.interviewStatus === 'CONFIRMED') ?? null
-
-  const selectForAi = (i: InterviewRow) => {
-    setRs(i)
-    setSug(null)
-    setSlot(null)
-    window.setTimeout(() => aiStudioRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 50)
   }
 
   const statusAccent = (st: string) => {
@@ -1833,8 +1814,10 @@ export function InterviewsPage() {
   }
 
   return <>
-    <PageHeader title={tr('Lịch phỏng vấn & AI gợi ý đổi ca', 'Interviews & AI Reschedule')} subtitle={tr('Xác nhận lịch hẹn với doanh nghiệp hoặc chọn khung giờ thay thế không trùng lịch học.', 'Confirm your interview schedule or choose an alternative slot with no conflicts.')}
-      action={<InterviewOfferTabs active="interviews" interviews={q.data ? items.length : undefined} offers={offersQ.data ? itemsOf(offersQ.data).length : undefined} />} />
+    <PageHeader
+      title={tr('Lịch phỏng vấn & Luyện phỏng vấn với AI', 'Interviews & AI Interview Practice')}
+      subtitle={tr('Xác nhận lịch hẹn với doanh nghiệp và luyện phỏng vấn 1-1 cùng AI theo đúng vị trí ứng tuyển.', 'Confirm your interview schedule and practice 1-on-1 interviews with AI for your target role.')}
+    />
 
     <section aria-label={tr('Lịch phỏng vấn', 'Interview schedule')} className="min-h-[calc(100vh-210px)] flex flex-col gap-gutter-md">
       <Async q={q}>{() => items.length === 0 ? <Empty text={tr('Chưa có lịch phỏng vấn', 'No interviews scheduled')} icon="event" /> : (
@@ -1848,8 +1831,8 @@ export function InterviewsPage() {
               </span>
               <button type="button" onClick={() => setWeekStart((w) => addDays(w, 7))} aria-label={tr('Tuần sau', 'Next week')} className="w-8 h-8 inline-flex items-center justify-center hover:bg-surface-subtle text-on-surface-body"><Icon name="chevron_right" className="text-[18px]" /></button>
             </div>
-            <Button icon="auto_awesome" onClick={() => activeTarget ? selectForAi(activeTarget) : aiStudioRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
-              {tr('Gợi ý đổi lịch thông minh bằng AI', 'Smart AI Reschedule')}
+            <Button icon="psychology" disabled title={tr('Tính năng đang được phát triển', 'Feature in development')}>
+              {tr('Luyện phỏng vấn với AI', 'Practice Interview with AI')}
             </Button>
           </div>
 
@@ -1898,11 +1881,10 @@ export function InterviewsPage() {
                             </div>
                           ) : dayItems.map((i) => {
                             const orgName = (i as any).organizationName || orgByAppId.get(i.applicationId) || ''
-                            const selected = rs?.interviewId === i.interviewId
                             return (
                               <div
                                 key={i.interviewId}
-                                className={`flex-1 rounded-none border border-border-warm p-2.5 flex flex-col justify-between gap-2 min-w-0 transition-all ${statusAccent(i.interviewStatus)} ${selected ? 'ring-2 ring-primary' : 'hover:shadow-sm'}`}
+                                className={`flex-1 rounded-none border border-border-warm p-2.5 flex flex-col justify-between gap-2 min-w-0 transition-all ${statusAccent(i.interviewStatus)} hover:shadow-sm`}
                               >
                                 <div className="flex flex-col gap-1.5 min-w-0">
                                   <span className="font-mono text-[11px] font-bold text-on-surface tabular-nums whitespace-nowrap">
@@ -1929,7 +1911,7 @@ export function InterviewsPage() {
                                   <div className="flex items-center justify-between gap-1 [&>span]:text-[11px] [&>span]:px-2 [&>span]:py-0.5">
                                     <StatusBadge status={i.interviewStatus} />
                                   </div>
-                                  {['PROPOSED', 'CONFIRMED'].includes(i.interviewStatus) && (
+                                  {((i.interviewStatus === 'PROPOSED') || (i.interviewStatus === 'CONFIRMED' && i.interviewFormat === 'ONLINE' && i.meetingUrl)) && (
                                     <div className="flex items-center gap-1.5 w-full pt-0.5">
                                       {i.interviewStatus === 'PROPOSED' && (
                                         <button type="button" disabled={confirm.isPending} onClick={() => confirm.mutate(i.interviewId)}
@@ -1943,10 +1925,6 @@ export function InterviewsPage() {
                                           <Icon name="videocam" className="text-[13px]" />{tr('Vào họp', 'Join')}
                                         </a>
                                       )}
-                                      <button type="button" onClick={() => selectForAi(i)}
-                                        className="flex-1 h-7 px-2 border border-primary-border bg-primary-peach/60 text-primary font-label text-[11px] hover:bg-primary-tint whitespace-nowrap inline-flex items-center justify-center gap-1">
-                                        <Icon name="auto_awesome" className="text-[12px]" />{tr('Đổi ca AI', 'AI Swap')}
-                                      </button>
                                     </div>
                                   )}
                                 </div>
@@ -1965,102 +1943,6 @@ export function InterviewsPage() {
       )}</Async>
     </section>
 
-    {/* Dedicated Always-Visible AI Reschedule Studio (merged) */}
-    <section ref={aiStudioRef} aria-label={tr('AI gợi ý đổi ca phỏng vấn', 'AI Interview Reschedule Studio')} className={`bg-surface border border-border-warm rounded-xl p-gutter-lg ${cardShadow} flex flex-col gap-gutter-md`}>
-      <div className="flex flex-wrap items-center justify-between gap-2 pb-gutter-sm border-b border-border-hairline">
-        <div className="flex items-center gap-3">
-          <span className="inline-flex items-center justify-center w-9 h-9 rounded-lg bg-primary text-white shrink-0 shadow-sm">
-            <Icon name="auto_awesome" className="text-[19px]" />
-          </span>
-          <div>
-            <h2 className="font-headline text-headline-sm text-on-surface">{tr('AI Điều phối & Gợi ý đổi ca phỏng vấn', 'AI Interview Coordinator & Reschedule')}</h2>
-            <p className="text-label-sm text-on-surface-muted">
-              {items.length === 0
-                ? tr('Nhập khung giờ bận/rảnh bằng ngôn ngữ tự nhiên — AI tự động lọc ca không trùng lịch học & lịch doanh nghiệp', 'Describe your busy/free hours in natural language — AI finds conflict-free slots')
-                : tr(`Tuần này bạn có ${proposedCount} ca đề xuất cần phản hồi và ${confirmedCount} ca đã xác nhận. Nhập khung giờ bận/rảnh để AI lọc ca không trùng lịch học & doanh nghiệp.`, `You have ${proposedCount} proposed and ${confirmedCount} confirmed interviews. Describe your busy/free hours for conflict-free suggestions.`)}
-            </p>
-          </div>
-        </div>
-        <Chip>{tr('Kiểm trùng 2 chiều FAP & Doanh nghiệp', '2-way FAP & Company Conflict Check')}</Chip>
-      </div>
-
-      {!activeTarget ? (
-        <p className="font-body text-body-md text-on-surface-muted">{tr('Hiện chưa có ca phỏng vấn nào đang chờ xác nhận hoặc cần đổi lịch.', 'No proposed or confirmed interviews available to reschedule.')}</p>
-      ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
-          <div className="lg:col-span-6 flex flex-col gap-gutter-sm">
-            <div className="rounded-lg bg-surface-canvas border border-border-hairline px-gutter-md py-2.5 flex items-center justify-between gap-2">
-              <div className="min-w-0">
-                <span className="text-[11px] font-label uppercase text-on-surface-muted">{tr('Ca đang chọn để đổi lịch', 'Selected interview')}</span>
-                <p className="font-label text-label-md text-on-surface truncate">{activeTarget.postingTitle}</p>
-                <p className="text-[12px] text-on-surface-secondary tabular-nums">{fmtRange(activeTarget.startsAt, activeTarget.endsAt, lang)}</p>
-              </div>
-              <StatusBadge status={activeTarget.interviewStatus} />
-            </div>
-
-            <Field label={tr('Mô tả khung giờ bận / rảnh của bạn', 'Your busy / available times')}>
-              <Textarea
-                rows={3}
-                placeholder={tr('VD: Chiều thứ Tư em bận thi ở trường, sáng thứ Năm và cả ngày thứ Sáu em rảnh', 'e.g. Busy Wednesday afternoon for an exam, free Thursday morning and Friday')}
-                value={text}
-                onChange={(e) => setText(e.target.value)}
-              />
-            </Field>
-            <div className="flex flex-wrap items-center gap-1.5">
-              {[
-                tr('Sáng thứ 5 và thứ 6 rảnh', 'Free Thursday & Friday morning'),
-                tr('Tránh chiều thứ 4 (bận lịch học)', 'Avoid Wednesday afternoon (class)'),
-                tr('Ưu tiên khung giờ Online buổi sáng', 'Prefer morning Online slots'),
-              ].map((preset) => (
-                <button
-                  key={preset}
-                  type="button"
-                  onClick={() => setText(preset)}
-                  className="px-2.5 py-1 rounded-full border border-border-steel bg-surface-canvas text-[11px] font-label text-on-surface-secondary hover:border-primary-border hover:text-primary transition-colors"
-                >
-                  + {preset}
-                </button>
-              ))}
-            </div>
-            <div className="flex flex-wrap items-center gap-2 pt-1">
-              <Button icon="auto_awesome" disabled={text.length < 5} loading={ask.isPending} onClick={() => { if (!rs) setRs(activeTarget); ask.mutate(activeTarget.interviewId) }}>
-                {tr('AI phân tích & gợi ý ca', 'AI Analyze & Suggest Slots')}
-              </Button>
-              <Button variant="ghost" size="sm" disabled={text.length < 5} onClick={() => { if (!rs) setRs(activeTarget); request.mutate({ interviewId: activeTarget.interviewId, reason: text }) }}>
-                {tr('Gửi yêu cầu trực tiếp', 'Send request directly')}
-              </Button>
-            </div>
-          </div>
-
-          <div className="lg:col-span-6 flex flex-col gap-gutter-sm">
-            <span className="font-label text-label-md text-on-surface">{tr('Khung giờ AI đề xuất (không trùng lịch)', 'AI Conflict-Free Slot Suggestions')}</span>
-            {!sug?.suggestions?.length ? (
-              <div className="rounded-lg border border-dashed border-border-warm bg-surface-canvas/60 p-gutter-lg text-center flex flex-col items-center gap-2 text-on-surface-muted">
-                <Icon name="event_available" className="text-[28px] text-primary/70" />
-                <p className="text-body-sm max-w-[360px]">
-                  {tr('Nhập khung giờ rảnh/bận bên trái rồi nhấn "AI phân tích & gợi ý ca" để xem các lựa chọn tối ưu.', 'Enter your availability on the left and click "AI Analyze & Suggest Slots" to view optimal options.')}
-                </p>
-              </div>
-            ) : (
-              <div className="flex flex-col gap-gutter-sm">
-                {sug.suggestions.map((x: any) => (
-                  <label key={x.itemOrder} className={`flex items-center gap-gutter-sm p-gutter-md rounded-lg border cursor-pointer transition-colors ${slot === x.itemOrder ? 'bg-primary-tint border-primary-border' : 'bg-surface-canvas border-border-hairline hover:border-border-warm'}`}>
-                    <input type="radio" name="slot" checked={slot === x.itemOrder} onChange={() => setSlot(x.itemOrder)} className="text-fpt-orange focus:ring-fpt-orange" />
-                    <div className="flex flex-col">
-                      <span className="font-label text-label-md text-on-surface tabular-nums">{fmtRange(x.startsAt, x.endsAt, lang)}</span>
-                      <span className="font-body text-body-sm text-success">{x.reason}</span>
-                    </div>
-                  </label>
-                ))}
-                <Button full icon="send" disabled={!chosen} loading={request.isPending} onClick={() => request.mutate({ interviewId: activeTarget.interviewId, reason: `${tr('Đề xuất ca', 'Suggested slot')} ${fmtDateTime(chosen.startsAt)}. ${text}` })}>
-                  {tr('Gửi đề xuất đổi ca này cho Doanh nghiệp', 'Send Selected Proposal to Company')}
-                </Button>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
-    </section>
   </>
 }
 

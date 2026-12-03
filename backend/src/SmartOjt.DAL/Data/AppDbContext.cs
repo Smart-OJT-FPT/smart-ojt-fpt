@@ -43,6 +43,10 @@ public class AppDbContext : DbContext
     public DbSet<EnterpriseProposal> EnterpriseProposals => Set<EnterpriseProposal>();
     public DbSet<EnterpriseProposalDocument> EnterpriseProposalDocuments => Set<EnterpriseProposalDocument>();
     public DbSet<StudentFapSchedule> StudentFapSchedules => Set<StudentFapSchedule>();
+    public DbSet<MockInterviewSession> MockInterviewSessions => Set<MockInterviewSession>();
+    public DbSet<MockInterviewTurn> MockInterviewTurns => Set<MockInterviewTurn>();
+    public DbSet<MockInterviewEvaluation> MockInterviewEvaluations => Set<MockInterviewEvaluation>();
+    public DbSet<StudentSkillMastery> StudentSkillMasteries => Set<StudentSkillMastery>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -78,6 +82,10 @@ public class AppDbContext : DbContext
         modelBuilder.ApplyConfiguration(new EnterpriseProposalConfiguration());
         modelBuilder.ApplyConfiguration(new EnterpriseProposalDocumentConfiguration());
         modelBuilder.ApplyConfiguration(new StudentFapScheduleConfiguration());
+        modelBuilder.ApplyConfiguration(new MockInterviewSessionConfiguration());
+        modelBuilder.ApplyConfiguration(new MockInterviewTurnConfiguration());
+        modelBuilder.ApplyConfiguration(new MockInterviewEvaluationConfiguration());
+        modelBuilder.ApplyConfiguration(new StudentSkillMasteryConfiguration());
 
         modelBuilder.Entity<Account>()
             .HasOne(a => a.StudentProfile)

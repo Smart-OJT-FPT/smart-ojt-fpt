@@ -439,4 +439,59 @@ public class AiServiceClient : IAiClient
             throw new BusinessException(503, ErrorCodes.AiServiceFallbackActive, $"Không thể kết nối AI-Service ({ex.Message}).");
         }
     }
+
+    public async Task<TResponse> PostInternalMultipartAsync<TResponse>(
+        string internalPath,
+        byte[] fileBytes,
+        string fileFieldName,
+        string fileName,
+        string contentType,
+        IReadOnlyDictionary<string, string> formFields,
+        int timeoutSeconds,
+        CancellationToken cancellationToken = default)
+    {
+        var baseUrl = _config["AiService:Url"];
+        var internalKey = _config["AiService:InternalApiKey"];
+        if (string.IsNullOrWhiteSpace(baseUrl) || string.IsNullOrWhiteSpace(internalKey))
+            throw new BusinessException(503, ErrorCodes.AiServiceFallbackActive, "AI-Service chưa cấu hình.");
+
+        using var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        cts.CancelAfter(TimeSpan.FromSeconds(Math.Max(30, timeoutSeconds)));
+
+        using var form = new MultipartFormDataContent();
+        var fileContent = new ByteArrayContent(fileBytes);
+        fileContent.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue(contentType);
+        form.Add(fileContent, fileFieldName, fileName);
+
+        foreach (var kv in formFields)
+            form.Add(new StringContent(kv.Value), kv.Key);
+
+        using var req = new HttpRequestMessage(System.Net.Http.HttpMethod.Post, $"{baseUrl.TrimEnd('/')}/{internalPath.TrimStart('/')}");
+        req.Headers.Add("X-Internal-Key", internalKey);
+        req.Content = form;
+
+        try
+        {
+            using var res = await _http.SendAsync(req, cts.Token);
+            if (!res.IsSuccessStatusCode)
+                throw new BusinessException(503, ErrorCodes.AiServiceFallbackActive, $"AI-Service phản hồi lỗi ({(int)res.StatusCode}).");
+
+            var parsed = await res.Content.ReadFromJsonAsync<TResponse>(cancellationToken: cts.Token);
+            if (parsed is null)
+                throw new BusinessException(503, ErrorCodes.AiServiceFallbackActive, "AI-Service trả dữ liệu rỗng.");
+            return parsed;
+        }
+        catch (BusinessException)
+        {
+            throw;
+        }
+        catch (OperationCanceledException)
+        {
+            throw new BusinessException(503, ErrorCodes.AiServiceFallbackActive, "AI-Service quá thời gian phản hồi.");
+        }
+        catch (Exception ex)
+        {
+            throw new BusinessException(503, ErrorCodes.AiServiceFallbackActive, $"Không thể kết nối AI-Service ({ex.Message}).");
+        }
+    }
 }
