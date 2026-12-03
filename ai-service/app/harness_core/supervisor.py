@@ -47,25 +47,38 @@ class MockInterviewSupervisor:
         safe_cv = sanitize_cv_or_jd(req.cvText, "UNTRUSTED_CV_TEXT")
         safe_jd = sanitize_cv_or_jd(req.jdText, "UNTRUSTED_JD_TEXT")
 
+        budget_map = {
+            "basic": (5, 0),
+            "standard": (8, 1),
+            "deep": (11, 2),
+        }
+        max_turns, max_followups = budget_map.get(
+            req.difficultyLevel,
+            (self._settings.mock_interview_max_turns, self._settings.mock_interview_max_followups),
+        )
+
         baseline = self._interviewer.build_baseline_and_greeting(
             student_name=req.studentName.strip(),
             posting_title=req.postingTitle.strip(),
             safe_cv=safe_cv,
             safe_jd=safe_jd,
             locale=req.locale,
+            gender=req.gender,
             previous_weaknesses=[w.model_dump() for w in req.previousWeaknesses],
         )
 
         state = SessionState(
             locale=req.locale,
+            gender=req.gender,
+            difficultyLevel=req.difficultyLevel,
             studentName=req.studentName.strip(),
             postingTitle=req.postingTitle.strip(),
             currentStage="GREETING_WARMUP",
             turnCount=1,
             stageTurnCount=1,
             followupCount=0,
-            maxTurns=self._settings.mock_interview_max_turns,
-            maxFollowupsPerTopic=self._settings.mock_interview_max_followups,
+            maxTurns=max_turns,
+            maxFollowupsPerTopic=max_followups,
             cvSummary=baseline.cvSummary,
             jdSummary=baseline.jdSummary,
             skillGaps=baseline.skillGaps,
@@ -75,6 +88,7 @@ class MockInterviewSupervisor:
         audio_b64, audio_mime, tts_fallback = await self._tts.synthesize(
             text=baseline.greetingQuestion,
             locale=req.locale,
+            gender=req.gender,
         )
 
         return StartMockInterviewResponse(
@@ -101,11 +115,20 @@ class MockInterviewSupervisor:
             max_bytes=self._settings.max_audio_size_bytes,
         )
 
+        last_q = history[-1].aiQuestion if history else ""
+        stt_prompt = (
+            f"Phỏng vấn vị trí {state.postingTitle}. "
+            f"Từ khóa: {', '.join(state.skillGaps[:6])}. "
+            f"React, ReactJS, useState, useEffect, TypeScript, JavaScript, .NET Core, Docker, CI/CD, GitHub. "
+            f"Câu hỏi vừa hỏi: {last_q[:160]}"
+        )
+
         transcript, words, duration_sec = await self._stt.transcribe(
             audio_bytes=audio_bytes,
             filename=filename,
             content_type=content_type or "audio/webm",
             locale=state.locale,
+            domain_prompt=stt_prompt,
         )
 
         acoustic = analyze_acoustic_fluency(
@@ -114,25 +137,53 @@ class MockInterviewSupervisor:
             duration_seconds=duration_sec,
         )
 
-        # Advance stage BEFORE asking the next question so InterviewerAgent asks for the NEW stage
-        next_state, effective_decision, is_ended = advance_state(
+        # Compute candidate next state for cooperative flow, then let InterviewerAgent evaluate studentBehavior + context
+        should_followup = (
+            state.maxFollowupsPerTopic > 0
+            and state.currentStage in ("CV_DEEP_DIVE", "JD_TECHNICAL", "BEHAVIORAL_STAR")
+            and state.followupCount < state.maxFollowupsPerTopic
+            and not state.awaitingBehaviorAck
+        )
+        requested_decision = "FOLLOW_UP" if should_followup else "NEXT_QUESTION"
+        candidate_state, effective_decision, is_ended = advance_state(
             state,
-            "NEXT_QUESTION",
+            requested_decision,
         )
 
         llm_turn = self._interviewer.generate_next_turn(
-            state=next_state,
+            state=candidate_state,
             recent_turns=history,
             latest_transcript=transcript,
             word_count=acoustic.wordCount,
+            required_decision=effective_decision,
         )
 
-        if llm_turn.targetSkill and llm_turn.targetSkill not in next_state.coveredTopics:
-            next_state.coveredTopics.append(llm_turn.targetSkill)
+        if llm_turn.studentBehavior == "DISRESPECTFUL":
+            next_state = state.model_copy(deep=True)
+            next_state.warningCount += 1
+            next_state.awaitingBehaviorAck = True
+            if next_state.warningCount >= 2:
+                next_state.currentStage = "CLOSING"
+                effective_decision = "END_INTERVIEW"
+                is_ended = True
+            else:
+                effective_decision = "FOLLOW_UP"
+                is_ended = False
+        elif llm_turn.studentBehavior == "OFF_TOPIC":
+            next_state = state.model_copy(deep=True)
+            next_state.awaitingBehaviorAck = True
+            effective_decision = "FOLLOW_UP"
+            is_ended = False
+        else:
+            next_state = candidate_state
+            next_state.awaitingBehaviorAck = False
+            if llm_turn.targetSkill and llm_turn.targetSkill not in next_state.coveredTopics:
+                next_state.coveredTopics.append(llm_turn.targetSkill)
 
         audio_b64, audio_mime, tts_fallback = await self._tts.synthesize(
             text=llm_turn.spokenResponse,
-            locale=state.locale,
+            locale=next_state.locale,
+            gender=next_state.gender,
         )
 
         return MockInterviewTurnResponse(

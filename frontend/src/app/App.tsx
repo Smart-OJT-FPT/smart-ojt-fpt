@@ -37,6 +37,7 @@ export function App() {
             <Route path="/student" element={<S.StudentDashboard />} />
             <Route path="/student/profile" element={<S.ProfilePage />} />
             <Route path="/student/cvs" element={<S.CvsPage />} />
+            <Route path="/student/documents" element={<S.OjtDocumentsPage />} />
             <Route path="/student/jobs" element={<S.JobSearchPage />} />
             <Route path="/student/jobs/:postingId" element={<S.JobDetailPage />} />
             <Route path="/student/applications" element={<S.ApplicationsPage />} />

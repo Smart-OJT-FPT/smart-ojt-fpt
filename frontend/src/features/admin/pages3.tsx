@@ -285,136 +285,160 @@ export function AdminProposalsPage() {
     <Async q={q}>{(d) => {
       const items: any[] = d.items ?? []
       return items.length === 0 ? <Empty text={tr('Không có đề xuất phù hợp', 'No matching proposals')} icon="domain_add" /> : (
-        <div className="grid lg:grid-cols-12 gap-gutter-lg items-start">
-          <div className={`${selectedId ? 'lg:col-span-7' : 'lg:col-span-12'} flex flex-col gap-gutter-md`}>
-            <Table head={[tr('Sinh viên', 'Student'), tr('Doanh nghiệp & Vị trí', 'Company & Role'), tr('Ngày nộp', 'Submitted'), tr('Trạng thái', 'Status'), tr('Thao tác', 'Actions')]}>
-              {items.map((p: any) => (
-                <tr key={p.enterpriseProposalId} onClick={() => { setSelectedId(p.enterpriseProposalId); setAiReview(null) }}
-                  className={`cursor-pointer transition-colors ${selectedId === p.enterpriseProposalId ? 'bg-primary-tint/30' : 'hover:bg-surface-canvas'}`}>
-                  <Td>
-                    <div className="font-label text-on-surface">{p.studentFullName}</div>
-                    <div className="font-mono text-mono-sm text-on-surface-muted">{p.studentCode} · {p.majorName ?? p.termCode}</div>
-                  </Td>
-                  <Td>
-                    <div className="font-label text-on-surface">{p.companyName}</div>
-                    <div className="text-label-sm text-on-surface-muted">{p.positionTitle}</div>
-                  </Td>
-                  <Td className="tabular text-on-surface-muted whitespace-nowrap">{fmtDate(p.submittedAt ?? p.updatedAt)}</Td>
-                  <Td><StatusBadge status={p.proposalStatus} /></Td>
-                  <Td className="whitespace-nowrap">
-                    <div className="flex items-center gap-1.5 justify-end flex-nowrap" onClick={(e) => e.stopPropagation()}>
-                      <Button size="sm" variant="secondary" onClick={() => { setSelectedId(p.enterpriseProposalId); setAiReview(null) }}>{tr('Xem', 'View')}</Button>
-                      {['SUBMITTED', 'NEED_SUPPLEMENT'].includes(p.proposalStatus) && (
-                        <>
-                          <Button size="sm" onClick={() => { setModal({ item: p, decision: 'APPROVE' }); setNote('') }}>{tr('Duyệt', 'Approve')}</Button>
-                          <Button size="sm" variant="danger" onClick={() => { setModal({ item: p, decision: 'REJECT' }); setNote('') }}>{tr('Từ chối', 'Reject')}</Button>
-                        </>
-                      )}
-                      {p.proposalStatus === 'APPROVED_PENDING_HARDCOPY' && (
-                        <Button size="sm" variant="blue" onClick={() => { setModal({ item: p, decision: 'CONFIRM_HARDCOPY' }); setNote('') }}>{tr('Nhận bản cứng', 'Confirm Hardcopy')}</Button>
-                      )}
-                    </div>
-                  </Td>
-                </tr>
-              ))}
-            </Table>
-            <Pagination page={d.page} totalPages={d.totalPages} onChange={setPage} />
-          </div>
-
-          {selectedId && (
-            <aside className="lg:col-span-5 lg:sticky lg:top-24">
-              <Card className="flex flex-col gap-gutter-md">
-                <div className="flex items-start justify-between gap-2">
-                  <h3 className="font-headline text-headline-sm text-on-surface">{tr('Chi tiết đề xuất', 'Proposal Detail')}</h3>
-                  <Button size="sm" variant="ghost" icon="close" onClick={() => setSelectedId(null)} />
-                </div>
-                <Async q={detailQ} rows={2}>{(det) => (
-                  <div className="flex flex-col gap-gutter-md text-body-md">
-                    <div className="flex items-center justify-between gap-2">
-                      <div>
-                        <p className="font-headline text-headline-sm">{det.companyName}</p>
-                        <p className="text-on-surface-secondary">{det.positionTitle} · {det.industryField}</p>
-                      </div>
-                      <StatusBadge status={det.proposalStatus} />
-                    </div>
-                    <div className="bg-surface-subtle rounded p-gutter-sm text-label-md grid grid-cols-2 gap-2">
-                      <span>{tr('Sinh viên:', 'Student:')} <b>{det.studentFullName}</b> ({det.studentCode})</span>
-                      <span>{tr('Thời lượng:', 'Weekly:')} <b>{det.weeklyHours}h/{tr('tuần', 'wk')}</b></span>
-                      <span className="col-span-2">{tr('Địa chỉ:', 'Address:')} {det.companyAddress}</span>
-                      <span className="col-span-2">{tr('Liên hệ:', 'Contact:')} {det.contactName} · {det.contactEmail} · {det.contactPhone}</span>
-                    </div>
-                    <div>
-                      <p className="font-label text-label-sm text-on-surface-muted mb-1">{tr('Mô tả công việc', 'Job Description')}</p>
-                      <p className="whitespace-pre-line max-h-36 overflow-y-auto text-on-surface-body">{det.jobDescription}</p>
-                    </div>
-                    {!!det.documents?.length && (
-                      <div>
-                        <p className="font-label text-label-sm text-on-surface-muted mb-1">{tr('Tài liệu đính kèm', 'Attached Documents')}</p>
-                        <div className="flex flex-col gap-1.5">
-                          {det.documents.map((doc: any) => (
-                            <button key={doc.proposalDocumentId} type="button" onClick={() => openDoc(det.enterpriseProposalId, doc.proposalDocumentId, doc.originalFileName)}
-                              className="flex items-center justify-between px-3 py-2 rounded border border-border-hairline hover:bg-surface-subtle text-left">
-                              <span className="font-label text-label-md truncate flex items-center gap-1.5"><Icon name="picture_as_pdf" className="text-[16px] text-primary" />{doc.originalFileName}</span>
-                              <Pill>{doc.documentType}</Pill>
-                            </button>
-                          ))}
-                        </div>
-                      </div>
+        <div className="flex flex-col gap-gutter-md">
+          <Table head={[tr('Sinh viên', 'Student'), tr('Doanh nghiệp & Vị trí', 'Company & Role'), tr('Ngày nộp', 'Submitted'), tr('Trạng thái', 'Status'), tr('Thao tác', 'Actions')]}>
+            {items.map((p: any) => (
+              <tr key={p.enterpriseProposalId} onClick={() => { setSelectedId(p.enterpriseProposalId); setAiReview(null) }}
+                className={`cursor-pointer transition-colors ${selectedId === p.enterpriseProposalId ? 'bg-primary-tint/30' : 'hover:bg-surface-canvas'}`}>
+                <Td>
+                  <div className="font-label text-on-surface">{p.studentFullName}</div>
+                  <div className="font-mono text-mono-sm text-on-surface-muted">{p.studentCode} · {p.majorName ?? p.termCode}</div>
+                </Td>
+                <Td>
+                  <div className="font-label text-on-surface">{p.companyName}</div>
+                  <div className="text-label-sm text-on-surface-muted">{p.positionTitle}</div>
+                </Td>
+                <Td className="tabular text-on-surface-muted whitespace-nowrap">{fmtDate(p.submittedAt ?? p.updatedAt)}</Td>
+                <Td className="whitespace-nowrap"><StatusBadge status={p.proposalStatus} /></Td>
+                <Td className="whitespace-nowrap">
+                  <div className="flex items-center gap-1.5 justify-end flex-nowrap" onClick={(e) => e.stopPropagation()}>
+                    <Button size="sm" variant="secondary" onClick={() => { setSelectedId(p.enterpriseProposalId); setAiReview(null) }}>{tr('Xem', 'View')}</Button>
+                    {['SUBMITTED', 'NEED_SUPPLEMENT'].includes(p.proposalStatus) && (
+                      <>
+                        <Button size="sm" onClick={() => { setModal({ item: p, decision: 'APPROVE' }); setNote('') }}>{tr('Duyệt', 'Approve')}</Button>
+                        <Button size="sm" variant="danger" onClick={() => { setModal({ item: p, decision: 'REJECT' }); setNote('') }}>{tr('Từ chối', 'Reject')}</Button>
+                      </>
                     )}
-                    {det.reviewNote && <Banner tone="info">{tr('Ghi chú P. QHDN:', 'Admin note:')} {det.reviewNote}</Banner>}
-                    <div className="border border-primary-border bg-primary-tint/25 rounded-md p-gutter-sm flex flex-col gap-2">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-label text-label-md text-primary flex items-center gap-1.5">
-                          <Icon name="auto_awesome" className="text-[18px]" />
-                          {tr('AI Kiểm tra quy chế & ngành học', 'AI Policy & Major Fit Check')}
-                        </span>
-                        <Button size="sm" variant="secondary" loading={aiLoading} onClick={() => runAiReview(det.enterpriseProposalId)}>
-                          {aiReview?.enterpriseProposalId === det.enterpriseProposalId ? tr('Chạy lại', 'Re-check') : tr('Thẩm định AI', 'Run AI Check')}
-                        </Button>
-                      </div>
-                      {aiReview && aiReview.enterpriseProposalId === det.enterpriseProposalId && (
-                        <div className="flex flex-col gap-2 pt-1 text-label-md">
-                          <div className="flex items-center justify-between gap-2">
-                            <Pill tone={aiReview.verdict === 'RECOMMEND_APPROVE' ? 'success' : aiReview.verdict === 'NOT_RECOMMENDED' ? 'error' : 'warning'}>
-                              {aiReview.verdict === 'RECOMMEND_APPROVE'
-                                ? tr('Khuyến nghị duyệt', 'Recommend Approve')
-                                : aiReview.verdict === 'NOT_RECOMMENDED'
-                                  ? tr('Cảnh báo không đạt', 'Not Recommended')
-                                  : tr('Cần xem xét / bổ sung', 'Needs Review')}
-                            </Pill>
-                            <span className="font-headline text-headline-sm text-primary tabular-nums">{aiReview.score}/100</span>
-                          </div>
-                          <p className="text-body-md text-on-surface-body">{aiReview.majorFitSummary}</p>
-                          <p className="text-label-sm text-on-surface-secondary">{aiReview.summary}</p>
-                          <div className="flex flex-col gap-1 pt-1 border-t border-border-hairline">
-                            {aiReview.policyChecks.map((c, idx) => (
-                              <div key={idx} className="flex items-start justify-between gap-2 text-label-sm">
-                                <span className={c.passed ? 'text-success' : 'text-error'}>
-                                  {c.passed ? '✓' : '✗'} {c.criterion}
-                                </span>
-                                <span className="text-on-surface-muted text-right">{c.detail}</span>
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                    {['SUBMITTED', 'NEED_SUPPLEMENT'].includes(det.proposalStatus) && (
-                      <div className="flex flex-wrap gap-gutter-xs pt-2 border-t border-border-hairline">
-                        <Button size="sm" onClick={() => { setModal({ item: det, decision: 'APPROVE' }); setNote('') }}>{tr('Duyệt', 'Approve')}</Button>
-                        <Button size="sm" variant="secondary" onClick={() => { setModal({ item: det, decision: 'NEED_SUPPLEMENT' }); setNote('') }}>{tr('Yêu cầu bổ sung', 'Need Supplement')}</Button>
-                        <Button size="sm" variant="danger" onClick={() => { setModal({ item: det, decision: 'REJECT' }); setNote('') }}>{tr('Từ chối', 'Reject')}</Button>
-                      </div>
+                    {p.proposalStatus === 'APPROVED_PENDING_HARDCOPY' && (
+                      <Button size="sm" variant="blue" onClick={() => { setModal({ item: p, decision: 'CONFIRM_HARDCOPY' }); setNote('') }}>{tr('Nhận bản cứng', 'Confirm Hardcopy')}</Button>
                     )}
-                    <p className="text-label-sm text-on-surface-muted">{tr('Sẽ gửi thông báo tự động tới sinh viên sau khi xác nhận.', 'Student will be notified automatically upon confirmation.')}</p>
                   </div>
-                )}</Async>
-              </Card>
-            </aside>
-          )}
+                </Td>
+              </tr>
+            ))}
+          </Table>
+          <Pagination page={d.page} totalPages={d.totalPages} onChange={setPage} />
         </div>
       )
     }}</Async>
+
+    <Modal
+      open={!!selectedId}
+      maxWidth={960}
+      title={tr('Chi tiết đề xuất doanh nghiệp', 'Enterprise Proposal Detail')}
+      onClose={() => setSelectedId(null)}
+      footer={
+        detailQ.data ? (
+          <div className="w-full flex flex-wrap items-center justify-between gap-2">
+            <span className="text-label-sm text-on-surface-muted">
+              {tr('Sẽ gửi thông báo tự động tới sinh viên sau khi xác nhận.', 'Student will be notified automatically upon confirmation.')}
+            </span>
+            <div className="flex flex-wrap items-center gap-gutter-xs">
+              {['SUBMITTED', 'NEED_SUPPLEMENT'].includes(detailQ.data.proposalStatus) && (
+                <>
+                  <Button size="sm" variant="danger" onClick={() => { setModal({ item: detailQ.data, decision: 'REJECT' }); setNote('') }}>{tr('Từ chối', 'Reject')}</Button>
+                  <Button size="sm" variant="secondary" onClick={() => { setModal({ item: detailQ.data, decision: 'NEED_SUPPLEMENT' }); setNote('') }}>{tr('Yêu cầu bổ sung', 'Need Supplement')}</Button>
+                  <Button size="sm" onClick={() => { setModal({ item: detailQ.data, decision: 'APPROVE' }); setNote('') }}>{tr('Duyệt', 'Approve')}</Button>
+                </>
+              )}
+              {detailQ.data.proposalStatus === 'APPROVED_PENDING_HARDCOPY' && (
+                <Button size="sm" variant="blue" onClick={() => { setModal({ item: detailQ.data, decision: 'CONFIRM_HARDCOPY' }); setNote('') }}>{tr('Nhận bản cứng', 'Confirm Hardcopy')}</Button>
+              )}
+              <Button size="sm" variant="secondary" onClick={() => setSelectedId(null)}>{tr('Đóng', 'Close')}</Button>
+            </div>
+          </div>
+        ) : (
+          <Button size="sm" variant="secondary" onClick={() => setSelectedId(null)}>{tr('Đóng', 'Close')}</Button>
+        )
+      }
+    >
+      <Async q={detailQ} rows={3}>{(det) => (
+        <div className="grid md:grid-cols-12 gap-gutter-lg items-start max-h-[68vh] overflow-y-auto pr-1 text-body-md">
+          <div className="md:col-span-7 min-w-0 flex flex-col gap-gutter-md">
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <p className="font-headline text-headline-sm text-on-surface">{det.companyName}</p>
+                <p className="text-on-surface-secondary">{det.positionTitle} · {det.industryField}</p>
+              </div>
+              <StatusBadge status={det.proposalStatus} />
+            </div>
+
+            <div className="bg-surface-subtle rounded p-gutter-sm text-label-md grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <span>{tr('Sinh viên:', 'Student:')} <b>{det.studentFullName}</b> ({det.studentCode})</span>
+              <span>{tr('Thời lượng:', 'Weekly:')} <b>{det.weeklyHours}h/{tr('tuần', 'wk')}</b></span>
+              <span className="sm:col-span-2">{tr('Địa chỉ:', 'Address:')} {det.companyAddress}</span>
+              <span className="sm:col-span-2">{tr('Liên hệ:', 'Contact:')} {det.contactName} · {det.contactEmail} · {det.contactPhone}</span>
+            </div>
+
+            <div>
+              <p className="font-label text-label-sm text-on-surface-muted mb-1">{tr('Mô tả công việc', 'Job Description')}</p>
+              <p className="whitespace-pre-line bg-surface-subtle/60 rounded p-gutter-sm max-h-44 overflow-y-auto text-on-surface-body">{det.jobDescription}</p>
+            </div>
+
+            {!!det.documents?.length && (
+              <div>
+                <p className="font-label text-label-sm text-on-surface-muted mb-1">{tr('Tài liệu đính kèm', 'Attached Documents')}</p>
+                <div className="flex flex-col gap-1.5">
+                  {det.documents.map((doc: any) => (
+                    <button key={doc.proposalDocumentId} type="button" onClick={() => openDoc(det.enterpriseProposalId, doc.proposalDocumentId, doc.originalFileName)}
+                      className="flex items-center justify-between gap-2 px-3 py-2 rounded border border-border-hairline hover:bg-surface-subtle text-left">
+                      <span className="font-label text-label-md truncate min-w-0 flex-1 flex items-center gap-1.5"><Icon name="picture_as_pdf" className="text-[16px] text-primary shrink-0" /><span className="truncate">{doc.originalFileName}</span></span>
+                      <Pill>{doc.documentType}</Pill>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {det.reviewNote && <Banner tone="info">{tr('Ghi chú P. QHDN:', 'Admin note:')} {det.reviewNote}</Banner>}
+          </div>
+
+          <div className="md:col-span-5 min-w-0">
+            <div className="border border-primary-border bg-primary-tint/25 rounded-md p-gutter-sm flex flex-col gap-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-label text-label-md text-primary flex items-center gap-1.5">
+                  <Icon name="auto_awesome" className="text-[18px]" />
+                  {tr('AI Kiểm tra quy chế & ngành học', 'AI Policy & Major Fit Check')}
+                </span>
+                <Button size="sm" variant="secondary" loading={aiLoading} onClick={() => runAiReview(det.enterpriseProposalId)}>
+                  {aiReview?.enterpriseProposalId === det.enterpriseProposalId ? tr('Chạy lại', 'Re-check') : tr('Thẩm định AI', 'Run AI Check')}
+                </Button>
+              </div>
+              {aiReview && aiReview.enterpriseProposalId === det.enterpriseProposalId ? (
+                <div className="flex flex-col gap-2 pt-1 text-label-md">
+                  <div className="flex items-center justify-between gap-2">
+                    <Pill tone={aiReview.verdict === 'RECOMMEND_APPROVE' ? 'success' : aiReview.verdict === 'NOT_RECOMMENDED' ? 'error' : 'warning'}>
+                      {aiReview.verdict === 'RECOMMEND_APPROVE'
+                        ? tr('Khuyến nghị duyệt', 'Recommend Approve')
+                        : aiReview.verdict === 'NOT_RECOMMENDED'
+                          ? tr('Cảnh báo không đạt', 'Not Recommended')
+                          : tr('Cần xem xét / bổ sung', 'Needs Review')}
+                    </Pill>
+                    <span className="font-headline text-headline-sm text-primary tabular-nums">{aiReview.score}/100</span>
+                  </div>
+                  <p className="text-body-md text-on-surface-body">{aiReview.majorFitSummary}</p>
+                  <p className="text-label-sm text-on-surface-secondary">{aiReview.summary}</p>
+                  <div className="flex flex-col gap-1.5 pt-1 border-t border-border-hairline">
+                    {aiReview.policyChecks.map((c, idx) => (
+                      <div key={idx} className="flex flex-col gap-0.5 text-label-sm">
+                        <span className={c.passed ? 'text-success font-label' : 'text-error font-label'}>
+                          {c.passed ? '✓' : '✗'} {c.criterion}
+                        </span>
+                        <span className="text-on-surface-muted pl-4">{c.detail}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                <p className="text-label-sm text-on-surface-muted">
+                  {tr('Nhấn "Thẩm định AI" để kiểm tra mức độ phù hợp ngành học và 6 tiêu chí quy chế OJT.', 'Click "Run AI Check" to verify major fit and 6 OJT policy criteria.')}
+                </p>
+              )}
+            </div>
+          </div>
+        </div>
+      )}</Async>
+    </Modal>
 
     <Modal open={!!modal}
       title={modal?.decision === 'APPROVE' ? tr('Duyệt đề xuất doanh nghiệp', 'Approve Enterprise Proposal')

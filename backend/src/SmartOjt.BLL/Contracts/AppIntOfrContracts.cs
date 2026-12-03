@@ -21,7 +21,10 @@ public sealed record StudentApplicationItemDto(
     string ApplicationStatus,
     DateTime SubmittedAt,
     DateTime? UpdatedAt,
-    decimal? MatchingScore = null);
+    decimal? MatchingScore = null,
+    int? CvId = null,
+    string? CvFileName = null,
+    string? WebsiteUrl = null);
 
 public sealed record TimelineEventDto(
     string? FromStatus,
@@ -49,7 +52,10 @@ public sealed record ApplicationTimelineDto(
     string ApplicationStatus,
     IReadOnlyList<TimelineEventDto> Events,
     IReadOnlyList<TimelineInterviewDto> Interviews,
-    TimelineOfferDto? Offer);
+    TimelineOfferDto? Offer,
+    string? PostingTitle = null,
+    string? OrganizationName = null,
+    string? WebsiteUrl = null);
 
 public sealed record WithdrawApplicationResultDto(
     int ApplicationId,
@@ -68,7 +74,11 @@ public sealed record PostingApplicantItemDto(
     decimal? MatchingScore = null,
     IReadOnlyList<string>? MissingSkills = null);
 
-public sealed record ApplicationDetailPostingDto(int PostingId, string PostingTitle);
+public sealed record ApplicationDetailPostingDto(
+    int PostingId,
+    string PostingTitle,
+    string? OrganizationName = null,
+    string? WebsiteUrl = null);
 
 public sealed record ApplicationDetailStudentDto(
     int StudentProfileId,

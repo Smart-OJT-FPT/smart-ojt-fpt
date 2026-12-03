@@ -53,6 +53,7 @@ export function useAudioPlayer(onPcmReady?: (pcm16k: Uint8Array) => void) {
       window.speechSynthesis.cancel()
       const utt = new SpeechSynthesisUtterance(text)
       utt.lang = locale === 'vi' ? 'vi-VN' : 'en-US'
+      utt.rate = 1.08
       const voices = window.speechSynthesis.getVoices()
       const preferred = voices.find((v) => v.lang.toLowerCase().startsWith(locale === 'vi' ? 'vi' : 'en'))
       if (preferred) utt.voice = preferred

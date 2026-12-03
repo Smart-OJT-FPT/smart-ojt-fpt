@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { Button, Chip, Icon } from '../../../components/ui'
 import { useI18n } from '../../../lib/i18n'
-import { AcousticMetrics, InterviewStage } from './api'
+import { AcousticMetrics, InterviewGender, InterviewStage } from './api'
 import { AvatarState } from './Interviewer3DStage'
 import { InterviewerAvatarStage } from './InterviewerAvatarStage'
 import { MAX_RECORD_SECONDS } from './useVoiceRecorder'
@@ -25,6 +25,8 @@ export function VoiceRoomView({
   postingTitle,
   currentStage,
   turnCount,
+  maxTurns = 5,
+  gender = 'female',
   transcript,
   isAiSpeaking,
   isRecording,
@@ -43,6 +45,8 @@ export function VoiceRoomView({
   postingTitle: string
   currentStage: InterviewStage
   turnCount: number
+  maxTurns?: number
+  gender?: InterviewGender
   transcript: TranscriptEntry[]
   isAiSpeaking: boolean
   isRecording: boolean
@@ -74,7 +78,6 @@ export function VoiceRoomView({
         : 'idle'
 
   const stageIdx = Math.max(0, STAGES.findIndex((s) => s.id === currentStage))
-  const latestAi = [...transcript].reverse().find((t) => t.speaker === 'ai')?.text ?? ''
 
   const statusLabel = isProcessingTurn
     ? tr('AI đang phân tích giọng nói & suy nghĩ...', 'AI is analyzing speech & thinking...')
@@ -112,7 +115,7 @@ export function VoiceRoomView({
           })}
         </div>
         <div className="flex items-center gap-2">
-          <Chip>{tr(`Câu ${turnCount}/5`, `Question ${turnCount}/5`)}</Chip>
+          <Chip>{tr(`Câu ${Math.min(turnCount, maxTurns)}/${maxTurns}`, `Question ${Math.min(turnCount, maxTurns)}/${maxTurns}`)}</Chip>
           <Button
             variant="secondary"
             size="sm"
@@ -133,6 +136,7 @@ export function VoiceRoomView({
           <div className="relative flex-1 min-h-[360px] rounded-xl overflow-hidden border border-border-warm shadow-md bg-slate-900">
             <InterviewerAvatarStage
               state={avatarState}
+              gender={gender}
               amplitudeRef={amplitudeRef}
               onRegisterSimliSender={onRegisterSimliSender}
             />
@@ -154,18 +158,6 @@ export function VoiceRoomView({
                 </button>
               )}
             </div>
-
-            {/* Bottom Live Subtitle Overlay */}
-            {latestAi && (
-              <div className="absolute bottom-3 left-3 right-3 pointer-events-none">
-                <div className="rounded-lg bg-black/65 backdrop-blur-md px-3.5 py-2.5 border border-white/10">
-                  <p className="text-[11px] font-label uppercase text-orange-300 mb-0.5">
-                    {tr('AI Interviewer', 'AI Interviewer')}
-                  </p>
-                  <p className="text-[13px] text-white leading-snug">{latestAi}</p>
-                </div>
-              </div>
-            )}
           </div>
 
           {/* Mic Controls Bar */}

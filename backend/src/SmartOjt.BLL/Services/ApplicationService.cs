@@ -184,8 +184,33 @@ public sealed class ApplicationService : IApplicationService
                 a.ApplicationStatus.ToString(),
                 a.SubmittedAt,
                 a.UpdatedAt,
-                _db.AiAnalyses.Where(z => z.ApplicationId == a.ApplicationId && z.AnalysisType == AiAnalysisType.EVIDENCE_MATCH).OrderByDescending(z => z.AiAnalysisId).Select(z => (decimal?)z.ScoreValue).FirstOrDefault()))
+                _db.AiAnalyses.Where(z => z.ApplicationId == a.ApplicationId && z.AnalysisType == AiAnalysisType.EVIDENCE_MATCH).OrderByDescending(z => z.AiAnalysisId).Select(z => (decimal?)z.ScoreValue).FirstOrDefault(),
+                a.CvId,
+                a.Cv.OriginalFileName,
+                a.JobPosting.Organization.WebsiteUrl))
             .ToListAsync(ct);
+
+        var missingScoreCvIds = items
+            .Where(i => i.MatchingScore == null && i.CvId.HasValue)
+            .Select(i => i.CvId!.Value)
+            .Distinct()
+            .ToList();
+        if (missingScoreCvIds.Count > 0)
+        {
+            var coachAnalyses = await _db.AiAnalyses.AsNoTracking()
+                .Where(z => z.AnalysisType == AiAnalysisType.CV_COACH && z.CvId.HasValue && missingScoreCvIds.Contains(z.CvId.Value) && z.ScoreValue.HasValue)
+                .OrderByDescending(z => z.AiAnalysisId)
+                .Select(z => new { z.CvId, z.SummaryText, z.ScoreValue })
+                .ToListAsync(ct);
+
+            items = items.Select(i =>
+            {
+                if (i.MatchingScore != null || !i.CvId.HasValue) return i;
+                var prefix = $"POSTING:{i.PostingId}\n";
+                var coach = coachAnalyses.FirstOrDefault(c => c.CvId == i.CvId && c.SummaryText != null && c.SummaryText.StartsWith(prefix));
+                return coach is not null ? i with { MatchingScore = coach.ScoreValue } : i;
+            }).ToList();
+        }
 
         var totalPages = (int)Math.Ceiling(total / (double)pageSize);
         return new PagedResult<StudentApplicationItemDto>(items, page, pageSize, total, totalPages);
@@ -198,7 +223,7 @@ public sealed class ApplicationService : IApplicationService
 
         var app = await _db.Applications.AsNoTracking()
             .Include(a => a.TermEnrollment).ThenInclude(e => e.StudentProfile)
-            .Include(a => a.JobPosting)
+            .Include(a => a.JobPosting).ThenInclude(p => p.Organization)
             .FirstOrDefaultAsync(a => a.ApplicationId == applicationId, ct)
             ?? throw new BusinessException(404, ErrorCodes.NotFound, "Không tìm thấy đơn ứng tuyển.");
 
@@ -233,7 +258,15 @@ public sealed class ApplicationService : IApplicationService
             .Select(o => new TimelineOfferDto(o.OfferId, o.OfferStatus.ToString(), o.SentAt, o.ExpiresAt))
             .FirstOrDefaultAsync(ct);
 
-        return new ApplicationTimelineDto(app.ApplicationId, app.ApplicationStatus.ToString(), events, interviews, latestOffer);
+        return new ApplicationTimelineDto(
+            app.ApplicationId,
+            app.ApplicationStatus.ToString(),
+            events,
+            interviews,
+            latestOffer,
+            app.JobPosting.PostingTitle,
+            app.JobPosting.Organization.OrganizationName,
+            app.JobPosting.Organization.WebsiteUrl);
     }
 
     public async Task<WithdrawApplicationResultDto> WithdrawApplicationAsync(
@@ -407,7 +440,7 @@ public sealed class ApplicationService : IApplicationService
 
         var app = await _db.Applications
             .Include(a => a.TermEnrollment).ThenInclude(e => e.StudentProfile)
-            .Include(a => a.JobPosting)
+            .Include(a => a.JobPosting).ThenInclude(p => p.Organization)
             .Include(a => a.Cv).ThenInclude(c => c.CvSkills).ThenInclude(cs => cs.Skill)
             .FirstOrDefaultAsync(a => a.ApplicationId == applicationId, ct)
             ?? throw new BusinessException(404, ErrorCodes.NotFound, "Không tìm thấy đơn ứng tuyển.");
@@ -493,7 +526,11 @@ public sealed class ApplicationService : IApplicationService
             app.ApplicationId,
             app.ApplicationStatus.ToString(),
             app.SubmittedAt,
-            new ApplicationDetailPostingDto(app.JobPostingId, app.JobPosting.PostingTitle),
+            new ApplicationDetailPostingDto(
+                app.JobPostingId,
+                app.JobPosting.PostingTitle,
+                app.JobPosting.Organization.OrganizationName,
+                app.JobPosting.Organization.WebsiteUrl),
             new ApplicationDetailStudentDto(sp.StudentProfileId, sp.FullName, sp.StudentCode, sp.GpaValue, sp.SummaryText, sp.LanguageProficiencyText),
             new ApplicationDetailCvDto(app.CvId, app.Cv.OriginalFileName, signedUrl, ttl),
             app.Cv.CvSkills.Select(cs => cs.Skill.SkillName).ToList(),

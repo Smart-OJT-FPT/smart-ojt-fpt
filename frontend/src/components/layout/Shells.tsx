@@ -160,6 +160,7 @@ export function AppShell({ role }: { role: Role }) {
                   {role === 'STUDENT' && <>
                     <button className="w-full text-left px-gutter-md py-2 rounded hover:bg-surface-subtle text-body-md flex items-center gap-2" onClick={() => { setMenu(false); nav('/student/profile') }}><Icon name="person" className="text-[18px] text-on-surface-muted" />{tr('Hồ sơ cá nhân', 'Personal Profile')}</button>
                     <button className="w-full text-left px-gutter-md py-2 rounded hover:bg-surface-subtle text-body-md flex items-center gap-2" onClick={() => { setMenu(false); nav('/student/cvs') }}><Icon name="description" className="text-[18px] text-on-surface-muted" />{tr('Quản lý CV', 'Manage CV')}</button>
+                    <button className="w-full text-left px-gutter-md py-2 rounded hover:bg-surface-subtle text-body-md flex items-center gap-2" onClick={() => { setMenu(false); nav('/student/documents') }}><Icon name="menu_book" className="text-[18px] text-on-surface-muted" />{tr('Tài liệu OJT', 'OJT Documents')}</button>
                   </>}
                   {role === 'RECRUITER' && (
                     <button className="w-full text-left px-gutter-md py-2 rounded hover:bg-surface-subtle text-body-md flex items-center gap-2" onClick={() => { setMenu(false); nav('/recruiter/organization') }}><Icon name="business" className="text-[18px] text-on-surface-muted" />{tr('Hồ sơ doanh nghiệp', 'Company Profile')}</button>

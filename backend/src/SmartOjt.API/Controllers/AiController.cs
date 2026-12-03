@@ -11,8 +11,13 @@ namespace SmartOjt.API.Controllers;
 public sealed class AiController : BaseApiController
 {
     private readonly IAiService _aiService;
+    private readonly IKnowledgeService _knowledgeService;
 
-    public AiController(IAiService aiService) => _aiService = aiService;
+    public AiController(IAiService aiService, IKnowledgeService knowledgeService)
+    {
+        _aiService = aiService;
+        _knowledgeService = knowledgeService;
+    }
 
     /// <summary>FN-AI-01: Pre-Apply CV Coach — soát CV so với JD (UC-13, BR-08, BR-AI-EVD-001).</summary>
     [HttpPost("ai/cv-coach")]
@@ -49,6 +54,13 @@ public sealed class AiController : BaseApiController
     public async Task<IActionResult> AskOjtChatbot(long sessionId, [FromBody] AskChatbotRequest request, CancellationToken ct)
         => CreatedEnvelope(await _aiService.AskChatbotAsync(GetCurrentUser(), (int)sessionId, request, ct), "Chatbot đã trả lời.");
 
+    /// <summary>Gửi câu hỏi trực tiếp tới Phòng QHDN (tài khoản Admin) để cán bộ trả lời.</summary>
+    [HttpPost("chat/sessions/{sessionId:long}/escalate")]
+    [Authorize(Policy = RolePolicies.Student)]
+    [ProducesResponseType(typeof(ApiResponse<AskChatbotResultDto>), StatusCodes.Status201Created)]
+    public async Task<IActionResult> EscalateDirectToQhdn(long sessionId, [FromBody] AskChatbotRequest request, CancellationToken ct)
+        => CreatedEnvelope(await _aiService.EscalateDirectToQhdnAsync(GetCurrentUser(), (int)sessionId, request, ct), "Đã gửi câu hỏi tới Phòng QHDN.");
+
     /// <summary>FN-AI-06: Xem lịch sử phiên chat (UC-11).</summary>
     [HttpGet("chat/sessions/{sessionId:long}/messages")]
     [Authorize(Policy = RolePolicies.Student)]
@@ -63,6 +75,20 @@ public sealed class AiController : BaseApiController
     [ProducesResponseType(typeof(ApiResponse<RateChatbotResultDto>), StatusCodes.Status200OK)]
     public async Task<IActionResult> RateChatbotAnswer(long messageId, [FromBody] RateChatbotAnswerRequest request, CancellationToken ct)
         => OkEnvelope(await _aiService.RateChatbotAnswerAsync(GetCurrentUser(), messageId, request, ct), "Đã ghi nhận đánh giá.");
+
+    /// <summary>Danh sách tài liệu OJT / quy chế / hướng dẫn đang hiệu lực cho sinh viên.</summary>
+    [HttpGet("chat/knowledge-documents")]
+    [Authorize(Policy = RolePolicies.StudentOrAdmin)]
+    [ProducesResponseType(typeof(ApiResponse<PagedResult<KnowledgeDocumentItemDto>>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> ListActiveKnowledgeDocuments(
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 20,
+        [FromQuery] string? documentType = null,
+        [FromQuery] string? applicableTermCode = null,
+        [FromQuery] string? keyword = null,
+        [FromQuery] bool? isMandatory = null,
+        CancellationToken ct = default)
+        => OkEnvelope(await _knowledgeService.ListKnowledgeDocumentsAsync(page, pageSize, documentType, isActive: true, applicableTermCode, keyword, ct, isMandatory), "Lấy danh sách tài liệu OJT thành công.");
 
     /// <summary>Xem nội dung chi tiết tài liệu nguồn trích dẫn từ Chatbot RAG.</summary>
     [HttpGet("chat/knowledge-documents/{documentId:int}")]
@@ -82,9 +108,9 @@ public sealed class AiController : BaseApiController
             Response.Headers["Access-Control-Expose-Headers"] = "X-Highlight-Page, X-Highlight-Count";
             if (!string.IsNullOrEmpty(page)) Response.Headers["X-Highlight-Page"] = page;
             if (!string.IsNullOrEmpty(count)) Response.Headers["X-Highlight-Count"] = count;
-            return File(bytes, contentType, fileName, enableRangeProcessing: true);
+            return File(bytes, contentType, enableRangeProcessing: true);
         }
-        return PhysicalFile(fullPath, contentType, fileName, enableRangeProcessing: true);
+        return PhysicalFile(fullPath, contentType, enableRangeProcessing: true);
     }
 
     /// <summary>FN-AI-08: Sinh câu hỏi phỏng vấn xoáy điểm mờ trong CV (UC-28, BR-AI-INT-001).</summary>

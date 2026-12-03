@@ -32,7 +32,7 @@ public sealed class KnowledgeService : IKnowledgeService
     }
 
     public async Task<PagedResult<KnowledgeDocumentItemDto>> ListKnowledgeDocumentsAsync(
-        int page, int pageSize, string? documentType, bool? isActive, string? applicableTermCode, string? keyword, CancellationToken ct = default)
+        int page, int pageSize, string? documentType, bool? isActive, string? applicableTermCode, string? keyword, CancellationToken ct = default, bool? isMandatory = null)
     {
         if (page < 1 || pageSize is < 1 or > 100)
             throw new BusinessException(400, ErrorCodes.Validation, "Tham số phân trang không hợp lệ.");
@@ -48,6 +48,7 @@ public sealed class KnowledgeService : IKnowledgeService
         var query = _db.KnowledgeDocuments.AsNoTracking().Where(d => d.DeletedAt == null);
         if (parsedType.HasValue) query = query.Where(d => d.DocumentType == parsedType.Value);
         if (isActive.HasValue) query = query.Where(d => d.IsActive == isActive.Value);
+        if (isMandatory.HasValue) query = query.Where(d => d.IsMandatory == isMandatory.Value);
         if (!string.IsNullOrWhiteSpace(applicableTermCode))
             query = query.Where(d => d.ApplicableTermCode == applicableTermCode.Trim());
         if (!string.IsNullOrWhiteSpace(keyword))
@@ -271,9 +272,9 @@ public sealed class KnowledgeService : IKnowledgeService
             query = query.Where(m => m.ChatSession.ContextTermCode == termCode.Trim());
 
         var total = await query.CountAsync(ct);
-        var ordered = parsedStatus == ChatHandlingStatus.PENDING
-            ? query.OrderBy(m => m.EscalatedAt)
-            : query.OrderByDescending(m => m.EscalatedAt);
+        var ordered = query
+            .OrderByDescending(m => m.EscalatedAt ?? m.SentAt)
+            .ThenByDescending(m => m.ChatMessageId);
 
         var items = await ordered
             .Skip((page - 1) * pageSize)
@@ -358,10 +359,11 @@ public sealed class KnowledgeService : IKnowledgeService
             RelatedEntityId = msg.ChatSessionId,
             TitleText = "Phòng QHDN đã trả lời câu hỏi của bạn",
             BodyText = request.AnswerText.Trim().Length > 200 ? request.AnswerText.Trim()[..200] + "..." : request.AnswerText.Trim(),
-            DeduplicationKey = $"CHAT_ANS:{msg.ChatMessageId}:{targetHandling}",
+            DeduplicationKey = $"CHAT_ANS:{msg.ChatMessageId}:{now.Ticks}",
             ScheduledAt = now,
             DeliveryStatus = NotificationDeliveryStatus.PENDING,
-            CreatedAt = now
+            CreatedAt = now,
+            UpdatedAt = now
         });
 
         KnowledgeDocument? createdDoc = null;

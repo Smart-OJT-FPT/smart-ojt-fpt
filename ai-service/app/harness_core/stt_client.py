@@ -50,10 +50,11 @@ class SttClient:
         headers = {"Authorization": f"Bearer {self._settings.stt_api_key}"}
         files = {"file": (filename, audio_bytes, content_type)}
         default_prompt = (
-            "Phỏng vấn thực tập sinh CNTT tại FPT Software. "
-            "Thuật ngữ: Speech-to-Text, Text-to-Speech, Whisper, Gemini 2.5 Flash, "
-            "Backend, Frontend, Entity Framework Core, SQL Server, React, Node.js, "
-            "RESTful API, JWT, Docker, 3-layer, GitHub, AI, SmartOJT."
+            "Phỏng vấn thực tập sinh CNTT. "
+            "Thuật ngữ: React, ReactJS, useState, useEffect, useRef, useCallback, useMemo, "
+            "TypeScript, JavaScript, Next.js, Tailwind CSS, Frontend, Backend, "
+            "C#, .NET Core, Entity Framework Core, SQL Server, Node.js, "
+            "RESTful API, JWT, Docker, CI/CD, Git, GitHub, AI, SmartOJT."
         )
         data: dict[str, str] = {
             "model": model,

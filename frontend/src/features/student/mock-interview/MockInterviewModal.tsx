@@ -7,6 +7,8 @@ import { toast } from '../../../lib/toast'
 import { apiError } from '../../../lib/api'
 import { fmtDateTime } from '../../../lib/format'
 import {
+  InterviewDifficulty,
+  InterviewGender,
   InterviewStage,
   MockEvaluationReport,
   mockInterviewApi,
@@ -20,6 +22,12 @@ export interface InterviewTargetOption {
   interviewId: number
   postingTitle: string
   organizationName?: string
+}
+
+const MAX_TURNS_BY_LEVEL: Record<InterviewDifficulty, number> = {
+  basic: 5,
+  standard: 8,
+  deep: 11,
 }
 
 type ModalScreen = 'preflight' | 'room' | 'report' | 'history'
@@ -40,8 +48,14 @@ export function MockInterviewModal({
 
   const [screen, setScreen] = useState<ModalScreen>('preflight')
   const [selectedInterviewId, setSelectedInterviewId] = useState<number | null>(initialInterviewId ?? null)
+  const [dropdownOpen, setDropdownOpen] = useState(false)
+  const dropdownRef = useRef<HTMLDivElement>(null)
+  const wasOpenRef = useRef(false)
+  const playerStopRef = useRef<() => void>(() => {})
   const [customRole, setCustomRole] = useState('Backend Developer Intern')
   const [locale, setLocale] = useState<'vi' | 'en'>('vi')
+  const [difficultyLevel, setDifficultyLevel] = useState<InterviewDifficulty>('basic')
+  const [gender, setGender] = useState<InterviewGender>('female')
 
   // Active session state
   const [sessionId, setSessionId] = useState<number | null>(null)
@@ -55,8 +69,9 @@ export function MockInterviewModal({
   const [isStarting, setIsStarting] = useState(false)
   const [isProcessingTurn, setIsProcessingTurn] = useState(false)
   const [isEvaluating, setIsEvaluating] = useState(false)
-  const [autoListen, setAutoListen] = useState(true)
+  const autoListen = true
   const prevSpeakingRef = useRef(false)
+  const sessionGenerationRef = useRef(0)
 
   // Mic preflight test
   const [micTestedOk, setMicTestedOk] = useState(false)
@@ -71,6 +86,7 @@ export function MockInterviewModal({
   const player = useAudioPlayer((pcm) => {
     simliSenderRef.current?.(pcm)
   })
+  playerStopRef.current = player.stop
 
   const sessionsQ = useQuery({
     queryKey: ['mock-interview-sessions'],
@@ -79,18 +95,42 @@ export function MockInterviewModal({
   })
 
   useEffect(() => {
-    if (open) {
+    if (open && !wasOpenRef.current) {
       setSelectedInterviewId(initialInterviewId ?? interviews[0]?.interviewId ?? null)
-    } else {
-      player.stop()
+      setDropdownOpen(false)
+    } else if (!open && wasOpenRef.current) {
+      sessionGenerationRef.current += 1
+      setDropdownOpen(false)
+      playerStopRef.current()
     }
-  }, [open, initialInterviewId, interviews, player])
+    wasOpenRef.current = open
+  }, [open, initialInterviewId, interviews])
+
+  useEffect(() => {
+    if (!dropdownOpen) return
+    const onDocDown = (e: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+        setDropdownOpen(false)
+      }
+    }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setDropdownOpen(false)
+    }
+    document.addEventListener('mousedown', onDocDown)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('mousedown', onDocDown)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [dropdownOpen])
 
   const submitAudioBlob = useCallback(async (blob: Blob) => {
     if (!sessionId) return
+    const gen = sessionGenerationRef.current
     setIsProcessingTurn(true)
     try {
       const res = await mockInterviewApi.submitTurn(sessionId, blob)
+      if (sessionGenerationRef.current !== gen) return
       setTranscript((prev) => [
         ...prev,
         {
@@ -109,22 +149,29 @@ export function MockInterviewModal({
       setTurnCount(res.turnCount)
       setTtsFallback(res.ttsFallback)
       if (res.audioBase64 || res.aiText) {
+        if (sessionGenerationRef.current !== gen) return
         await player.playBase64(res.audioBase64, res.aiText, locale)
       }
+      if (sessionGenerationRef.current !== gen) return
       if (res.isEnded) {
         setIsEvaluating(true)
         const evalRes = await mockInterviewApi.completeSession(sessionId)
+        if (sessionGenerationRef.current !== gen) return
         setReport(evalRes)
         setScreen('report')
         qc.invalidateQueries({ queryKey: ['mock-interview-sessions'] })
       }
     } catch (e) {
-      toast.error(apiError(e).message)
+      if (sessionGenerationRef.current === gen) {
+        toast.error(apiError(e).message)
+      }
     } finally {
-      setIsProcessingTurn(false)
-      setIsEvaluating(false)
+      if (sessionGenerationRef.current === gen) {
+        setIsProcessingTurn(false)
+        setIsEvaluating(false)
+      }
     }
-  }, [sessionId, player, qc])
+  }, [sessionId, player, qc, locale])
 
   const recorder = useVoiceRecorder((autoBlob) => {
     submitAudioBlob(autoBlob)
@@ -179,13 +226,17 @@ export function MockInterviewModal({
   }
 
   const handleStartSession = async () => {
+    const gen = ++sessionGenerationRef.current
     setIsStarting(true)
     try {
       const res = await mockInterviewApi.startSession({
         interviewId: selectedInterviewId,
         customRole: selectedInterviewId ? undefined : customRole,
         locale,
+        gender,
+        difficultyLevel,
       })
+      if (sessionGenerationRef.current !== gen) return
       setSessionId(res.sessionId)
       setPostingTitle(res.postingTitle)
       setCurrentStage(res.currentStage)
@@ -195,12 +246,17 @@ export function MockInterviewModal({
       setReport(null)
       setScreen('room')
       if (res.audioBase64 || res.greetingText) {
+        if (sessionGenerationRef.current !== gen) return
         await player.playBase64(res.audioBase64, res.greetingText, locale)
       }
     } catch (e) {
-      toast.error(apiError(e).message)
+      if (sessionGenerationRef.current === gen) {
+        toast.error(apiError(e).message)
+      }
     } finally {
-      setIsStarting(false)
+      if (sessionGenerationRef.current === gen) {
+        setIsStarting(false)
+      }
     }
   }
 
@@ -250,7 +306,17 @@ export function MockInterviewModal({
         return
       }
     }
+    sessionGenerationRef.current += 1
     player.stop()
+    if (recorder.isRecording) {
+      recorder.stopRecording().catch(() => {})
+    }
+    setSessionId(null)
+    setTranscript([])
+    setReport(null)
+    setIsProcessingTurn(false)
+    setIsEvaluating(false)
+    setIsStarting(false)
     setScreen('preflight')
     onClose()
   }
@@ -265,33 +331,19 @@ export function MockInterviewModal({
           <div className="flex items-center gap-3 min-w-0">
             <Brand height="h-7 sm:h-8" />
             <span className="w-px h-5 bg-border-hairline hidden sm:inline-block" aria-hidden />
-            <h2 className="font-headline text-headline-sm text-on-surface truncate">
-              {tr('Phòng Phỏng vấn AI 3D', '3D AI Interview Room')}
+            <h2 className="font-headline text-lg sm:text-xl font-bold text-on-surface truncate">
+              {tr('Phòng Phỏng vấn AI', 'AI Interview Room')}
             </h2>
           </div>
 
           <div className="flex items-center gap-3">
-            {screen === 'room' && (
-              <button
-                type="button"
-                onClick={() => setAutoListen((v) => !v)}
-                className={`px-3 py-1 rounded-full text-[11px] font-label border inline-flex items-center gap-1.5 ${
-                  autoListen
-                    ? 'bg-primary-tint border-primary-border text-primary'
-                    : 'bg-surface border-border-hairline text-on-surface-muted'
-                }`}
-              >
-                <Icon name="hearing" className="text-[14px]" />
-                {autoListen ? tr('Tự động nghe & hỏi tiếp: BẬT', 'Hands-free Auto-Listen: ON') : tr('Tự động nghe: TẮT', 'Auto-Listen: OFF')}
-              </button>
-            )}
             <button
               type="button"
               onClick={handleSafeClose}
-              aria-label={tr('Đóng', 'Close')}
-              className="w-9 h-9 rounded-lg border border-border-hairline hover:bg-surface-subtle inline-flex items-center justify-center text-on-surface-secondary"
+              className="px-3.5 py-2 rounded-lg border border-error/30 bg-error-bg/70 hover:bg-error-bg text-error font-label text-label-sm inline-flex items-center gap-1.5 transition-colors"
             >
-              <Icon name="close" className="text-[20px]" />
+              <Icon name="call_end" className="text-[18px]" />
+              {tr('Rời khỏi cuộc họp', 'Leave Meeting')}
             </button>
           </div>
         </header>
@@ -302,6 +354,8 @@ export function MockInterviewModal({
               postingTitle={postingTitle}
               currentStage={currentStage}
               turnCount={turnCount}
+              maxTurns={MAX_TURNS_BY_LEVEL[difficultyLevel]}
+              gender={gender}
               transcript={transcript}
               isAiSpeaking={player.isAiSpeaking}
               isRecording={recorder.isRecording}
@@ -336,12 +390,13 @@ export function MockInterviewModal({
     <Modal
       open={open}
       onClose={handleSafeClose}
-      title={tr('Phòng Phỏng vấn AI 3D', '3D AI Interview Room')}
-      maxWidth={1120}
+      title={tr('Phòng Phỏng vấn AI', 'AI Interview Room')}
+      titleClassName="!text-xl sm:!text-2xl font-bold"
+      maxWidth={560}
     >
       <div className="flex flex-col gap-4">
         {/* Top Mode Switcher */}
-        <div className="flex items-center justify-between gap-2 pb-2 border-b border-border-hairline">
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-border-hairline">
           <div className="flex items-center gap-2">
             <button
               type="button"
@@ -362,66 +417,193 @@ export function MockInterviewModal({
               {tr('Lịch sử luyện tập', 'Practice History')} ({sessionsQ.data?.length ?? 0})
             </button>
           </div>
-          <Chip>{tr('Phỏng vấn thử 1-1 bằng giọng nói', '1-on-1 Voice Mock Interview')}</Chip>
+          <Chip>{tr('Phỏng vấn thử 1-1', '1-on-1 Voice Mock')}</Chip>
         </div>
 
-        {/* SCREEN 1: PRE-FLIGHT SETUP */}
+        {/* SCREEN 1: PRE-FLIGHT SETUP (Vertical compact-width form) */}
         {screen === 'preflight' && (
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
-            <div className="md:col-span-7 flex flex-col gap-3">
-              <Field label={tr('Chọn lịch phỏng vấn (tự động nạp CV & JD)', 'Select interview (auto-loads CV & JD)')}>
-                <Select
-                  value={selectedInterviewId ? String(selectedInterviewId) : 'custom'}
-                  onChange={(e) => setSelectedInterviewId(e.target.value === 'custom' ? null : Number(e.target.value))}
-                >
-                  {interviews.map((iv) => (
-                    <option key={iv.interviewId} value={String(iv.interviewId)}>
-                      {iv.postingTitle} {iv.organizationName ? `— ${iv.organizationName}` : ''}
-                    </option>
-                  ))}
-                  <option value="custom">{tr('Nhập vị trí luyện tập tự do...', 'Custom target role...')}</option>
-                </Select>
+          <div className="flex flex-col gap-3.5">
+            <Field label={tr('Chọn lịch phỏng vấn (tự động nạp CV & JD)', 'Select interview (auto-loads CV & JD)')}>
+              {(() => {
+                const selectedOpt = interviews.find((iv) => iv.interviewId === selectedInterviewId)
+                const selectedLabel = selectedOpt
+                  ? `${selectedOpt.postingTitle}${selectedOpt.organizationName ? ` — ${selectedOpt.organizationName}` : ''}`
+                  : tr('Nhập vị trí luyện tập tự do...', 'Custom target role...')
+                return (
+                  <div ref={dropdownRef} className="relative w-full">
+                    <button
+                      type="button"
+                      onClick={() => setDropdownOpen((v) => !v)}
+                      aria-haspopup="listbox"
+                      aria-expanded={dropdownOpen}
+                      className="w-full h-10 px-3 rounded bg-surface border border-border-steel text-left font-body text-body-md text-on-surface flex items-center justify-between gap-2 hover:border-primary focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary-peach"
+                    >
+                      <span className="min-w-0 flex-1 truncate" title={selectedLabel}>{selectedLabel}</span>
+                      <Icon name={dropdownOpen ? 'expand_less' : 'expand_more'} className="text-[18px] text-on-surface-muted shrink-0" />
+                    </button>
+                    {dropdownOpen && (
+                      <div
+                        role="listbox"
+                        className="absolute left-0 right-0 top-full mt-1 z-50 bg-surface border border-border-warm rounded-lg shadow-lg max-h-60 overflow-y-auto py-1"
+                      >
+                        {interviews.map((iv) => {
+                          const label = `${iv.postingTitle}${iv.organizationName ? ` — ${iv.organizationName}` : ''}`
+                          const active = iv.interviewId === selectedInterviewId
+                          return (
+                            <button
+                              key={iv.interviewId}
+                              type="button"
+                              role="option"
+                              aria-selected={active}
+                              title={label}
+                              onClick={() => { setSelectedInterviewId(iv.interviewId); setDropdownOpen(false) }}
+                              className={`w-full px-3 py-2 text-left font-body text-body-md flex items-center gap-2 transition-colors ${active ? 'bg-primary-tint text-on-primary-tint font-medium' : 'text-on-surface hover:bg-surface-subtle'}`}
+                            >
+                              <Icon name="check" className={`text-[16px] shrink-0 ${active ? 'text-primary opacity-100' : 'opacity-0'}`} />
+                              <span className="min-w-0 flex-1 truncate">{label}</span>
+                            </button>
+                          )
+                        })}
+                        <button
+                          type="button"
+                          role="option"
+                          aria-selected={selectedInterviewId === null}
+                          onClick={() => { setSelectedInterviewId(null); setDropdownOpen(false) }}
+                          className={`w-full px-3 py-2 text-left font-body text-body-md flex items-center gap-2 border-t border-border-hairline transition-colors ${selectedInterviewId === null ? 'bg-primary-tint text-on-primary-tint font-medium' : 'text-on-surface-secondary hover:bg-surface-subtle'}`}
+                        >
+                          <Icon name="check" className={`text-[16px] shrink-0 ${selectedInterviewId === null ? 'text-primary opacity-100' : 'opacity-0'}`} />
+                          <span className="min-w-0 flex-1 truncate">{tr('Nhập vị trí luyện tập tự do...', 'Custom target role...')}</span>
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )
+              })()}
+            </Field>
+
+            {!selectedInterviewId && (
+              <Field label={tr('Vị trí muốn luyện tập', 'Target role')}>
+                <Input value={customRole} onChange={(e) => setCustomRole(e.target.value)} />
               </Field>
+            )}
 
-              {!selectedInterviewId && (
-                <Field label={tr('Vị trí muốn luyện tập', 'Target role')}>
-                  <Input value={customRole} onChange={(e) => setCustomRole(e.target.value)} />
-                </Field>
-              )}
+            <Field label={tr('Ngôn ngữ phỏng vấn', 'Interview language')}>
+              <Select value={locale} onChange={(e) => setLocale(e.target.value as 'vi' | 'en')}>
+                <option value="vi">{tr('Tiếng Việt (kèm thuật ngữ IT)', 'Vietnamese (with IT terms)')}</option>
+                <option value="en">English</option>
+              </Select>
+            </Field>
 
-              <Field label={tr('Ngôn ngữ phỏng vấn', 'Interview language')}>
-                <Select value={locale} onChange={(e) => setLocale(e.target.value as 'vi' | 'en')}>
-                  <option value="vi">{tr('Tiếng Việt (kèm thuật ngữ IT)', 'Vietnamese (with IT terms)')}</option>
-                  <option value="en">English</option>
-                </Select>
-              </Field>
-            </div>
+            {/* 3 Interview Depth Levels */}
+            <Field label={tr('Mức độ phỏng vấn', 'Interview depth')}>
+              <div className="grid grid-cols-3 gap-2">
+                {(
+                  [
+                    {
+                      id: 'basic' as const,
+                      title: tr('Cơ bản', 'Basic'),
+                      total: tr('5 câu', '5 Qs'),
+                    },
+                    {
+                      id: 'standard' as const,
+                      title: tr('Tiêu chuẩn', 'Standard'),
+                      total: tr('8 câu', '8 Qs'),
+                    },
+                    {
+                      id: 'deep' as const,
+                      title: tr('Chuyên sâu', 'Deep Dive'),
+                      total: tr('11 câu', '11 Qs'),
+                    },
+                  ]
+                ).map((lvl) => {
+                  const active = difficultyLevel === lvl.id
+                  return (
+                    <button
+                      key={lvl.id}
+                      type="button"
+                      onClick={() => setDifficultyLevel(lvl.id)}
+                      className={`rounded-xl border px-3 py-2.5 text-left transition-all ${
+                        active
+                          ? 'bg-primary-tint border-primary text-primary shadow-sm'
+                          : 'bg-surface border-border-hairline text-on-surface hover:border-primary-border'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-1.5">
+                        <span className="font-label text-label-sm">{lvl.title}</span>
+                        <span className="text-[11px] px-1.5 py-0.5 rounded-full bg-surface/80 border border-current/15 whitespace-nowrap">
+                          {lvl.total}
+                        </span>
+                      </div>
+                    </button>
+                  )
+                })}
+              </div>
+            </Field>
 
-            <div className="md:col-span-5 rounded-xl border border-border-warm bg-surface-canvas p-4 flex flex-col gap-3">
-              <h4 className="font-label text-label-md text-on-surface inline-flex items-center gap-1.5">
-                <Icon name="mic" className="text-[18px] text-primary" />
-                {tr('Kiểm tra Micro & Âm thanh', 'Microphone & Audio Check')}
-              </h4>
-              <p className="text-body-sm text-on-surface-secondary">
-                {tr(
-                  'AI Interviewer sẽ hỏi bằng giọng nói trên màn hình 3D và lắng nghe câu trả lời trực tiếp của bạn.',
-                  'The AI Interviewer will speak on the 3D stage and listen to your voice answers directly.',
-                )}
-              </p>
+            {/* Male / Female Interviewer Character Selector */}
+            <Field label={tr('Chọn nhân vật phỏng vấn 3D', 'Choose 3D interviewer')}>
+              <div className="grid grid-cols-2 gap-2.5">
+                {(
+                  [
+                    {
+                      id: 'female' as const,
+                      name: tr('Nữ · Chị Minh Anh', 'Female · Ms. Minh Anh'),
+                      role: tr('HR / Tech Lead · Giọng nữ', 'HR / Tech Lead · Female voice'),
+                      img: '/interviewer-fpt.jpg',
+                    },
+                    {
+                      id: 'male' as const,
+                      name: tr('Nam · Anh Hoàng Nam', 'Male · Mr. Hoang Nam'),
+                      role: tr('Tech Lead · Giọng nam', 'Tech Lead · Male voice'),
+                      img: '/interviewer-male.jpg',
+                    },
+                  ]
+                ).map((ch) => {
+                  const active = gender === ch.id
+                  return (
+                    <button
+                      key={ch.id}
+                      type="button"
+                      onClick={() => setGender(ch.id)}
+                      className={`rounded-xl border p-2 flex items-center gap-2.5 text-left transition-all ${
+                        active
+                          ? 'bg-primary-tint border-primary text-primary shadow-sm'
+                          : 'bg-surface border-border-hairline text-on-surface hover:border-primary-border'
+                      }`}
+                    >
+                      <img
+                        src={ch.img}
+                        alt={ch.name}
+                        className="w-11 h-11 rounded-lg object-cover shrink-0 border border-border-hairline"
+                      />
+                      <div className="min-w-0">
+                        <p className="font-label text-label-sm truncate">{ch.name}</p>
+                        <p className="text-[11px] text-on-surface-muted truncate">{ch.role}</p>
+                      </div>
+                    </button>
+                  )
+                })}
+              </div>
+            </Field>
 
-              <div className="flex items-center gap-2">
+            {/* Mic Check & Start CTA */}
+            <div className="rounded-xl border border-border-warm bg-surface-canvas p-3.5 flex flex-col gap-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <h4 className="font-label text-label-md text-on-surface inline-flex items-center gap-1.5">
+                  <Icon name="mic" className="text-[18px] text-primary" />
+                  {tr('Kiểm tra Micro & Âm thanh', 'Microphone & Audio Check')}
+                </h4>
                 <Button variant="secondary" size="sm" icon="graphic_eq" loading={testingMic} onClick={handleTestMic}>
                   {micTestedOk ? tr('Micro sẵn sàng ✓', 'Mic Ready ✓') : tr('Thử Micro', 'Test Mic')}
                 </Button>
-                {testingMic && (
-                  <div className="flex-1 h-2.5 rounded-full bg-surface-subtle overflow-hidden">
-                    <div className="h-full bg-primary transition-all duration-75" style={{ width: `${testLevel}%` }} />
-                  </div>
-                )}
               </div>
-
+              {testingMic && (
+                <div className="w-full h-2 rounded-full bg-surface-subtle overflow-hidden">
+                  <div className="h-full bg-primary transition-all duration-75" style={{ width: `${testLevel}%` }} />
+                </div>
+              )}
               <Button full icon="play_arrow" loading={isStarting} onClick={handleStartSession}>
-                {tr('Vào phòng phỏng vấn 3D', 'Enter 3D Interview Room')}
+                {tr('Vào phòng phỏng vấn AI', 'Enter AI Interview Room')}
               </Button>
             </div>
           </div>

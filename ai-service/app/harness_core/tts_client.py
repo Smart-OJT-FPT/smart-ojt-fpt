@@ -17,11 +17,17 @@ class TtsClient:
     def __init__(self, settings: Settings) -> None:
         self._settings = settings
 
+    def _pick_voice(self, locale: str, gender: str) -> str:
+        if locale == "vi":
+            return "vi-VN-NamMinhNeural" if gender == "male" else self._settings.tts_voice_vi
+        return "en-US-AndrewMultilingualNeural" if gender == "male" else self._settings.tts_voice_en
+
     async def synthesize(
         self,
         *,
         text: str,
         locale: str = "vi",
+        gender: str = "female",
     ) -> tuple[str | None, str | None, bool]:
         """Convert text to speech. Returns (audio_base64, mime_type, tts_fallback)."""
         if not text.strip():
@@ -30,27 +36,38 @@ class TtsClient:
         provider = self._settings.tts_provider.lower().strip()
         try:
             if provider == "azure" and self._settings.tts_api_key.strip():
-                audio_bytes = await self._synthesize_azure(text, locale)
+                audio_bytes = await self._synthesize_azure(text, locale, gender)
                 return base64.b64encode(audio_bytes).decode("ascii"), "audio/mpeg", False
             if provider == "elevenlabs" and self._settings.tts_api_key.strip():
                 audio_bytes = await self._synthesize_elevenlabs(text)
                 return base64.b64encode(audio_bytes).decode("ascii"), "audio/mpeg", False
 
-            # Default / Dev mode: edge-tts (1.8s timeout), fallback to fast Google TTS MP3 (~0.4s)
+            # Default / Dev mode: edge-tts with retry so voice stays 100% consistent across turns
             import asyncio
-            try:
-                audio_bytes = await asyncio.wait_for(self._synthesize_edge(text, locale), timeout=1.8)
-                return base64.b64encode(audio_bytes).decode("ascii"), "audio/mpeg", False
-            except Exception as edge_exc:
-                logger.info("edge-tts failed (%s), using fast Google TTS fallback.", type(edge_exc).__name__)
-                audio_bytes = await self._synthesize_google_tts(text, locale)
-                return base64.b64encode(audio_bytes).decode("ascii"), "audio/mpeg", False
+            last_exc: Exception | None = None
+            for attempt_timeout in (7.0, 12.0):
+                try:
+                    audio_bytes = await asyncio.wait_for(
+                        self._synthesize_edge(text, locale, gender),
+                        timeout=attempt_timeout,
+                    )
+                    return base64.b64encode(audio_bytes).decode("ascii"), "audio/mpeg", False
+                except Exception as edge_exc:
+                    last_exc = edge_exc
+                    logger.info(
+                        "edge-tts attempt (timeout=%.1fs) failed (%s), retrying...",
+                        attempt_timeout,
+                        type(edge_exc).__name__,
+                    )
+            logger.warning("edge-tts failed after retry (%s), using Google TTS fallback.", type(last_exc).__name__)
+            audio_bytes = await self._synthesize_google_tts(text, locale, gender)
+            return base64.b64encode(audio_bytes).decode("ascii"), "audio/mpeg", False
         except Exception as exc:
             logger.warning("TTS synthesis failed (%s), falling back to text-only.", type(exc).__name__)
             return None, None, True
 
-    async def _synthesize_azure(self, text: str, locale: str) -> bytes:
-        voice = self._settings.tts_voice_vi if locale == "vi" else self._settings.tts_voice_en
+    async def _synthesize_azure(self, text: str, locale: str, gender: str = "female") -> bytes:
+        voice = self._pick_voice(locale, gender)
         lang_tag = "vi-VN" if locale == "vi" else "en-US"
         escaped = (
             text.replace("&", "&amp;")
@@ -89,11 +106,11 @@ class TtsClient:
             resp.raise_for_status()
             return resp.content
 
-    async def _synthesize_edge(self, text: str, locale: str) -> bytes:
+    async def _synthesize_edge(self, text: str, locale: str, gender: str = "female") -> bytes:
         import edge_tts  # lazy import so tests without network don't fail
 
-        voice = self._settings.tts_voice_vi if locale == "vi" else self._settings.tts_voice_en
-        comm = edge_tts.Communicate(text, voice, rate="+6%")
+        voice = self._pick_voice(locale, gender)
+        comm = edge_tts.Communicate(text, voice, rate="+8%")
         chunks: list[bytes] = []
         async for chunk in comm.stream():
             if chunk["type"] == "audio":
@@ -102,9 +119,11 @@ class TtsClient:
             raise RuntimeError("Empty audio stream from edge-tts")
         return b"".join(chunks)
 
-    async def _synthesize_google_tts(self, text: str, locale: str) -> bytes:
+    async def _synthesize_google_tts(self, text: str, locale: str, gender: str = "female") -> bytes:
         import asyncio
         import re
+        import shutil
+        import subprocess
         import urllib.parse
 
         tl = "vi" if locale == "vi" else "en"
@@ -131,7 +150,17 @@ class TtsClient:
                     r = client.get(url, headers={"User-Agent": "Mozilla/5.0"})
                     r.raise_for_status()
                     out.append(r.content)
-            return b"".join(out)
+            raw = b"".join(out)
+            if raw and gender == "male" and shutil.which("ffmpeg"):
+                af = "asetrate=24000*0.78,aresample=24000,atempo=1.28"
+                proc = subprocess.run(
+                    ["ffmpeg", "-y", "-f", "mp3", "-i", "pipe:0", "-af", af, "-f", "mp3", "pipe:1"],
+                    input=raw,
+                    capture_output=True,
+                )
+                if proc.returncode == 0 and proc.stdout:
+                    return proc.stdout
+            return raw
 
         audio = await asyncio.to_thread(_fetch_all)
         if not audio:

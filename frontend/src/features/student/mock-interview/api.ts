@@ -7,6 +7,9 @@ export type InterviewStage =
   | 'BEHAVIORAL_STAR'
   | 'CLOSING'
 
+export type InterviewGender = 'female' | 'male'
+export type InterviewDifficulty = 'basic' | 'standard' | 'deep'
+
 export interface AcousticMetrics {
   durationSeconds: number
   wordCount: number
@@ -22,6 +25,8 @@ export interface StartMockInterviewPayload {
   applicationId?: number | null
   customRole?: string
   locale: 'vi' | 'en'
+  gender?: InterviewGender
+  difficultyLevel?: InterviewDifficulty
 }
 
 export interface StartMockInterviewResult {

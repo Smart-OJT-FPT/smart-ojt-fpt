@@ -46,16 +46,24 @@ class TurnRecord(BaseModel):
     acousticMetrics: AcousticMetrics | None = None
 
 
+InterviewGender = Literal["female", "male"]
+InterviewDifficulty = Literal["basic", "standard", "deep"]
+
+
 class SessionState(BaseModel):
     locale: Literal["vi", "en"] = "vi"
+    gender: InterviewGender = "female"
+    difficultyLevel: InterviewDifficulty = "basic"
     studentName: str = "Sinh viên"
     postingTitle: str
     currentStage: InterviewStage = "GREETING_WARMUP"
     turnCount: int = Field(default=1, ge=1)
     stageTurnCount: int = Field(default=1, ge=1)
     followupCount: int = Field(default=0, ge=0)
-    maxTurns: int = Field(default=8, ge=2, le=15)
-    maxFollowupsPerTopic: int = Field(default=1, ge=0, le=3)
+    maxTurns: int = Field(default=5, ge=2, le=15)
+    maxFollowupsPerTopic: int = Field(default=0, ge=0, le=3)
+    warningCount: int = Field(default=0, ge=0)
+    awaitingBehaviorAck: bool = Field(default=False)
     cvSummary: str
     jdSummary: str
     skillGaps: list[str] = Field(default_factory=list)
@@ -69,6 +77,8 @@ class StartMockInterviewRequest(BaseModel):
     cvText: str = Field(min_length=10, max_length=30000)
     jdText: str = Field(min_length=10, max_length=15000)
     locale: Literal["vi", "en"] = "vi"
+    gender: InterviewGender = "female"
+    difficultyLevel: InterviewDifficulty = "basic"
     previousWeaknesses: list[SkillMasteryItem] = Field(default_factory=list)
 
 

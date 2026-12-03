@@ -138,6 +138,7 @@ public sealed class MockInterviewService : IMockInterviewService
                 .AsNoTracking()
                 .Include(a => a.TermEnrollment)
                 .Include(a => a.JobPosting)
+                    .ThenInclude(jp => jp.Organization)
                 .Include(a => a.Cv)
                 .FirstOrDefaultAsync(a => a.ApplicationId == resolvedApplicationId.Value, ct)
                 ?? throw new BusinessException(404, ErrorCodes.NotFound, "Không tìm thấy đơn ứng tuyển.");
@@ -146,9 +147,10 @@ public sealed class MockInterviewService : IMockInterviewService
 
         var postingTitle = app?.JobPosting?.PostingTitle
             ?? (!string.IsNullOrWhiteSpace(request.CustomRole) ? request.CustomRole.Trim() : "Software Engineering Intern");
+        var companyName = app?.JobPosting?.Organization?.OrganizationName;
 
         var jdText = app?.JobPosting is { } jp
-            ? $"Vị trí: {jp.PostingTitle}\nMô tả công việc: {jp.JobDescriptionText}\nYêu cầu: {jp.RequirementText}"
+            ? $"Công ty tuyển dụng: {companyName ?? "Doanh nghiệp đối tác"}\nVị trí: {jp.PostingTitle}\nMô tả công việc: {jp.JobDescriptionText}\nYêu cầu: {jp.RequirementText}"
             : $"Vị trí mục tiêu: {postingTitle}. Thực tập sinh công nghệ thông tin phát triển phần mềm.";
 
         var cvId = app?.CvId ?? await _db.Cvs
@@ -180,12 +182,21 @@ public sealed class MockInterviewService : IMockInterviewService
             .ToListAsync(ct);
 
         var locale = string.Equals(request.Locale, "en", StringComparison.OrdinalIgnoreCase) ? "en" : "vi";
+        var gender = string.Equals(request.Gender, "male", StringComparison.OrdinalIgnoreCase) ? "male" : "female";
+        var difficultyLevel = request.DifficultyLevel?.ToLowerInvariant() switch
+        {
+            "standard" => "standard",
+            "deep" => "deep",
+            _ => "basic",
+        };
         var aiPayload = new AiStartMockInterviewPayload(
             profile.FullName,
             postingTitle,
             cvText,
             jdText,
             locale,
+            gender,
+            difficultyLevel,
             previousWeaknesses);
 
         var aiResp = await _ai.PostInternalAsync<AiStartMockInterviewPayload, AiStartMockInterviewResponse>(

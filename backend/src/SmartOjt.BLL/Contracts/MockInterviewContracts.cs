@@ -6,7 +6,9 @@ public sealed record StartMockInterviewRequest(
     int? InterviewId,
     int? ApplicationId,
     string? CustomRole,
-    string Locale = "vi"
+    string Locale = "vi",
+    string Gender = "female",
+    string DifficultyLevel = "basic"
 );
 
 public sealed record MockSkillMasteryDto(
@@ -136,6 +138,8 @@ internal sealed record AiStartMockInterviewPayload(
     string CvText,
     string JdText,
     string Locale,
+    string Gender,
+    string DifficultyLevel,
     List<MockSkillMasteryDto> PreviousWeaknesses
 );
 
