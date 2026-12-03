@@ -11,6 +11,7 @@ import { fmtDate, fmtDateTime, fmtMoney, vi } from '../../lib/format'
 import { getOrgLogoUrl } from '../../lib/orgLogos'
 import { getOrgJdPdfUrl } from '../../lib/orgJds'
 import { AiSummaryList, AiTipItem } from '../../components/AiText'
+import { MockInterviewModal } from './mock-interview/MockInterviewModal'
 import { toast } from '../../lib/toast'
 import { useAuth } from '../../app/auth'
 import { useI18n } from '../../lib/i18n'
@@ -1083,36 +1084,30 @@ function ApplyConfirmationModal({
   }
 
   useEffect(() => {
-    if (!open || !profile) return
-    const extra = loadOjtExtra(profile.studentCode)
-    const pPhone = (profile.phoneNumber ?? '').trim()
-    const pGpa = profile.gpaValue != null ? String(profile.gpaValue) : ''
-    const pLang = (profile.languageProficiencyText ?? '').trim()
-    const pSum = (profile.summaryText ?? '').trim()
-
-    setPhoneNumber(pPhone)
-    setGpaValue(pGpa)
-    setLanguageProficiencyText(pLang)
-    setSummaryText(pSum)
-    setVneidAddress(extra.vneidAddress.trim())
-    setEmergencyPhone(extra.emergencyPhone.trim())
-    setCertificates(extra.certificates.trim())
-    setSocialLinks(extra.socialLinks.trim())
+    if (!open) return
+    setPhoneNumber('')
+    setGpaValue('')
+    setLanguageProficiencyText('')
+    setSummaryText('')
+    setVneidAddress('')
+    setEmergencyPhone('')
+    setCertificates('')
+    setSocialLinks('')
     setEditPrefilled(false)
     setAgreed(false)
     setFormErr({})
 
     setInitialHas({
-      phoneNumber: Boolean(pPhone),
-      gpaValue: Boolean(pGpa),
-      languageProficiencyText: Boolean(pLang),
-      summaryText: Boolean(pSum),
-      vneidAddress: Boolean(extra.vneidAddress.trim()),
-      emergencyPhone: Boolean(extra.emergencyPhone.trim()),
-      certificates: Boolean(extra.certificates.trim()),
-      socialLinks: Boolean(extra.socialLinks.trim()),
+      phoneNumber: false,
+      gpaValue: false,
+      languageProficiencyText: false,
+      summaryText: false,
+      vneidAddress: false,
+      emergencyPhone: false,
+      certificates: false,
+      socialLinks: false,
     })
-  }, [open, profile])
+  }, [open])
 
   const submitAct = useAct(async () => {
     // 1. Persist any updated/filled StudentProfile fields to backend
@@ -1355,7 +1350,7 @@ function ApplyConfirmationModal({
                 <Icon name={missingKeys.length > 0 ? 'edit_note' : 'task_alt'} className={`text-[18px] ${missingKeys.length > 0 ? 'text-primary' : 'text-success'}`} />
                 <h4 className="font-headline text-label-lg text-on-surface">
                   {missingKeys.length > 0
-                    ? tr(`Thông tin còn thiếu cần bổ sung (${missingKeys.length} mục)`, `Missing Information (${missingKeys.length} fields)`)
+                    ? tr(`Thông tin cần nhập cho đơn ứng tuyển (${missingKeys.length} mục)`, `Application Information (${missingKeys.length} fields)`)
                     : tr('Hồ sơ ứng tuyển đã đầy đủ', 'Application Profile Complete')}
                 </h4>
                 {missingKeys.length > 0 && <Pill tone="warning">{tr('Cần bổ sung', 'Required')}</Pill>}
@@ -1687,6 +1682,8 @@ export function InterviewsPage() {
   const q = useQuery({ queryKey: ['my-interviews'], queryFn: () => get<InterviewRow[] | Paged<InterviewRow>>('/interviews') })
   const appsQ = useQuery({ queryKey: ['my-apps', 1, ''], queryFn: () => get<Paged<AppRow>>('/students/me/applications', { page: 1, pageSize: 50 }) })
   const [weekStart, setWeekStart] = useState<Date>(() => startOfWeekMon(new Date()))
+  const [practiceOpen, setPracticeOpen] = useState(false)
+  const [practiceInterviewId, setPracticeInterviewId] = useState<number | null>(null)
   const confirm = useAct((id: number) => post(`/interviews/${id}/confirm`), { ok: tr('Đã xác nhận ca phỏng vấn', 'Interview slot confirmed'), invalidate: [['my-interviews'], ['my-apps']] })
   const items = itemsOf(q.data ?? [])
   const orgByAppId = new Map<number, string>((appsQ.data?.items ?? []).map((a) => [a.applicationId, a.organizationName]))
@@ -1726,7 +1723,7 @@ export function InterviewsPage() {
               </span>
               <button type="button" onClick={() => setWeekStart((w) => addDays(w, 7))} aria-label={tr('Tuần sau', 'Next week')} className="w-8 h-8 inline-flex items-center justify-center hover:bg-surface-subtle text-on-surface-body"><Icon name="chevron_right" className="text-[18px]" /></button>
             </div>
-            <Button icon="psychology" disabled title={tr('Tính năng đang được phát triển', 'Feature in development')}>
+            <Button icon="psychology" onClick={() => { setPracticeInterviewId(null); setPracticeOpen(true) }}>
               {tr('Luyện phỏng vấn với AI', 'Practice Interview with AI')}
             </Button>
           </div>
@@ -1806,22 +1803,24 @@ export function InterviewsPage() {
                                     <div className="flex items-center justify-between gap-1 [&>span]:text-[11px] [&>span]:px-2 [&>span]:py-0.5">
                                       <StatusBadge status={i.interviewStatus} />
                                     </div>
-                                    {((i.interviewStatus === 'PROPOSED') || (i.interviewStatus === 'CONFIRMED' && i.interviewFormat === 'ONLINE' && i.meetingUrl)) && (
-                                      <div className="flex items-center gap-1.5 w-full pt-0.5">
-                                        {i.interviewStatus === 'PROPOSED' && (
-                                          <button type="button" disabled={confirm.isPending} onClick={() => confirm.mutate(i.interviewId)}
-                                            className="flex-1 h-7 px-2 bg-primary text-white font-label text-[11px] hover:opacity-90 whitespace-nowrap">
-                                            {tr('Xác nhận', 'Confirm')}
-                                          </button>
-                                        )}
-                                        {i.interviewStatus === 'CONFIRMED' && i.interviewFormat === 'ONLINE' && i.meetingUrl && (
-                                          <a href={i.meetingUrl} target="_blank" rel="noreferrer"
-                                            className="flex-1 h-7 px-2 bg-fpt-blue text-white font-label text-[11px] inline-flex items-center justify-center gap-1 hover:opacity-90 whitespace-nowrap">
-                                            <Icon name="videocam" className="text-[13px]" />{tr('Vào họp', 'Join')}
-                                          </a>
-                                        )}
-                                      </div>
-                                    )}
+                                    <div className="flex items-center gap-1.5 w-full pt-0.5">
+                                      {i.interviewStatus === 'PROPOSED' && (
+                                        <button type="button" disabled={confirm.isPending} onClick={() => confirm.mutate(i.interviewId)}
+                                          className="flex-1 h-7 px-2 bg-primary text-white font-label text-[11px] hover:opacity-90 whitespace-nowrap">
+                                          {tr('Xác nhận', 'Confirm')}
+                                        </button>
+                                      )}
+                                      {i.interviewStatus === 'CONFIRMED' && i.interviewFormat === 'ONLINE' && i.meetingUrl && (
+                                        <a href={i.meetingUrl} target="_blank" rel="noreferrer"
+                                          className="flex-1 h-7 px-2 bg-fpt-blue text-white font-label text-[11px] inline-flex items-center justify-center gap-1 hover:opacity-90 whitespace-nowrap">
+                                          <Icon name="videocam" className="text-[13px]" />{tr('Vào họp', 'Join')}
+                                        </a>
+                                      )}
+                                      <button type="button" onClick={() => { setPracticeInterviewId(i.interviewId); setPracticeOpen(true) }}
+                                        className="flex-1 h-7 px-2 border border-primary-border bg-primary-peach/60 text-primary font-label text-[11px] hover:bg-primary-tint whitespace-nowrap inline-flex items-center justify-center gap-1">
+                                        <Icon name="psychology" className="text-[12px]" />{tr('Luyện PV AI', 'AI Practice')}
+                                      </button>
+                                    </div>
                                   </div>
                                 </div>
                               )
@@ -1838,6 +1837,16 @@ export function InterviewsPage() {
       )}</Async>
     </section>
 
+    <MockInterviewModal
+      open={practiceOpen}
+      onClose={() => setPracticeOpen(false)}
+      interviews={items.map((i) => ({
+        interviewId: i.interviewId,
+        postingTitle: i.postingTitle,
+        organizationName: (i as any).organizationName || orgByAppId.get(i.applicationId) || '',
+      }))}
+      initialInterviewId={practiceInterviewId}
+    />
   </>
 }
 
