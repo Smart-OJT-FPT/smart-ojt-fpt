@@ -3,9 +3,32 @@ import { toast, ToastMsg } from '../lib/toast'
 import { toneOf, Tone, vi } from '../lib/format'
 import { useI18n } from '../lib/i18n'
 
-export const Icon = ({ name, className = '' }: { name: string; className?: string }) => (
-  <span className={`material-symbols-outlined text-[20px] ${className}`} aria-hidden="true">{name}</span>
-)
+export const Icon = ({ name, className = '' }: { name: string; className?: string }) => {
+  if (name === 'ai_mic') {
+    return (
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.9"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className={`inline-block w-[1em] h-[1em] shrink-0 text-[20px] ${className}`}
+        aria-hidden="true"
+      >
+        {/* Mic capsule (broken at top-right for AI sparkle) */}
+        <path d="M13 4.3A3.5 3.5 0 0 0 7.5 7.2v4.8a3.5 3.5 0 0 0 7 0v-1" />
+        {/* U-cradle, stem & base */}
+        <path d="M4.5 11.5a6.5 6.5 0 0 0 13 0" />
+        <path d="M11 18v3" />
+        <path d="M7.5 21h7" />
+        {/* 4-point AI sparkle star */}
+        <path d="M18 2.5c.3 2.5 1 3.2 3.5 3.5-2.5.3-3.2 1-3.5 3.5-.3-2.5-1-3.2-3.5-3.5 2.5-.3 3.2-1 3.5-3.5Z" />
+      </svg>
+    )
+  }
+  return <span className={`material-symbols-outlined text-[20px] ${className}`} aria-hidden="true">{name}</span>
+}
 
 const cx = (...a: (string | false | undefined)[]) => a.filter(Boolean).join(' ')
 
@@ -48,7 +71,12 @@ export function Field({ label, required, error, children, hint }: { label: strin
 }
 export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(({ className, ...p }, ref) => <input ref={ref} {...p} className={cx(inputCls, 'h-11', className)} />)
 export const Textarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<HTMLTextAreaElement>>(({ className, ...p }, ref) => <textarea ref={ref} {...p} className={cx(inputCls, 'py-2.5 min-h-[96px]', className)} />)
-export const Select = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSelectElement>>(({ className, children, ...p }, ref) => <select ref={ref} {...p} className={cx(inputCls, 'h-11', className)}>{children}</select>)
+export const Select = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSelectElement>>(({ className, children, ...p }, ref) => (
+  <div className="relative w-full">
+    <select ref={ref} {...p} className={cx(inputCls, 'h-11 appearance-none pr-10', className)}>{children}</select>
+    <Icon name="expand_more" className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-[20px] text-on-surface-muted" />
+  </div>
+))
 
 /* ---------- Badges ---------- */
 const TONE: Record<Tone, string> = {
@@ -81,14 +109,14 @@ export function Tabs<T extends string>({ value, onChange, items }: { value: T; o
 }
 
 /* ---------- Modal ---------- */
-export function Modal({ open, title, onClose, children, footer, maxWidth = 480 }: { open: boolean; title: string; onClose: () => void; children: ReactNode; footer?: ReactNode; maxWidth?: number }) {
+export function Modal({ open, title, onClose, children, footer, maxWidth = 480, titleClassName }: { open: boolean; title: string; onClose: () => void; children: ReactNode; footer?: ReactNode; maxWidth?: number; titleClassName?: string }) {
   const { tr } = useI18n()
   if (!open) return null
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-gutter-md bg-on-surface/40" onClick={onClose}>
       <div role="dialog" aria-modal="true" style={{ maxWidth }} className="w-full max-h-[90vh] bg-surface rounded-xl border border-border-warm shadow-card p-gutter-lg flex flex-col gap-gutter-md" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between gap-2 shrink-0">
-          <h3 className="font-headline text-headline-sm text-on-surface-body">{title}</h3>
+          <h3 className={cx('font-headline text-headline-sm text-on-surface-body', titleClassName)}>{title}</h3>
           <button type="button" aria-label={tr('Đóng', 'Close')} onClick={onClose} className="w-8 h-8 inline-flex items-center justify-center rounded text-on-surface-muted hover:bg-surface-subtle"><Icon name="close" className="text-[20px]" /></button>
         </div>
         <div className="text-body-md text-on-surface-body overflow-y-auto min-h-0">{children}</div>

@@ -1,5 +1,6 @@
 import { MutableRefObject, useEffect, useRef } from 'react'
 import * as THREE from 'three'
+import { InterviewGender } from './api'
 
 export type AvatarState = 'idle' | 'speaking' | 'listening' | 'thinking'
 
@@ -27,13 +28,16 @@ const FRAGMENT_SHADER = `
   uniform sampler2D uTexture;
   uniform float uMouthOpen;
   uniform float uBlink;
+  uniform vec2 uMouthCenter;
+  uniform vec2 uLeftEye;
+  uniform vec2 uRightEye;
   varying vec2 vUv;
 
   void main() {
     vec2 uv = vUv;
 
-    // Calibrated coordinates on /interviewer-fpt.jpg (WebGL UV: y=0 bottom, y=1 top)
-    vec2 mouthCenter = vec2(0.528, 0.536);
+    // Calibrated coordinates per avatar (WebGL UV: y=0 bottom, y=1 top)
+    vec2 mouthCenter = uMouthCenter;
     vec2 mouthRadius = vec2(0.036, 0.024);
 
     vec2 dMouth = (uv - mouthCenter) / mouthRadius;
@@ -52,8 +56,8 @@ const FRAGMENT_SHADER = `
     }
 
     // Natural eye blink around both eyes
-    vec2 leftEye = vec2(0.492, 0.625);
-    vec2 rightEye = vec2(0.558, 0.625);
+    vec2 leftEye = uLeftEye;
+    vec2 rightEye = uRightEye;
     vec2 eyeRad = vec2(0.022, 0.012);
     float lDist = length((uv - leftEye) / eyeRad);
     float rDist = length((uv - rightEye) / eyeRad);
@@ -79,9 +83,11 @@ const FRAGMENT_SHADER = `
 
 export function Interviewer3DStage({
   state,
+  gender = 'female',
   amplitudeRef,
 }: {
   state: AvatarState
+  gender?: InterviewGender
   amplitudeRef: MutableRefObject<number>
 }) {
   const containerRef = useRef<HTMLDivElement | null>(null)
@@ -106,7 +112,8 @@ export function Interviewer3DStage({
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
     el.appendChild(renderer.domElement)
 
-    const texture = new THREE.TextureLoader().load('/interviewer-fpt.jpg')
+    const isMale = gender === 'male'
+    const texture = new THREE.TextureLoader().load(isMale ? '/interviewer-male.jpg' : '/interviewer-fpt.jpg')
     texture.colorSpace = THREE.SRGBColorSpace
     texture.minFilter = THREE.LinearFilter
     texture.magFilter = THREE.LinearFilter
@@ -117,6 +124,9 @@ export function Interviewer3DStage({
       uMouthOpen: { value: 0 },
       uBlink: { value: 0 },
       uStateMode: { value: 0 },
+      uMouthCenter: { value: isMale ? new THREE.Vector2(0.562, 0.588) : new THREE.Vector2(0.528, 0.536) },
+      uLeftEye: { value: isMale ? new THREE.Vector2(0.532, 0.675) : new THREE.Vector2(0.492, 0.625) },
+      uRightEye: { value: isMale ? new THREE.Vector2(0.592, 0.675) : new THREE.Vector2(0.558, 0.625) },
     }
 
     // 4:3 aspect plane matching /interviewer-fpt.jpg
@@ -221,7 +231,7 @@ export function Interviewer3DStage({
         el.removeChild(renderer.domElement)
       }
     }
-  }, [amplitudeRef])
+  }, [amplitudeRef, gender])
 
   const ringClass =
     state === 'speaking'
