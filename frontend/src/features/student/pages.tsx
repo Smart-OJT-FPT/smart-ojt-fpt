@@ -190,10 +190,10 @@ export function StudentDashboard() {
 
                 {/* Blob cam tròn đè mép trái ảnh */}
                 <div
-                  className="relative sm:absolute z-20 mt-4 sm:mt-0 sm:-left-2 sm:top-1/2 sm:-translate-y-1/2 w-[156px] h-[156px] sm:w-[168px] sm:h-[168px] mx-auto sm:mx-0 rounded-full bg-gradient-to-br from-[#FF6B1A] to-[#FF8A42] text-white flex flex-col items-center justify-center text-center px-3 shadow-[0_12px_28px_rgba(255,107,26,0.40)]"
+                  className="relative sm:absolute z-20 mt-4 sm:mt-0 sm:-left-4 sm:top-1/2 sm:-translate-y-1/2 w-[184px] h-[184px] sm:w-[204px] sm:h-[204px] mx-auto sm:mx-0 rounded-full bg-gradient-to-br from-[#FF6B1A] to-[#FF8A42] text-white flex flex-col items-center justify-center text-center px-4 shadow-[0_12px_28px_rgba(255,107,26,0.40)]"
                 >
-                  <span className="text-[28px] font-extrabold leading-none tracking-tight">KỲ OJT</span>
-                  <span className="mt-1.5 text-[15px] sm:text-[16px] font-bold leading-snug">
+                  <span className="text-[34px] sm:text-[36px] font-extrabold leading-none tracking-tight">KỲ OJT</span>
+                  <span className="mt-2 text-[17px] sm:text-[18px] font-bold leading-snug">
                     {tr('quý giá thế nào với sinh viên FPT?', 'valuable for FPT students?')}
                   </span>
                 </div>
@@ -776,85 +776,112 @@ export function JobDetailPage() {
       const jdPdfUrl = getOrgJdPdfUrl(p.organizationName)
       const backQuery = sessionStorage.getItem(JOB_FILTER_KEY) ?? ''
       return (
-      <>
-        <div><Link to={`/student/jobs${backQuery}`} className="inline-flex items-center gap-1.5 font-label text-label-md text-on-surface-secondary hover:text-primary transition-colors duration-state-change"><Icon name="arrow_back" className="text-[18px]" />{tr('Quay lại danh sách vị trí', 'Back to job list')}</Link></div>
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-stretch">
-          <section aria-label={tr('Chi tiết vị trí tuyển dụng', 'Job posting details')} className={`lg:col-span-7 h-full bg-surface border border-border-warm rounded-xl p-gutter-lg ${cardShadow} flex flex-col gap-gutter-lg relative`}>
-            {leftPdf ? (
-              <div className="flex-1 flex flex-col gap-gutter-sm">
-                <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-border-hairline shrink-0">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <Icon name="picture_as_pdf" className="text-[20px] text-primary shrink-0" />
-                    <span className="font-headline text-label-lg text-on-surface truncate">{leftPdf.title}</span>
-                    {leftPdf.subtitle && <span className="hidden sm:inline font-body text-body-sm text-on-surface-muted truncate">· {leftPdf.subtitle}</span>}
-                  </div>
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    {leftPdf.kind === 'cv' && jdPdfUrl && (
-                      <button type="button" onClick={() => setLeftPdf({ kind: 'jd', title: tr('Hồ sơ JD (.pdf)', 'JD (.pdf)'), subtitle: p.organizationName, url: jdPdfUrl })}
-                        className="inline-flex items-center gap-1 h-8 px-2.5 rounded border border-border-steel bg-surface text-on-surface-body font-label text-label-sm hover:bg-surface-subtle whitespace-nowrap">
-                        <Icon name="picture_as_pdf" className="text-[15px]" />{tr('Xem JD.pdf', 'View JD.pdf')}
-                      </button>
-                    )}
-                    <button type="button" onClick={() => setLeftPdf(null)}
-                      className="inline-flex items-center gap-1 h-8 px-2.5 rounded border border-border-steel bg-surface text-on-surface-body font-label text-label-sm hover:bg-surface-subtle whitespace-nowrap">
-                      <Icon name="close" className="text-[15px]" />{tr('Quay lại mô tả', 'Back')}
-                    </button>
-                  </div>
-                </div>
-                <div className="flex-1 w-full min-h-[540px] rounded-lg border border-border-hairline overflow-hidden bg-surface-subtle">
-                  <iframe title={leftPdf.title} src={`${leftPdf.url}#view=FitH&navpanes=0`} className="w-full h-full border-0" />
-                </div>
-              </div>
-            ) : (
-              <>
-                <div className="flex flex-col gap-gutter-md pb-gutter-md border-b border-border-hairline">
-                  <div className="flex items-start justify-between gap-gutter-md">
-                    <div className="flex items-start gap-gutter-md min-w-0">
-                      <OrgAvatar name={p.organizationName ?? p.postingTitle} websiteUrl={p.websiteUrl} size="lg" />
-                      <div className="min-w-0">
-                        <h1 className="font-headline text-headline-lg text-on-surface">{p.postingTitle}</h1>
-                        <p className="font-body text-body-md text-on-surface-secondary mt-gutter-xs">{[p.organizationName, p.workLocationText].filter(Boolean).join(' · ')}</p>
-                      </div>
+        <>
+          <div><Link to={`/student/jobs${backQuery}`} className="inline-flex items-center gap-1.5 font-label text-label-md text-on-surface-secondary hover:text-primary transition-colors duration-state-change"><Icon name="arrow_back" className="text-[18px]" />{tr('Quay lại danh sách vị trí', 'Back to job list')}</Link></div>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-stretch">
+            <section aria-label={tr('Chi tiết vị trí tuyển dụng', 'Job posting details')} className={`lg:col-span-7 h-full bg-surface border border-border-warm rounded-xl p-gutter-lg ${cardShadow} flex flex-col gap-gutter-lg relative`}>
+              {leftPdf ? (
+                <div className="flex-1 flex flex-col gap-gutter-sm">
+                  <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-border-hairline shrink-0">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <Icon name="picture_as_pdf" className="text-[20px] text-primary shrink-0" />
+                      <span className="font-headline text-label-lg text-on-surface truncate">{leftPdf.title}</span>
+                      {leftPdf.subtitle && <span className="hidden sm:inline font-body text-body-sm text-on-surface-muted truncate">· {leftPdf.subtitle}</span>}
                     </div>
-                    {jdPdfUrl && (
-                      <Button size="sm" variant="secondary" icon="picture_as_pdf" className="shrink-0 whitespace-nowrap" onClick={() => setLeftPdf({ kind: 'jd', title: tr('Hồ sơ JD gốc (.pdf)', 'Original JD Document (.pdf)'), subtitle: p.organizationName, url: jdPdfUrl })}>
-                        {tr('Xem JD.pdf', 'View JD.pdf')}
-                      </Button>
-                    )}
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      {leftPdf.kind === 'cv' && jdPdfUrl && (
+                        <button type="button" onClick={() => setLeftPdf({ kind: 'jd', title: tr('Hồ sơ JD (.pdf)', 'JD (.pdf)'), subtitle: p.organizationName, url: jdPdfUrl })}
+                          className="inline-flex items-center gap-1 h-8 px-2.5 rounded border border-border-steel bg-surface text-on-surface-body font-label text-label-sm hover:bg-surface-subtle whitespace-nowrap">
+                          <Icon name="picture_as_pdf" className="text-[15px]" />{tr('Xem JD.pdf', 'View JD.pdf')}
+                        </button>
+                      )}
+                      <button type="button" onClick={() => setLeftPdf(null)}
+                        className="inline-flex items-center gap-1 h-8 px-2.5 rounded border border-border-steel bg-surface text-on-surface-body font-label text-label-sm hover:bg-surface-subtle whitespace-nowrap">
+                        <Icon name="close" className="text-[15px]" />{tr('Quay lại mô tả', 'Back')}
+                      </button>
+                    </div>
                   </div>
-                  <div className="flex flex-wrap items-center gap-gutter-sm">
-                    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full font-label text-label-sm shrink-0 whitespace-nowrap text-white ${p.workMode === 'HYBRID' ? 'bg-indigo-500' : p.workMode === 'ONLINE' ? 'bg-sky-500' : 'bg-blue-500'}`}>{vi(p.workMode, lang)}</span>
-                    <Pill tone="success">{tr(`Còn ${p.remainingQuota}/${p.quotaCount} chỉ tiêu`, `${p.remainingQuota}/${p.quotaCount} slots left`)}</Pill>
-                    <Pill>{tr('Hạn nộp:', 'Deadline:')} {fmtDate(p.deadlineAt)}</Pill>
-                    {p.hasAllowance && <Pill tone="info">{p.allowanceDisplay ?? `${fmtMoney(p.allowanceAmount)}${tr('/tháng', '/month')}`}</Pill>}
-                    {p.postingStatus && p.postingStatus !== 'PUBLISHED' && <StatusBadge status={p.postingStatus} />}
+                  <div className="flex-1 w-full min-h-[540px] rounded-lg border border-border-hairline overflow-hidden bg-surface-subtle">
+                    <iframe title={leftPdf.title} src={`${leftPdf.url}#view=FitH&navpanes=0`} className="w-full h-full border-0" />
                   </div>
-                </div>
-                {section(tr('Mô tả công việc', 'Job Description'), <p className="whitespace-pre-line font-body text-body-md text-on-surface-body">{p.jobDescriptionText ?? '—'}</p>)}
-                {p.requirementText && section(tr('Yêu cầu', 'Requirements'), <p className="whitespace-pre-line font-body text-body-md text-on-surface-body">{p.requirementText}</p>)}
-                {p.skills?.length > 0 && section(tr('Yêu cầu kỹ năng', 'Required Skills'), (
-                  <div className="flex flex-wrap items-center gap-gutter-sm">{p.skills.map((k: Skill) => (
-                    <span key={k.skillId ?? k.skillName} className={`px-3 py-1 rounded-full border font-label text-label-sm ${k.isRequired ? 'bg-primary-tint border-primary-border text-on-primary-tint' : 'bg-surface-subtle border-border-hairline text-on-surface-body'}`}>{k.skillName}</span>))}</div>), true)}
-              </>
-            )}
-          </section>
-          <aside aria-label={tr('Nộp đơn và Soát CV với AI', 'Apply & Pre-Apply CV Coach')} className="lg:col-span-5 flex flex-col gap-gutter-lg">
-            <section className={`bg-surface border border-border-warm rounded-lg p-gutter-lg ${cardShadow} flex flex-col gap-gutter-md`}>
-              <div className="flex items-center justify-between gap-gutter-sm">
-                <h2 className="font-headline text-headline-sm text-on-surface">{tr('Ứng tuyển vị trí này', 'Apply for this position')}</h2>
-              </div>
-              {p.hasApplied ? (
-                <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
-                  <Pill tone="success">{tr('Bạn đã nộp đơn vị trí này', 'You have already applied to this position')}</Pill>
-                  {p.activeApplicationId && (
-                    <Link to={`/student/applications/${p.activeApplicationId}`} className="inline-flex items-center gap-1 font-label text-label-md text-primary hover:underline">
-                      {tr('Xem đơn ứng tuyển', 'View application')}<Icon name="arrow_forward" className="text-[16px]" />
-                    </Link>
-                  )}
                 </div>
               ) : (
                 <>
-                  <Field label={tr('Chọn CV nộp ứng tuyển', 'Select CV to apply')}>
+                  <div className="flex flex-col gap-gutter-md pb-gutter-md border-b border-border-hairline">
+                    <div className="flex items-start justify-between gap-gutter-md">
+                      <div className="flex items-start gap-gutter-md min-w-0">
+                        <OrgAvatar name={p.organizationName ?? p.postingTitle} websiteUrl={p.websiteUrl} size="lg" />
+                        <div className="min-w-0">
+                          <h1 className="font-headline text-headline-lg text-on-surface">{p.postingTitle}</h1>
+                          <p className="font-body text-body-md text-on-surface-secondary mt-gutter-xs">{[p.organizationName, p.workLocationText].filter(Boolean).join(' · ')}</p>
+                        </div>
+                      </div>
+                      {jdPdfUrl && (
+                        <Button size="sm" variant="secondary" icon="picture_as_pdf" className="shrink-0 whitespace-nowrap" onClick={() => setLeftPdf({ kind: 'jd', title: tr('Hồ sơ JD gốc (.pdf)', 'Original JD Document (.pdf)'), subtitle: p.organizationName, url: jdPdfUrl })}>
+                          {tr('Xem JD.pdf', 'View JD.pdf')}
+                        </Button>
+                      )}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-gutter-sm">
+                      <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full font-label text-label-sm shrink-0 whitespace-nowrap text-white ${p.workMode === 'HYBRID' ? 'bg-indigo-500' : p.workMode === 'ONLINE' ? 'bg-sky-500' : 'bg-blue-500'}`}>{vi(p.workMode, lang)}</span>
+                      <Pill tone="success">{tr(`Còn ${p.remainingQuota}/${p.quotaCount} chỉ tiêu`, `${p.remainingQuota}/${p.quotaCount} slots left`)}</Pill>
+                      <Pill>{tr('Hạn nộp:', 'Deadline:')} {fmtDate(p.deadlineAt)}</Pill>
+                      {p.hasAllowance && <Pill tone="info">{p.allowanceDisplay ?? `${fmtMoney(p.allowanceAmount)}${tr('/tháng', '/month')}`}</Pill>}
+                      {p.postingStatus && p.postingStatus !== 'PUBLISHED' && <StatusBadge status={p.postingStatus} />}
+                    </div>
+                  </div>
+                  {section(tr('Mô tả công việc', 'Job Description'), <p className="whitespace-pre-line font-body text-body-md text-on-surface-body">{p.jobDescriptionText ?? '—'}</p>)}
+                  {p.requirementText && section(tr('Yêu cầu', 'Requirements'), <p className="whitespace-pre-line font-body text-body-md text-on-surface-body">{p.requirementText}</p>)}
+                  {p.skills?.length > 0 && section(tr('Yêu cầu kỹ năng', 'Required Skills'), (
+                    <div className="flex flex-wrap items-center gap-gutter-sm">{p.skills.map((k: Skill) => (
+                      <span key={k.skillId ?? k.skillName} className={`px-3 py-1 rounded-full border font-label text-label-sm ${k.isRequired ? 'bg-primary-tint border-primary-border text-on-primary-tint' : 'bg-surface-subtle border-border-hairline text-on-surface-body'}`}>{k.skillName}</span>))}</div>), true)}
+                </>
+              )}
+            </section>
+            <aside aria-label={tr('Nộp đơn và Soát CV với AI', 'Apply & Pre-Apply CV Coach')} className="lg:col-span-5 flex flex-col gap-gutter-lg">
+              <section className={`bg-surface border border-border-warm rounded-lg p-gutter-lg ${cardShadow} flex flex-col gap-gutter-md`}>
+                <div className="flex items-center justify-between gap-gutter-sm">
+                  <h2 className="font-headline text-headline-sm text-on-surface">{tr('Ứng tuyển vị trí này', 'Apply for this position')}</h2>
+                </div>
+                {p.hasApplied ? (
+                  <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
+                    <Pill tone="success">{tr('Bạn đã nộp đơn vị trí này', 'You have already applied to this position')}</Pill>
+                    {p.activeApplicationId && (
+                      <Link to={`/student/applications/${p.activeApplicationId}`} className="inline-flex items-center gap-1 font-label text-label-md text-primary hover:underline">
+                        {tr('Xem đơn ứng tuyển', 'View application')}<Icon name="arrow_forward" className="text-[16px]" />
+                      </Link>
+                    )}
+                  </div>
+                ) : (
+                  <>
+                    <Field label={tr('Chọn CV nộp ứng tuyển', 'Select CV to apply')}>
+                      <div className="flex items-center gap-gutter-sm">
+                        <Select className="flex-1 min-w-0" value={cvId} onChange={(e) => setCvId(e.target.value)}>
+                          <option value="">{tr('— Chọn CV —', '— Select CV —')}</option>
+                          {cvs.data?.items.map((c) => <option key={c.cvId} value={c.cvId}>{c.originalFileName}</option>)}
+                        </Select>
+                        <Button size="sm" variant="secondary" icon="visibility" className="shrink-0 whitespace-nowrap" disabled={!cvId} loading={viewCv.isPending} onClick={() => viewCv.mutate(Number(cvId))}>
+                          {tr('Xem CV', 'View CV')}
+                        </Button>
+                      </div>
+                    </Field>
+                    {cvs.data?.items.length === 0 && (
+                      <Link to="/student/cvs" className="text-primary text-body-md hover:underline">{tr('Tải CV lên trước để nộp đơn', 'Upload a CV first to apply')}</Link>
+                    )}
+                    <Button full icon="send" disabled={!cvId} onClick={() => setConfirm(true)}>{tr('Nộp đơn ứng tuyển ngay', 'Apply now')}</Button>
+                  </>
+                )}
+              </section>
+              <section className={`bg-surface border border-border-warm rounded-lg p-gutter-lg ${cardShadow} flex flex-col gap-gutter-md`}>
+                <div className="flex items-center justify-between gap-gutter-sm">
+                  <div>
+                    <h2 className="font-headline text-headline-sm text-on-surface">{tr('Soát CV với AI', 'AI CV Coach')}</h2>
+                    <p className="text-label-sm text-on-surface-muted">{tr('Tùy chọn — không bắt buộc trước khi nộp đơn', 'Optional — not required before applying')}</p>
+                  </div>
+                  <Chip>{tr('AI Phân tích', 'AI Analysis')}</Chip>
+                </div>
+                {p.hasApplied && (
+                  <Field label={tr('Chọn CV để xem hoặc phân tích', 'Select CV to view or analyze')}>
                     <div className="flex items-center gap-gutter-sm">
                       <Select className="flex-1 min-w-0" value={cvId} onChange={(e) => setCvId(e.target.value)}>
                         <option value="">{tr('— Chọn CV —', '— Select CV —')}</option>
@@ -865,105 +892,79 @@ export function JobDetailPage() {
                       </Button>
                     </div>
                   </Field>
-                  {cvs.data?.items.length === 0 && (
-                    <Link to="/student/cvs" className="text-primary text-body-md hover:underline">{tr('Tải CV lên trước để nộp đơn', 'Upload a CV first to apply')}</Link>
-                  )}
-                  <Button full icon="send" disabled={!cvId} onClick={() => setConfirm(true)}>{tr('Nộp đơn ứng tuyển ngay', 'Apply now')}</Button>
-                </>
-              )}
-            </section>
-            <section className={`bg-surface border border-border-warm rounded-lg p-gutter-lg ${cardShadow} flex flex-col gap-gutter-md`}>
-              <div className="flex items-center justify-between gap-gutter-sm">
-                <div>
-                  <h2 className="font-headline text-headline-sm text-on-surface">{tr('Soát CV với AI', 'AI CV Coach')}</h2>
-                  <p className="text-label-sm text-on-surface-muted">{tr('Tùy chọn — không bắt buộc trước khi nộp đơn', 'Optional — not required before applying')}</p>
+                )}
+                <Button variant="secondary" full icon="auto_awesome" disabled={!cvId} loading={run.isPending} onClick={() => run.mutate(false)}>{tr('Phân tích CV với AI', 'Run CV Coach')}</Button>
+                {coach && (
+                  <>
+                    <div className={`${good ? 'bg-success-bg border-success-border' : 'bg-warning-bg border-warning-border'} border rounded-md p-gutter-md flex items-center justify-between gap-gutter-md`}>
+                      <div className="flex flex-col gap-gutter-xs"><span className={`font-label text-label-md ${good ? 'text-success' : 'text-warning'}`}>{tr('Độ phù hợp với JD', 'JD Match Score')}</span><span className="font-body text-body-md text-on-surface-secondary">{good ? tr('Đạt ngưỡng đề xuất ứng tuyển', 'Meets recommended threshold') : tr('Nên bổ sung CV trước khi nộp', 'Consider updating your CV before applying')}</span></div>
+                      <span className={`font-display text-display-lg tabular-nums shrink-0 ${good ? 'text-success' : 'text-warning'}`}>{Math.round(coach.score)}%</span>
+                    </div>
+                    {(matched.length > 0 || coach.missingSkills?.length > 0) && (
+                      <div className="flex flex-col gap-gutter-sm">
+                        <span className="font-label text-label-md text-on-surface-body">{tr('Kết quả đối chiếu kỹ năng', 'Skill match breakdown')}</span>
+                        <div className="flex flex-wrap items-center gap-gutter-xs">
+                          {matched.map((m) => <span key={m} className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-success-bg border border-success-border text-success font-label text-label-sm"><Icon name="check" className="text-[14px]" />{m}</span>)}
+                          {coach.missingSkills?.map((m: any) => <span key={m.skillName} className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-warning-bg border border-warning-border text-warning font-label text-label-sm"><Icon name="priority_high" className="text-[14px]" />{tr('Thiếu:', 'Missing:')} {m.skillName}</span>)}
+                        </div>
+                      </div>)}
+                    {coach.summary && (
+                      <div className="flex flex-col gap-gutter-xs bg-surface-canvas border border-border-hairline rounded-md p-gutter-md">
+                        <span className="font-label text-label-md text-on-surface">{tr('Tóm tắt đánh giá CV', 'CV Evaluation Summary')}</span>
+                        <AiSummaryList text={coach.summary} />
+                      </div>
+                    )}
+                    <p className="text-label-sm text-on-surface-muted">{tr('AI chỉ gợi ý, không thay thế đánh giá của đơn vị.', 'AI suggestions are advisory and do not replace recruiter evaluation.')}</p>
+                  </>)}
+              </section>
+            </aside>
+          </div>
+          {coach && (coach.evidences?.length > 0 || coach.rewriteTips?.length > 0) && (
+            <section aria-label={tr('Dẫn chứng & Gợi ý điều chỉnh CV', 'CV Evidence & Rewrite Suggestions')} className={`bg-surface border border-border-warm rounded-xl p-gutter-lg ${cardShadow} flex flex-col gap-gutter-md`}>
+              <div className="flex items-center justify-between gap-gutter-sm pb-gutter-sm border-b border-border-hairline">
+                <div className="flex items-center gap-gutter-sm">
+                  <Icon name="auto_awesome" className="text-[20px] text-primary" />
+                  <h2 className="font-headline text-headline-sm text-on-surface">{tr('Dẫn chứng & AI gợi ý điều chỉnh CV khớp JD (STAR)', 'CV Evidence & AI STAR Rewrite Suggestions')}</h2>
                 </div>
                 <Chip>{tr('AI Phân tích', 'AI Analysis')}</Chip>
               </div>
-              {p.hasApplied && (
-                <Field label={tr('Chọn CV để xem hoặc phân tích', 'Select CV to view or analyze')}>
-                  <div className="flex items-center gap-gutter-sm">
-                    <Select className="flex-1 min-w-0" value={cvId} onChange={(e) => setCvId(e.target.value)}>
-                      <option value="">{tr('— Chọn CV —', '— Select CV —')}</option>
-                      {cvs.data?.items.map((c) => <option key={c.cvId} value={c.cvId}>{c.originalFileName}</option>)}
-                    </Select>
-                    <Button size="sm" variant="secondary" icon="visibility" className="shrink-0 whitespace-nowrap" disabled={!cvId} loading={viewCv.isPending} onClick={() => viewCv.mutate(Number(cvId))}>
-                      {tr('Xem CV', 'View CV')}
-                    </Button>
-                  </div>
-                </Field>
-              )}
-              <Button variant="secondary" full icon="auto_awesome" disabled={!cvId} loading={run.isPending} onClick={() => run.mutate(false)}>{tr('Phân tích CV với AI', 'Run CV Coach')}</Button>
-              {coach && (
-                <>
-                  <div className={`${good ? 'bg-success-bg border-success-border' : 'bg-warning-bg border-warning-border'} border rounded-md p-gutter-md flex items-center justify-between gap-gutter-md`}>
-                    <div className="flex flex-col gap-gutter-xs"><span className={`font-label text-label-md ${good ? 'text-success' : 'text-warning'}`}>{tr('Độ phù hợp với JD', 'JD Match Score')}</span><span className="font-body text-body-md text-on-surface-secondary">{good ? tr('Đạt ngưỡng đề xuất ứng tuyển', 'Meets recommended threshold') : tr('Nên bổ sung CV trước khi nộp', 'Consider updating your CV before applying')}</span></div>
-                    <span className={`font-display text-display-lg tabular-nums shrink-0 ${good ? 'text-success' : 'text-warning'}`}>{Math.round(coach.score)}%</span>
-                  </div>
-                  {(matched.length > 0 || coach.missingSkills?.length > 0) && (
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
+                {coach.evidences?.length > 0 && (
+                  <div className={`${coach.rewriteTips?.length > 0 ? 'lg:col-span-5' : 'lg:col-span-12'} flex flex-col gap-gutter-sm`}>
+                    <span className="font-label text-label-md text-on-surface">{tr('Dẫn chứng trích từ CV', 'CV Evidence')}</span>
                     <div className="flex flex-col gap-gutter-sm">
-                      <span className="font-label text-label-md text-on-surface-body">{tr('Kết quả đối chiếu kỹ năng', 'Skill match breakdown')}</span>
-                      <div className="flex flex-wrap items-center gap-gutter-xs">
-                        {matched.map((m) => <span key={m} className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-success-bg border border-success-border text-success font-label text-label-sm"><Icon name="check" className="text-[14px]" />{m}</span>)}
-                        {coach.missingSkills?.map((m: any) => <span key={m.skillName} className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-warning-bg border border-warning-border text-warning font-label text-label-sm"><Icon name="priority_high" className="text-[14px]" />{tr('Thiếu:', 'Missing:')} {m.skillName}</span>)}
-                      </div>
-                    </div>)}
-                  {coach.summary && (
-                    <div className="flex flex-col gap-gutter-xs bg-surface-canvas border border-border-hairline rounded-md p-gutter-md">
-                      <span className="font-label text-label-md text-on-surface">{tr('Tóm tắt đánh giá CV', 'CV Evaluation Summary')}</span>
-                      <AiSummaryList text={coach.summary} />
+                      {coach.evidences.slice(0, 4).map((e: any) => (
+                        <p key={e.itemOrder} className="bg-primary-peach border-l-2 border-primary rounded-r px-gutter-md py-2 font-body text-body-md italic text-on-surface-body">“{e.quote}”</p>
+                      ))}
                     </div>
-                  )}
-                  <p className="text-label-sm text-on-surface-muted">{tr('AI chỉ gợi ý, không thay thế đánh giá của đơn vị.', 'AI suggestions are advisory and do not replace recruiter evaluation.')}</p>
-                </>)}
-            </section>
-          </aside>
-        </div>
-        {coach && (coach.evidences?.length > 0 || coach.rewriteTips?.length > 0) && (
-          <section aria-label={tr('Dẫn chứng & Gợi ý điều chỉnh CV', 'CV Evidence & Rewrite Suggestions')} className={`bg-surface border border-border-warm rounded-xl p-gutter-lg ${cardShadow} flex flex-col gap-gutter-md`}>
-            <div className="flex items-center justify-between gap-gutter-sm pb-gutter-sm border-b border-border-hairline">
-              <div className="flex items-center gap-gutter-sm">
-                <Icon name="auto_awesome" className="text-[20px] text-primary" />
-                <h2 className="font-headline text-headline-sm text-on-surface">{tr('Dẫn chứng & AI gợi ý điều chỉnh CV khớp JD (STAR)', 'CV Evidence & AI STAR Rewrite Suggestions')}</h2>
-              </div>
-              <Chip>{tr('AI Phân tích', 'AI Analysis')}</Chip>
-            </div>
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
-              {coach.evidences?.length > 0 && (
-                <div className={`${coach.rewriteTips?.length > 0 ? 'lg:col-span-5' : 'lg:col-span-12'} flex flex-col gap-gutter-sm`}>
-                  <span className="font-label text-label-md text-on-surface">{tr('Dẫn chứng trích từ CV', 'CV Evidence')}</span>
-                  <div className="flex flex-col gap-gutter-sm">
-                    {coach.evidences.slice(0, 4).map((e: any) => (
-                      <p key={e.itemOrder} className="bg-primary-peach border-l-2 border-primary rounded-r px-gutter-md py-2 font-body text-body-md italic text-on-surface-body">“{e.quote}”</p>
-                    ))}
                   </div>
-                </div>
-              )}
-              {coach.rewriteTips?.length > 0 && (
-                <div className={`${coach.evidences?.length > 0 ? 'lg:col-span-7' : 'lg:col-span-12'} flex flex-col gap-gutter-sm bg-surface-canvas border border-border-hairline rounded-lg p-gutter-md`}>
-                  <span className="font-label text-label-md text-on-surface">{tr('AI gợi ý điều chỉnh CV khớp JD (STAR)', 'AI STAR Rewrite Suggestions')}</span>
-                  <ul className="flex flex-col gap-gutter-md list-disc pl-4">
-                    {coach.rewriteTips.map((t: any, idx: number) => (
-                      <AiTipItem key={t.itemOrder ?? idx} text={t.text} />
-                    ))}
-                  </ul>
-                </div>
-              )}
-            </div>
-          </section>
-        )}
-        <ApplyConfirmationModal
-          open={confirm}
-          onClose={() => setConfirm(false)}
-          posting={p}
-          cvId={Number(cvId)}
-          cvFileName={selectedCv?.originalFileName ?? ''}
-          selectedCv={selectedCv}
-          profile={prof.data}
-          profileLoading={prof.isLoading}
-          onSubmitted={(appId) => { setConfirm(false); nav(`/student/applications/${appId}`) }}
-        />
-      </>)}}</Async>
+                )}
+                {coach.rewriteTips?.length > 0 && (
+                  <div className={`${coach.evidences?.length > 0 ? 'lg:col-span-7' : 'lg:col-span-12'} flex flex-col gap-gutter-sm bg-surface-canvas border border-border-hairline rounded-lg p-gutter-md`}>
+                    <span className="font-label text-label-md text-on-surface">{tr('AI gợi ý điều chỉnh CV khớp JD (STAR)', 'AI STAR Rewrite Suggestions')}</span>
+                    <ul className="flex flex-col gap-gutter-md list-disc pl-4">
+                      {coach.rewriteTips.map((t: any, idx: number) => (
+                        <AiTipItem key={t.itemOrder ?? idx} text={t.text} />
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </div>
+            </section>
+          )}
+          <ApplyConfirmationModal
+            open={confirm}
+            onClose={() => setConfirm(false)}
+            posting={p}
+            cvId={Number(cvId)}
+            cvFileName={selectedCv?.originalFileName ?? ''}
+            selectedCv={selectedCv}
+            profile={prof.data}
+            profileLoading={prof.isLoading}
+            onSubmitted={(appId) => { setConfirm(false); nav(`/student/applications/${appId}`) }}
+          />
+        </>)
+    }}</Async>
   )
 }
 
@@ -1548,22 +1549,23 @@ export function ApplicationsPage() {
         const allowed = status ? new Set(status.split(',')) : null
         const rows = allowed ? d.items.filter((a) => allowed.has(a.applicationStatus)) : d.items
         return rows.length === 0 ? <Empty text={tr('Chưa có đơn nào', 'No applications yet')} /> : (
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
-            <thead className="bg-surface-subtle border-b border-border-hairline"><tr>
-              {[tr('Vị trí & Doanh nghiệp', 'Position & Company'), tr('CV đã nộp', 'Submitted CV'), 'AI Match', tr('Trạng thái', 'Status'), tr('Ngày nộp', 'Submitted'), tr('Thao tác', 'Actions')].map((h, i) => <th key={h} scope="col" className={`px-3.5 py-3 font-label text-label-sm uppercase text-on-surface-muted whitespace-nowrap ${i === 5 ? 'text-right' : ''}`}>{h}</th>)}
-            </tr></thead>
-            <tbody className="divide-y divide-border-hairline">{rows.map((a) => (
-              <tr key={a.applicationId} className="hover:bg-surface-canvas transition-colors duration-state-change">
-                <td className="px-3.5 py-3.5 max-w-[290px]"><div className="flex flex-col"><span className="font-label text-label-lg text-on-surface truncate">{a.postingTitle}</span><span className="font-body text-body-md text-on-surface-secondary truncate">{a.organizationName}</span></div></td>
-                <td className="px-3.5 py-3.5 font-mono text-mono-sm text-on-surface-secondary max-w-[150px] truncate" title={a.cvFileName}>{a.cvFileName ?? '—'}</td>
-                <td className="px-3.5 py-3.5 font-mono text-mono-sm tabular-nums whitespace-nowrap">{a.matchingScore != null ? <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-primary-tint border border-primary-border text-on-primary-tint font-label text-label-sm">{a.matchingScore} / 100</span> : <span className="text-on-surface-muted">—</span>}</td>
-                <td className="px-3.5 py-3.5"><StatusBadge status={a.applicationStatus} /></td>
-                <td className="px-3.5 py-3.5 font-body text-body-md text-on-surface-muted tabular-nums whitespace-nowrap">{fmtDate(a.submittedAt)}</td>
-                <td className="px-3.5 py-3.5 text-right"><Link to={`/student/applications/${a.applicationId}`} className="inline-flex items-center justify-center h-9 px-3 rounded bg-surface border border-border-steel text-on-surface-body font-label text-label-md hover:bg-surface-subtle whitespace-nowrap">{tr('Xem chi tiết', 'View details')}</Link></td>
-              </tr>))}</tbody>
-          </table>
-        </div>)}}</Async>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse">
+              <thead className="bg-surface-subtle border-b border-border-hairline"><tr>
+                {[tr('Vị trí & Doanh nghiệp', 'Position & Company'), tr('CV đã nộp', 'Submitted CV'), 'AI Match', tr('Trạng thái', 'Status'), tr('Ngày nộp', 'Submitted'), tr('Thao tác', 'Actions')].map((h, i) => <th key={h} scope="col" className={`px-3.5 py-3 font-label text-label-sm uppercase text-on-surface-muted whitespace-nowrap ${i === 5 ? 'text-right' : ''}`}>{h}</th>)}
+              </tr></thead>
+              <tbody className="divide-y divide-border-hairline">{rows.map((a) => (
+                <tr key={a.applicationId} className="hover:bg-surface-canvas transition-colors duration-state-change">
+                  <td className="px-3.5 py-3.5 max-w-[290px]"><div className="flex flex-col"><span className="font-label text-label-lg text-on-surface truncate">{a.postingTitle}</span><span className="font-body text-body-md text-on-surface-secondary truncate">{a.organizationName}</span></div></td>
+                  <td className="px-3.5 py-3.5 font-mono text-mono-sm text-on-surface-secondary max-w-[150px] truncate" title={a.cvFileName}>{a.cvFileName ?? '—'}</td>
+                  <td className="px-3.5 py-3.5 font-mono text-mono-sm tabular-nums whitespace-nowrap">{a.matchingScore != null ? <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-primary-tint border border-primary-border text-on-primary-tint font-label text-label-sm">{a.matchingScore} / 100</span> : <span className="text-on-surface-muted">—</span>}</td>
+                  <td className="px-3.5 py-3.5"><StatusBadge status={a.applicationStatus} /></td>
+                  <td className="px-3.5 py-3.5 font-body text-body-md text-on-surface-muted tabular-nums whitespace-nowrap">{fmtDate(a.submittedAt)}</td>
+                  <td className="px-3.5 py-3.5 text-right"><Link to={`/student/applications/${a.applicationId}`} className="inline-flex items-center justify-center h-9 px-3 rounded bg-surface border border-border-steel text-on-surface-body font-label text-label-md hover:bg-surface-subtle whitespace-nowrap">{tr('Xem chi tiết', 'View details')}</Link></td>
+                </tr>))}</tbody>
+            </table>
+          </div>)
+      }}</Async>
     </section>
     {q.data && <Pagination page={q.data.page} totalPages={q.data.totalPages} onChange={setPage} />}
   </>
@@ -1608,140 +1610,141 @@ export function ApplicationDetailPage() {
     ]
 
     return (
-    <>
-      <div><Link to="/student/applications" className="inline-flex items-center gap-1.5 font-label text-label-md text-on-surface-secondary hover:text-primary transition-colors duration-state-change"><Icon name="arrow_back" className="text-[18px]" />{tr('Quay lại danh sách đơn ứng tuyển', 'Back to applications')}</Link></div>
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-stretch">
-        {/* Row 1 Left: Header + 15-field Submitted Form */}
-        <div className="lg:col-span-6 flex flex-col gap-gutter-lg h-full">
-          <section aria-label={tr('Thông tin đơn ứng tuyển', 'Application information')} className={`bg-surface border border-border-warm rounded-xl p-gutter-lg ${cardShadow} flex flex-col gap-gutter-md`}>
-            <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-gutter-sm">
-              <div className="flex items-start gap-gutter-md">
-                <OrgAvatar name={t.organizationName ?? t.postingTitle ?? '?'} size="lg" />
-                <div>
-                  <h1 className="font-headline text-headline-lg text-on-surface">{t.postingTitle ?? `${tr('Đơn', 'Application')} #${t.applicationId}`}</h1>
-                  <p className="font-body text-body-md text-on-surface-secondary mt-gutter-xs">{t.organizationName ? `${t.organizationName} · ` : ''}{tr('Mã đơn', 'Application ID')} <span className="font-mono text-mono-sm text-on-surface">#{t.applicationId}</span></p>
+      <>
+        <div><Link to="/student/applications" className="inline-flex items-center gap-1.5 font-label text-label-md text-on-surface-secondary hover:text-primary transition-colors duration-state-change"><Icon name="arrow_back" className="text-[18px]" />{tr('Quay lại danh sách đơn ứng tuyển', 'Back to applications')}</Link></div>
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-stretch">
+          {/* Row 1 Left: Header + 15-field Submitted Form */}
+          <div className="lg:col-span-6 flex flex-col gap-gutter-lg h-full">
+            <section aria-label={tr('Thông tin đơn ứng tuyển', 'Application information')} className={`bg-surface border border-border-warm rounded-xl p-gutter-lg ${cardShadow} flex flex-col gap-gutter-md`}>
+              <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-gutter-sm">
+                <div className="flex items-start gap-gutter-md">
+                  <OrgAvatar name={t.organizationName ?? t.postingTitle ?? '?'} size="lg" />
+                  <div>
+                    <h1 className="font-headline text-headline-lg text-on-surface">{t.postingTitle ?? `${tr('Đơn', 'Application')} #${t.applicationId}`}</h1>
+                    <p className="font-body text-body-md text-on-surface-secondary mt-gutter-xs">{t.organizationName ? `${t.organizationName} · ` : ''}{tr('Mã đơn', 'Application ID')} <span className="font-mono text-mono-sm text-on-surface">#{t.applicationId}</span></p>
+                  </div>
                 </div>
+                <div className="self-start"><StatusBadge status={t.applicationStatus} /></div>
               </div>
-              <div className="self-start"><StatusBadge status={t.applicationStatus} /></div>
-            </div>
-          </section>
+            </section>
 
-          <section aria-label={tr('Hồ sơ dữ liệu đã điền', 'Submitted Application Form')} className={`flex-1 bg-surface border border-border-warm rounded-xl p-gutter-lg ${cardShadow} flex flex-col gap-gutter-md`}>
-            <div className="flex items-center justify-between gap-2 pb-gutter-sm border-b border-border-hairline">
-              <div className="flex items-center gap-2">
-                <Icon name="assignment_turned_in" className="text-[20px] text-primary" />
-                <h2 className="font-headline text-headline-sm text-on-surface">{tr('Thông tin hồ sơ đã nộp', 'Submitted Application Data')}</h2>
-              </div>
-              <Pill tone="success">{tr('15 mục đầy đủ', '15 fields')}</Pill>
-            </div>
-            {(detailQ.isLoading || profQ.isLoading) ? (
-              <Skeleton rows={3} />
-            ) : (
-              <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-gutter-lg gap-y-3.5 text-body-sm">
-                {submittedFormItems.map(([label, val], idx) => {
-                  const fullSpan = idx >= 10 && (label === tr('Nơi ở hiện tại (VNeID)', 'VNeID Address') || label === tr('Văn bằng / Chứng chỉ', 'Certificates') || label === tr('Giới thiệu ngắn về bản thân', 'Short Bio'))
-                  return (
-                    <div key={label} className={`flex flex-col gap-0.5 ${fullSpan ? 'sm:col-span-2' : ''}`}>
-                      <dt className="font-bold text-[13px] uppercase tracking-wide text-on-surface">{idx + 1}. {label}</dt>
-                      <dd className="font-body font-normal text-body-md text-on-surface-secondary leading-snug whitespace-pre-line break-words">{val}</dd>
-                    </div>
-                  )
-                })}
-              </dl>
-            )}
-          </section>
-        </div>
-
-        {/* Row 1 Right: Submitted CV PDF */}
-        <div className="lg:col-span-6 flex flex-col h-full">
-          <section aria-label={tr('CV đã nộp (PDF)', 'Submitted CV (PDF)')} className={`flex-1 bg-surface border border-border-warm rounded-xl p-gutter-lg ${cardShadow} flex flex-col gap-gutter-md h-full`}>
-            <div className="flex items-center justify-between gap-2 pb-gutter-sm border-b border-border-hairline shrink-0">
-              <div className="flex items-center gap-2 min-w-0">
-                <Icon name="picture_as_pdf" className="text-[20px] text-primary shrink-0" />
-                <div className="min-w-0">
-                  <h2 className="font-headline text-headline-sm text-on-surface">{tr('CV đã nộp (.pdf)', 'Submitted CV (.pdf)')}</h2>
-                  {cvName && <p className="font-mono text-mono-sm text-on-surface-muted truncate">{cvName}</p>}
+            <section aria-label={tr('Hồ sơ dữ liệu đã điền', 'Submitted Application Form')} className={`flex-1 bg-surface border border-border-warm rounded-xl p-gutter-lg ${cardShadow} flex flex-col gap-gutter-md`}>
+              <div className="flex items-center justify-between gap-2 pb-gutter-sm border-b border-border-hairline">
+                <div className="flex items-center gap-2">
+                  <Icon name="assignment_turned_in" className="text-[20px] text-primary" />
+                  <h2 className="font-headline text-headline-sm text-on-surface">{tr('Thông tin hồ sơ đã nộp', 'Submitted Application Data')}</h2>
                 </div>
+                <Pill tone="success">{tr('15 mục đầy đủ', '15 fields')}</Pill>
               </div>
-              {cvUrl && (
-                <a href={cvUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 h-8 px-2.5 rounded border border-border-steel bg-surface text-on-surface-body font-label text-label-sm hover:bg-surface-subtle shrink-0 whitespace-nowrap">
-                  <Icon name="open_in_new" className="text-[15px]" />{tr('Mở tab mới', 'Open')}
-                </a>
-              )}
-            </div>
-            {detailQ.isLoading ? (
-              <Skeleton rows={4} />
-            ) : cvUrl ? (
-              <div className="flex-1 w-full min-h-[620px] rounded-lg border border-border-hairline overflow-hidden bg-surface-subtle">
-                <iframe title={cvName ?? 'Submitted CV'} src={`${cvUrl}#view=FitH&navpanes=0`} className="w-full h-full border-0" />
-              </div>
-            ) : (
-              <Empty icon="picture_as_pdf" text={tr('Không tải được bản xem trước CV', 'Could not load CV preview')} />
-            )}
-          </section>
-        </div>
-
-        {/* Row 2 Left: Status Timeline */}
-        <div className="lg:col-span-6 flex flex-col h-full">
-          <section aria-label={tr('Dòng thời gian trạng thái', 'Status timeline')} className={`flex-1 bg-surface border border-border-warm rounded-xl p-gutter-lg shadow-[0_1px_2px_rgba(16,24,40,0.04)] flex flex-col gap-gutter-lg h-full`}>
-            <h2 className="font-headline text-headline-sm text-on-surface">{tr('Dòng thời gian trạng thái', 'Status timeline')}</h2>
-            <ol className="flex flex-col gap-gutter-md">
-              {evs.map((e, i) => {
-                const last = i === evs.length - 1
-                const isSubmitted = e.toStatus === 'SUBMITTED'
-                const iconWrapCls = isSubmitted || !last
-                  ? 'bg-success-bg border-success-border text-success'
-                  : 'bg-primary-tint border-primary-border text-on-primary-tint'
-                const textCls = isSubmitted
-                  ? 'text-success'
-                  : last ? 'text-primary' : 'text-on-surface'
-                const timeCls = isSubmitted
-                  ? 'text-success'
-                  : last ? 'text-primary' : 'text-on-surface-muted'
-                return (
-                  <li key={i} className="flex items-start gap-gutter-md">
-                    <span className={`inline-flex items-center justify-center w-8 h-8 rounded-full border shrink-0 ${iconWrapCls}`}><Icon name={isSubmitted ? 'check_circle' : last ? 'schedule' : 'check'} className="text-[16px]" /></span>
-                    <div className={`flex-1 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-gutter-xs ${last ? '' : 'pb-gutter-md border-b border-border-hairline'}`}>
-                      <div>
-                        <p className={`font-label text-label-lg ${textCls}`}>{vi(e.toStatus, lang)} ({e.toStatus})</p>
-                        {e.changeReason && <p className="font-body text-body-md text-on-surface-muted">{e.changeReason}</p>}
+              {(detailQ.isLoading || profQ.isLoading) ? (
+                <Skeleton rows={3} />
+              ) : (
+                <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-gutter-lg gap-y-3.5 text-body-sm">
+                  {submittedFormItems.map(([label, val], idx) => {
+                    const fullSpan = idx >= 10 && (label === tr('Nơi ở hiện tại (VNeID)', 'VNeID Address') || label === tr('Văn bằng / Chứng chỉ', 'Certificates') || label === tr('Giới thiệu ngắn về bản thân', 'Short Bio'))
+                    return (
+                      <div key={label} className={`flex flex-col gap-0.5 ${fullSpan ? 'sm:col-span-2' : ''}`}>
+                        <dt className="font-bold text-[13px] uppercase tracking-wide text-on-surface">{idx + 1}. {label}</dt>
+                        <dd className="font-body font-normal text-body-md text-on-surface-secondary leading-snug whitespace-pre-line break-words">{val}</dd>
                       </div>
-                      <span className={`font-body text-body-md tabular-nums shrink-0 ${timeCls}`}>{fmtDateTime(e.changedAt)}</span>
-                    </div>
-                  </li>)
-              })}
-            </ol>
-          </section>
-        </div>
+                    )
+                  })}
+                </dl>
+              )}
+            </section>
+          </div>
 
-        {/* Row 2 Right: Actions / Interview / Offer */}
-        <aside aria-label={tr('Thao tác tiếp theo', 'Next steps')} className="lg:col-span-6 flex flex-col gap-gutter-lg h-full">
-          {next && (
-            <section className={`bg-surface border border-border-warm rounded-lg p-gutter-lg ${cardShadow} flex flex-col gap-gutter-md`}>
-              <h2 className="font-headline text-headline-sm text-on-surface">{tr('Lịch phỏng vấn sắp tới', 'Upcoming interview')}</h2>
-              <div className="bg-primary-tint border border-primary-border rounded-md p-gutter-md flex flex-col gap-gutter-xs">
-                <span className="font-label text-label-lg text-on-primary-tint tabular-nums">{fmtDateTime(next.startsAt)} – {fmtDateTime(next.endsAt)}</span>
-                <StatusBadge status={next.interviewStatus} />
+          {/* Row 1 Right: Submitted CV PDF */}
+          <div className="lg:col-span-6 flex flex-col h-full">
+            <section aria-label={tr('CV đã nộp (PDF)', 'Submitted CV (PDF)')} className={`flex-1 bg-surface border border-border-warm rounded-xl p-gutter-lg ${cardShadow} flex flex-col gap-gutter-md h-full`}>
+              <div className="flex items-center justify-between gap-2 pb-gutter-sm border-b border-border-hairline shrink-0">
+                <div className="flex items-center gap-2 min-w-0">
+                  <Icon name="picture_as_pdf" className="text-[20px] text-primary shrink-0" />
+                  <div className="min-w-0">
+                    <h2 className="font-headline text-headline-sm text-on-surface">{tr('CV đã nộp (.pdf)', 'Submitted CV (.pdf)')}</h2>
+                    {cvName && <p className="font-mono text-mono-sm text-on-surface-muted truncate">{cvName}</p>}
+                  </div>
+                </div>
+                {cvUrl && (
+                  <a href={cvUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 h-8 px-2.5 rounded border border-border-steel bg-surface text-on-surface-body font-label text-label-sm hover:bg-surface-subtle shrink-0 whitespace-nowrap">
+                    <Icon name="open_in_new" className="text-[15px]" />{tr('Mở tab mới', 'Open')}
+                  </a>
+                )}
               </div>
-              <Link to="/student/interviews"><Button full icon="event_available">{tr('Xem lịch & Xác nhận', 'View & Confirm')}</Button></Link>
-            </section>)}
-          {t.offer && (
-            <section className={`bg-surface border border-border-warm rounded-lg p-gutter-lg ${cardShadow} flex flex-col gap-gutter-md`}>
-              <div className="flex items-center justify-between gap-gutter-sm"><h2 className="font-headline text-headline-sm text-on-surface">Offer</h2><StatusBadge status={t.offer.offerStatus} /></div>
-              <Link to="/student/offers"><Button full variant="secondary">{tr('Xem Offer', 'View Offer')}</Button></Link>
-            </section>)}
-          {['SUBMITTED', 'UNDER_REVIEW', 'SHORTLISTED'].includes(t.applicationStatus) && (
-            <section className="flex-1 bg-surface border border-border-warm rounded-xl p-gutter-lg shadow-[0_1px_2px_rgba(16,24,40,0.04)] flex flex-col justify-between gap-gutter-md h-full">
-              <div className="flex flex-col gap-gutter-sm">
-                <h2 className="font-headline text-headline-sm text-on-surface">{tr('Quản lý đơn ứng tuyển', 'Manage application')}</h2>
-                <p className="font-body text-body-md text-on-surface-muted text-pretty">{tr('Bạn có thể rút đơn trước khi doanh nghiệp gửi lời mời Offer chính thức.', 'You can withdraw your application before receiving a formal Offer.')}</p>
-              </div>
-              <Button variant="danger" full icon="cancel" onClick={() => setWd(true)}>{tr('Rút đơn ứng tuyển', 'Withdraw application')}</Button>
-            </section>)}
-        </aside>
-      </div>
-      <Modal open={wd} title={tr('Rút đơn ứng tuyển', 'Withdraw Application')} onClose={() => setWd(false)} footer={<><Button variant="secondary" onClick={() => setWd(false)}>{tr('Hủy', 'Cancel')}</Button><Button variant="danger" loading={withdraw.isPending} onClick={() => withdraw.mutate()}>{tr('Rút đơn', 'Withdraw')}</Button></>}>{tr('Bạn chắc chắn muốn rút đơn này?', 'Are you sure you want to withdraw this application?')}</Modal>
-    </>)}}</Async>
+              {detailQ.isLoading ? (
+                <Skeleton rows={4} />
+              ) : cvUrl ? (
+                <div className="flex-1 w-full min-h-[620px] rounded-lg border border-border-hairline overflow-hidden bg-surface-subtle">
+                  <iframe title={cvName ?? 'Submitted CV'} src={`${cvUrl}#view=FitH&navpanes=0`} className="w-full h-full border-0" />
+                </div>
+              ) : (
+                <Empty icon="picture_as_pdf" text={tr('Không tải được bản xem trước CV', 'Could not load CV preview')} />
+              )}
+            </section>
+          </div>
+
+          {/* Row 2 Left: Status Timeline */}
+          <div className="lg:col-span-6 flex flex-col h-full">
+            <section aria-label={tr('Dòng thời gian trạng thái', 'Status timeline')} className={`flex-1 bg-surface border border-border-warm rounded-xl p-gutter-lg shadow-[0_1px_2px_rgba(16,24,40,0.04)] flex flex-col gap-gutter-lg h-full`}>
+              <h2 className="font-headline text-headline-sm text-on-surface">{tr('Dòng thời gian trạng thái', 'Status timeline')}</h2>
+              <ol className="flex flex-col gap-gutter-md">
+                {evs.map((e, i) => {
+                  const last = i === evs.length - 1
+                  const isSubmitted = e.toStatus === 'SUBMITTED'
+                  const iconWrapCls = isSubmitted || !last
+                    ? 'bg-success-bg border-success-border text-success'
+                    : 'bg-primary-tint border-primary-border text-on-primary-tint'
+                  const textCls = isSubmitted
+                    ? 'text-success'
+                    : last ? 'text-primary' : 'text-on-surface'
+                  const timeCls = isSubmitted
+                    ? 'text-success'
+                    : last ? 'text-primary' : 'text-on-surface-muted'
+                  return (
+                    <li key={i} className="flex items-start gap-gutter-md">
+                      <span className={`inline-flex items-center justify-center w-8 h-8 rounded-full border shrink-0 ${iconWrapCls}`}><Icon name={isSubmitted ? 'check_circle' : last ? 'schedule' : 'check'} className="text-[16px]" /></span>
+                      <div className={`flex-1 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-gutter-xs ${last ? '' : 'pb-gutter-md border-b border-border-hairline'}`}>
+                        <div>
+                          <p className={`font-label text-label-lg ${textCls}`}>{vi(e.toStatus, lang)} ({e.toStatus})</p>
+                          {e.changeReason && <p className="font-body text-body-md text-on-surface-muted">{e.changeReason}</p>}
+                        </div>
+                        <span className={`font-body text-body-md tabular-nums shrink-0 ${timeCls}`}>{fmtDateTime(e.changedAt)}</span>
+                      </div>
+                    </li>)
+                })}
+              </ol>
+            </section>
+          </div>
+
+          {/* Row 2 Right: Actions / Interview / Offer */}
+          <aside aria-label={tr('Thao tác tiếp theo', 'Next steps')} className="lg:col-span-6 flex flex-col gap-gutter-lg h-full">
+            {next && (
+              <section className={`bg-surface border border-border-warm rounded-lg p-gutter-lg ${cardShadow} flex flex-col gap-gutter-md`}>
+                <h2 className="font-headline text-headline-sm text-on-surface">{tr('Lịch phỏng vấn sắp tới', 'Upcoming interview')}</h2>
+                <div className="bg-primary-tint border border-primary-border rounded-md p-gutter-md flex flex-col gap-gutter-xs">
+                  <span className="font-label text-label-lg text-on-primary-tint tabular-nums">{fmtDateTime(next.startsAt)} – {fmtDateTime(next.endsAt)}</span>
+                  <StatusBadge status={next.interviewStatus} />
+                </div>
+                <Link to="/student/interviews"><Button full icon="event_available">{tr('Xem lịch & Xác nhận', 'View & Confirm')}</Button></Link>
+              </section>)}
+            {t.offer && (
+              <section className={`bg-surface border border-border-warm rounded-lg p-gutter-lg ${cardShadow} flex flex-col gap-gutter-md`}>
+                <div className="flex items-center justify-between gap-gutter-sm"><h2 className="font-headline text-headline-sm text-on-surface">Offer</h2><StatusBadge status={t.offer.offerStatus} /></div>
+                <Link to="/student/offers"><Button full variant="secondary">{tr('Xem Offer', 'View Offer')}</Button></Link>
+              </section>)}
+            {['SUBMITTED', 'UNDER_REVIEW', 'SHORTLISTED'].includes(t.applicationStatus) && (
+              <section className="flex-1 bg-surface border border-border-warm rounded-xl p-gutter-lg shadow-[0_1px_2px_rgba(16,24,40,0.04)] flex flex-col justify-between gap-gutter-md h-full">
+                <div className="flex flex-col gap-gutter-sm">
+                  <h2 className="font-headline text-headline-sm text-on-surface">{tr('Quản lý đơn ứng tuyển', 'Manage application')}</h2>
+                  <p className="font-body text-body-md text-on-surface-muted text-pretty">{tr('Bạn có thể rút đơn trước khi doanh nghiệp gửi lời mời Offer chính thức.', 'You can withdraw your application before receiving a formal Offer.')}</p>
+                </div>
+                <Button variant="danger" full icon="cancel" onClick={() => setWd(true)}>{tr('Rút đơn ứng tuyển', 'Withdraw application')}</Button>
+              </section>)}
+          </aside>
+        </div>
+        <Modal open={wd} title={tr('Rút đơn ứng tuyển', 'Withdraw Application')} onClose={() => setWd(false)} footer={<><Button variant="secondary" onClick={() => setWd(false)}>{tr('Hủy', 'Cancel')}</Button><Button variant="danger" loading={withdraw.isPending} onClick={() => withdraw.mutate()}>{tr('Rút đơn', 'Withdraw')}</Button></>}>{tr('Bạn chắc chắn muốn rút đơn này?', 'Are you sure you want to withdraw this application?')}</Modal>
+      </>)
+  }}</Async>
 }
 
 /* ---- Tab chuyển Phỏng vấn / Offer (SCR-10, SCR-11) ---- */
@@ -1851,113 +1854,113 @@ export function InterviewsPage() {
           </div>
 
           <div className={`flex-1 bg-surface border border-border-warm rounded-none overflow-hidden flex flex-col ${cardShadow}`}>
-              <div className="overflow-x-auto flex-1 flex flex-col">
-                <div className="min-w-[920px] flex-1 flex flex-col">
-                  {/* Day headers */}
-                  <div className="grid border-b border-border-warm bg-surface-subtle/60" style={weekGridStyle}>
-                    <div className="py-2.5 px-2 text-center border-r border-border-hairline flex items-center justify-center">
-                      <span className="font-label text-[11px] uppercase text-on-surface-muted">{tr('Ca', 'Shift')}</span>
+            <div className="overflow-x-auto flex-1 flex flex-col">
+              <div className="min-w-[920px] flex-1 flex flex-col">
+                {/* Day headers */}
+                <div className="grid border-b border-border-warm bg-surface-subtle/60" style={weekGridStyle}>
+                  <div className="py-2.5 px-2 text-center border-r border-border-hairline flex items-center justify-center">
+                    <span className="font-label text-[11px] uppercase text-on-surface-muted">{tr('Ca', 'Shift')}</span>
+                  </div>
+                  {weekDays.map((d, idx) => {
+                    const isToday = isSameDay(d, today)
+                    return (
+                      <div key={idx} className={`py-2.5 px-2 text-center border-r last:border-r-0 border-border-hairline flex items-center justify-center gap-1.5 ${isToday ? 'bg-primary-peach/50' : ''}`}>
+                        <span className={`font-label text-[11px] uppercase ${isToday ? 'text-primary font-bold' : 'text-on-surface-muted'}`}>{dayNames[idx]}</span>
+                        <span className={`inline-flex items-center justify-center w-6 h-6 rounded-full font-headline text-label-sm tabular-nums ${isToday ? 'bg-primary text-white' : 'text-on-surface'}`}>
+                          {d.getDate()}
+                        </span>
+                      </div>
+                    )
+                  })}
+                </div>
+
+                {/* 2 rows: Sáng (07:00–12:00) & Chiều (13:00–17:00) */}
+                {([
+                  { id: 'am', label: tr('Sáng', 'Morning'), sub: '07:00–12:00', match: (h: number) => h < 12 },
+                  { id: 'pm', label: tr('Chiều', 'Afternoon'), sub: '13:00–17:00', match: (h: number) => h >= 12 },
+                ] as const).map((shift) => (
+                  <div key={shift.id} className="grid flex-1 border-b last:border-b-0 border-border-warm" style={weekGridStyle}>
+                    <div className="p-2 border-r border-border-hairline bg-surface-subtle/40 flex flex-col items-center justify-center text-center">
+                      <span className="font-headline text-label-md text-on-surface">{shift.label}</span>
+                      <span className="font-mono text-[10px] text-on-surface-muted tabular-nums mt-0.5">{shift.sub}</span>
                     </div>
-                    {weekDays.map((d, idx) => {
+                    {weekDays.map((d, dayIdx) => {
                       const isToday = isSameDay(d, today)
+                      const isWeekend = dayIdx >= 5
+                      const dayItems = items
+                        .filter((i) => isSameDay(new Date(i.startsAt), d) && shift.match(new Date(i.startsAt).getHours()))
+                        .sort((a, b) => new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime())
                       return (
-                        <div key={idx} className={`py-2.5 px-2 text-center border-r last:border-r-0 border-border-hairline flex items-center justify-center gap-1.5 ${isToday ? 'bg-primary-peach/50' : ''}`}>
-                          <span className={`font-label text-[11px] uppercase ${isToday ? 'text-primary font-bold' : 'text-on-surface-muted'}`}>{dayNames[idx]}</span>
-                          <span className={`inline-flex items-center justify-center w-6 h-6 rounded-full font-headline text-label-sm tabular-nums ${isToday ? 'bg-primary text-white' : 'text-on-surface'}`}>
-                            {d.getDate()}
-                          </span>
+                        <div key={dayIdx} className={`min-h-[210px] p-2 border-r last:border-r-0 border-border-hairline flex flex-col gap-2 ${isToday ? 'bg-primary-peach/15' : isWeekend && dayItems.length === 0 ? 'bg-surface-subtle/45' : 'bg-surface'}`}>
+                          {dayItems.length === 0 ? (
+                            <div className="flex-1 flex items-center justify-center">
+                              <span className="text-[11px] text-on-surface-muted/50">—</span>
+                            </div>
+                          ) : dayItems.map((i) => {
+                            const orgName = (i as any).organizationName || orgByAppId.get(i.applicationId) || ''
+                            const selected = rs?.interviewId === i.interviewId
+                            return (
+                              <div
+                                key={i.interviewId}
+                                className={`flex-1 rounded-none border border-border-warm p-2.5 flex flex-col justify-between gap-2 min-w-0 transition-all ${statusAccent(i.interviewStatus)} ${selected ? 'ring-2 ring-primary' : 'hover:shadow-sm'}`}
+                              >
+                                <div className="flex flex-col gap-1.5 min-w-0">
+                                  <span className="font-mono text-[11px] font-bold text-on-surface tabular-nums whitespace-nowrap">
+                                    {fmtHhMm(i.startsAt)} – {fmtHhMm(i.endsAt)}
+                                  </span>
+
+                                  <div className="flex items-center gap-2 min-w-0">
+                                    <OrgAvatar name={orgName || i.postingTitle} websiteUrl={(i as any).websiteUrl} />
+                                    <div className="min-w-0 flex-1">
+                                      <p className="font-label text-[12px] text-on-surface truncate">{orgName || tr('Doanh nghiệp', 'Company')}</p>
+                                      <p className="text-[11px] text-on-surface-muted">{tr('Vòng', 'Round')} {(i as any).roundNumber ?? 1}</p>
+                                    </div>
+                                  </div>
+
+                                  <p className="font-label text-[13px] leading-snug text-on-surface line-clamp-2 break-words">{i.postingTitle}</p>
+
+                                  <p className="text-[11px] text-on-surface-secondary truncate">
+                                    <Icon name={i.interviewFormat === 'ONLINE' ? 'videocam' : 'location_on'} className="text-[13px] align-text-bottom mr-1 text-on-surface-muted" />
+                                    {i.interviewFormat === 'ONLINE' ? 'Online' : `${tr('Trực tiếp', 'In-person')}${(i as any).locationText ? ` · ${(i as any).locationText}` : ''}`}
+                                  </p>
+                                </div>
+
+                                <div className="flex flex-col gap-1.5 pt-2 border-t border-border-hairline/80 min-w-0">
+                                  <div className="flex items-center justify-between gap-1 [&>span]:text-[11px] [&>span]:px-2 [&>span]:py-0.5">
+                                    <StatusBadge status={i.interviewStatus} />
+                                  </div>
+                                  {['PROPOSED', 'CONFIRMED'].includes(i.interviewStatus) && (
+                                    <div className="flex items-center gap-1.5 w-full pt-0.5">
+                                      {i.interviewStatus === 'PROPOSED' && (
+                                        <button type="button" disabled={confirm.isPending} onClick={() => confirm.mutate(i.interviewId)}
+                                          className="flex-1 h-7 px-2 bg-primary text-white font-label text-[11px] hover:opacity-90 whitespace-nowrap">
+                                          {tr('Xác nhận', 'Confirm')}
+                                        </button>
+                                      )}
+                                      {i.interviewStatus === 'CONFIRMED' && i.interviewFormat === 'ONLINE' && i.meetingUrl && (
+                                        <a href={i.meetingUrl} target="_blank" rel="noreferrer"
+                                          className="flex-1 h-7 px-2 bg-fpt-blue text-white font-label text-[11px] inline-flex items-center justify-center gap-1 hover:opacity-90 whitespace-nowrap">
+                                          <Icon name="videocam" className="text-[13px]" />{tr('Vào họp', 'Join')}
+                                        </a>
+                                      )}
+                                      <button type="button" onClick={() => selectForAi(i)}
+                                        className="flex-1 h-7 px-2 border border-primary-border bg-primary-peach/60 text-primary font-label text-[11px] hover:bg-primary-tint whitespace-nowrap inline-flex items-center justify-center gap-1">
+                                        <Icon name="auto_awesome" className="text-[12px]" />{tr('Đổi ca AI', 'AI Swap')}
+                                      </button>
+                                    </div>
+                                  )}
+                                </div>
+                              </div>
+                            )
+                          })}
                         </div>
                       )
                     })}
                   </div>
-
-                  {/* 2 rows: Sáng (07:00–12:00) & Chiều (13:00–17:00) */}
-                  {([
-                    { id: 'am', label: tr('Sáng', 'Morning'), sub: '07:00–12:00', match: (h: number) => h < 12 },
-                    { id: 'pm', label: tr('Chiều', 'Afternoon'), sub: '13:00–17:00', match: (h: number) => h >= 12 },
-                  ] as const).map((shift) => (
-                    <div key={shift.id} className="grid flex-1 border-b last:border-b-0 border-border-warm" style={weekGridStyle}>
-                      <div className="p-2 border-r border-border-hairline bg-surface-subtle/40 flex flex-col items-center justify-center text-center">
-                        <span className="font-headline text-label-md text-on-surface">{shift.label}</span>
-                        <span className="font-mono text-[10px] text-on-surface-muted tabular-nums mt-0.5">{shift.sub}</span>
-                      </div>
-                      {weekDays.map((d, dayIdx) => {
-                        const isToday = isSameDay(d, today)
-                        const isWeekend = dayIdx >= 5
-                        const dayItems = items
-                          .filter((i) => isSameDay(new Date(i.startsAt), d) && shift.match(new Date(i.startsAt).getHours()))
-                          .sort((a, b) => new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime())
-                        return (
-                          <div key={dayIdx} className={`min-h-[210px] p-2 border-r last:border-r-0 border-border-hairline flex flex-col gap-2 ${isToday ? 'bg-primary-peach/15' : isWeekend && dayItems.length === 0 ? 'bg-surface-subtle/45' : 'bg-surface'}`}>
-                            {dayItems.length === 0 ? (
-                              <div className="flex-1 flex items-center justify-center">
-                                <span className="text-[11px] text-on-surface-muted/50">—</span>
-                              </div>
-                            ) : dayItems.map((i) => {
-                              const orgName = (i as any).organizationName || orgByAppId.get(i.applicationId) || ''
-                              const selected = rs?.interviewId === i.interviewId
-                              return (
-                                <div
-                                  key={i.interviewId}
-                                  className={`flex-1 rounded-none border border-border-warm p-2.5 flex flex-col justify-between gap-2 min-w-0 transition-all ${statusAccent(i.interviewStatus)} ${selected ? 'ring-2 ring-primary' : 'hover:shadow-sm'}`}
-                                >
-                                  <div className="flex flex-col gap-1.5 min-w-0">
-                                    <span className="font-mono text-[11px] font-bold text-on-surface tabular-nums whitespace-nowrap">
-                                      {fmtHhMm(i.startsAt)} – {fmtHhMm(i.endsAt)}
-                                    </span>
-
-                                    <div className="flex items-center gap-2 min-w-0">
-                                      <OrgAvatar name={orgName || i.postingTitle} websiteUrl={(i as any).websiteUrl} />
-                                      <div className="min-w-0 flex-1">
-                                        <p className="font-label text-[12px] text-on-surface truncate">{orgName || tr('Doanh nghiệp', 'Company')}</p>
-                                        <p className="text-[11px] text-on-surface-muted">{tr('Vòng', 'Round')} {(i as any).roundNumber ?? 1}</p>
-                                      </div>
-                                    </div>
-
-                                    <p className="font-label text-[13px] leading-snug text-on-surface line-clamp-2 break-words">{i.postingTitle}</p>
-
-                                    <p className="text-[11px] text-on-surface-secondary truncate">
-                                      <Icon name={i.interviewFormat === 'ONLINE' ? 'videocam' : 'location_on'} className="text-[13px] align-text-bottom mr-1 text-on-surface-muted" />
-                                      {i.interviewFormat === 'ONLINE' ? 'Online' : `${tr('Trực tiếp', 'In-person')}${(i as any).locationText ? ` · ${(i as any).locationText}` : ''}`}
-                                    </p>
-                                  </div>
-
-                                  <div className="flex flex-col gap-1.5 pt-2 border-t border-border-hairline/80 min-w-0">
-                                    <div className="flex items-center justify-between gap-1 [&>span]:text-[11px] [&>span]:px-2 [&>span]:py-0.5">
-                                      <StatusBadge status={i.interviewStatus} />
-                                    </div>
-                                    {['PROPOSED', 'CONFIRMED'].includes(i.interviewStatus) && (
-                                      <div className="flex items-center gap-1.5 w-full pt-0.5">
-                                        {i.interviewStatus === 'PROPOSED' && (
-                                          <button type="button" disabled={confirm.isPending} onClick={() => confirm.mutate(i.interviewId)}
-                                            className="flex-1 h-7 px-2 bg-primary text-white font-label text-[11px] hover:opacity-90 whitespace-nowrap">
-                                            {tr('Xác nhận', 'Confirm')}
-                                          </button>
-                                        )}
-                                        {i.interviewStatus === 'CONFIRMED' && i.interviewFormat === 'ONLINE' && i.meetingUrl && (
-                                          <a href={i.meetingUrl} target="_blank" rel="noreferrer"
-                                            className="flex-1 h-7 px-2 bg-fpt-blue text-white font-label text-[11px] inline-flex items-center justify-center gap-1 hover:opacity-90 whitespace-nowrap">
-                                            <Icon name="videocam" className="text-[13px]" />{tr('Vào họp', 'Join')}
-                                          </a>
-                                        )}
-                                        <button type="button" onClick={() => selectForAi(i)}
-                                          className="flex-1 h-7 px-2 border border-primary-border bg-primary-peach/60 text-primary font-label text-[11px] hover:bg-primary-tint whitespace-nowrap inline-flex items-center justify-center gap-1">
-                                          <Icon name="auto_awesome" className="text-[12px]" />{tr('Đổi ca AI', 'AI Swap')}
-                                        </button>
-                                      </div>
-                                    )}
-                                  </div>
-                                </div>
-                              )
-                            })}
-                          </div>
-                        )
-                      })}
-                    </div>
-                  ))}
-                </div>
+                ))}
               </div>
             </div>
+          </div>
         </div>
       )}</Async>
     </section>
@@ -2112,7 +2115,8 @@ export function OffersPage() {
                   <Button icon="check_circle" className="px-gutter-xl" onClick={() => setActing({ o, kind: 'accept' })}>{tr('Chấp nhận Offer chính thức', 'Accept Official Offer')}</Button>
                 </div>
               </>)}
-          </section>) })}</>)}</Async>
+          </section>)
+      })}</>)}</Async>
     <Modal open={acting?.kind === 'accept'} title={tr('Chấp nhận Offer', 'Accept Offer')} onClose={() => setActing(null)}
       footer={<><Button variant="secondary" onClick={() => setActing(null)}>{tr('Hủy', 'Cancel')}</Button><Button loading={accept.isPending} onClick={() => accept.mutate(acting!.o.offerId)}>{tr('Xác nhận chốt', 'Confirm acceptance')}</Button></>}>
       <Banner>{tr(`Sau khi chấp nhận, bạn được chốt tại “${acting?.o.organizationName}”, các đơn khác sẽ bị vô hiệu và không thể hoàn tác (BR-01).`, `Once accepted, your placement at “${acting?.o.organizationName}” is finalized, other applications will be voided, and this action cannot be undone (BR-01).`)}</Banner>
