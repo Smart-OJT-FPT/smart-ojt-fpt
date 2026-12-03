@@ -111,7 +111,8 @@ public sealed record PostingSearchItemDto(
     decimal? AllowanceAmount,
     int QuotaCount,
     int RemainingQuota,
-    DateTime DeadlineAt);
+    DateTime DeadlineAt,
+    string? AllowanceDisplay = null);
 
 public sealed record PostingSkillDetailDto(int SkillId, string SkillName, bool IsRequired);
 
@@ -139,7 +140,9 @@ public sealed record PostingDetailDto(
     string OrganizationName,
     IReadOnlyList<PostingSkillDetailDto> Skills,
     IReadOnlyList<MajorSummaryDto> Majors,
-    bool HasApplied);
+    bool HasApplied,
+    int? ActiveApplicationId = null,
+    string? AllowanceDisplay = null);
 
 public sealed record PostingStatusResultDto(int PostingId, string PostingStatus);
 public sealed record PostingUpdatedResultDto(int PostingId, string PostingStatus, DateTime? UpdatedAt);

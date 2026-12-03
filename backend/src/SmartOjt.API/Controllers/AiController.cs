@@ -64,6 +64,22 @@ public sealed class AiController : BaseApiController
     public async Task<IActionResult> RateChatbotAnswer(long messageId, [FromBody] RateChatbotAnswerRequest request, CancellationToken ct)
         => OkEnvelope(await _aiService.RateChatbotAnswerAsync(GetCurrentUser(), messageId, request, ct), "Đã ghi nhận đánh giá.");
 
+    /// <summary>Xem nội dung chi tiết tài liệu nguồn trích dẫn từ Chatbot RAG.</summary>
+    [HttpGet("chat/knowledge-documents/{documentId:int}")]
+    [Authorize(Policy = RolePolicies.Student)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetKnowledgeDocument([FromRoute] int documentId, CancellationToken ct = default)
+        => OkEnvelope(await _aiService.GetKnowledgeDocumentAsync(documentId, ct), "Lấy tài liệu thành công.");
+
+    /// <summary>Tải hoặc xem trực tiếp tệp gốc (PDF, Excel, Ảnh) của tài liệu nguồn.</summary>
+    [HttpGet("chat/knowledge-documents/{documentId:int}/file")]
+    [Authorize(Policy = RolePolicies.Student)]
+    public async Task<IActionResult> GetKnowledgeDocumentFile([FromRoute] int documentId, CancellationToken ct = default)
+    {
+        var (fullPath, contentType, fileName) = await _aiService.GetKnowledgeDocumentFileAsync(documentId, ct);
+        return PhysicalFile(fullPath, contentType, fileName, enableRangeProcessing: true);
+    }
+
     /// <summary>FN-AI-08: Sinh câu hỏi phỏng vấn xoáy điểm mờ trong CV (UC-28, BR-AI-INT-001).</summary>
     [HttpPost("ai/interview-questions")]
     [Authorize(Policy = RolePolicies.Recruiter)]

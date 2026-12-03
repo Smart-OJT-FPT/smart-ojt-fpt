@@ -462,4 +462,40 @@ public sealed class OfferService : IOfferService
                .Select(m => (int?)m.OrganizationId)
                .FirstOrDefaultAsync(ct)
            ?? throw new BusinessException(403, ErrorCodes.Forbidden, "Tài khoản không thuộc đơn vị tiếp nhận nào.");
+
+    public async Task<PagedResult<object>> ListOrganizationOffersAsync(CurrentUserContext user, int page, int pageSize, CancellationToken ct = default)
+    {
+        page = Math.Max(1, page);
+        pageSize = Math.Clamp(pageSize, 1, 100);
+        var orgId = await RequireRecruiterOrgIdAsync(user.AccountId, ct);
+
+        var query = from o in _db.Offers.AsNoTracking()
+                    join a in _db.Applications on o.ApplicationId equals a.ApplicationId
+                    join e in _db.TermEnrollments on a.TermEnrollmentId equals e.TermEnrollmentId
+                    join s in _db.StudentProfiles on e.StudentProfileId equals s.StudentProfileId
+                    join p in _db.JobPostings on a.JobPostingId equals p.JobPostingId
+                    where p.OrganizationId == orgId
+                    orderby o.OfferId descending
+                    select new { o, p.PostingTitle, s.FullName, s.StudentCode };
+
+        var total = await query.CountAsync(ct);
+        var rows = await query.Skip((page - 1) * pageSize).Take(pageSize).ToListAsync(ct);
+        var now = DateTime.UtcNow;
+        var items = rows.Select(x => (object)new
+        {
+            offerId = x.o.OfferId,
+            applicationId = x.o.ApplicationId,
+            studentName = x.FullName,
+            studentCode = x.StudentCode,
+            postingTitle = x.PostingTitle,
+            offerStatus = x.o.OfferStatus.ToString(),
+            offerConditionText = x.o.OfferConditionText,
+            sentAt = x.o.SentAt,
+            expiresAt = x.o.ExpiresAt,
+            remainingSeconds = x.o.OfferStatus == OfferStatus.OFFERED ? Math.Max(0L, (long)(x.o.ExpiresAt - now).TotalSeconds) : 0L
+        }).ToList();
+
+        var totalPages = (int)Math.Ceiling(total / (double)pageSize);
+        return new PagedResult<object>(items, page, pageSize, total, totalPages);
+    }
 }

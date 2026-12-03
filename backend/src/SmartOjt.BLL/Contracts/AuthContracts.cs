@@ -2,6 +2,7 @@ namespace SmartOjt.BLL.Contracts;
 
 // --- AUTH (FN-AUTH-01..06) ---
 public sealed record GoogleLoginRequest(string IdToken);
+public sealed record DevLoginRequest(string Email);
 public sealed record FeidLoginRequest(string Username, string Password);
 public sealed record RefreshTokenRequest(string RefreshToken);
 public sealed record LogOutRequest(string RefreshToken, bool AllSessions = false);

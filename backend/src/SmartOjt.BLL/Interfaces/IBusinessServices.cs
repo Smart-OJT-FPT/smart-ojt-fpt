@@ -6,6 +6,7 @@ namespace SmartOjt.BLL.Interfaces;
 public interface IAuthService
 {
     Task<GoogleLoginResultDto> LogInWithGoogleAsync(GoogleLoginRequest request, string? clientIp, CancellationToken ct = default);
+    Task<GoogleLoginResultDto> DevLoginAsync(string email, CancellationToken ct = default);
     Task<FeidLoginResultDto> LogInWithFeidAsync(FeidLoginRequest request, string? clientIp, CancellationToken ct = default);
     Task<TokenPairDto> RefreshAccessTokenAsync(RefreshTokenRequest request, CancellationToken ct = default);
     Task LogOutAsync(CurrentUserContext user, LogOutRequest request, CancellationToken ct = default);
@@ -85,6 +86,7 @@ public interface IOfferService
     Task<SendOfferResultDto> SendOfferAsync(CurrentUserContext user, int applicationId, SendOfferRequest request, CancellationToken ct = default);
     Task<WithdrawOfferResultDto> WithdrawOfferAsync(CurrentUserContext user, int offerId, WithdrawOfferRequest? request, CancellationToken ct = default);
     Task<IReadOnlyList<StudentOfferItemDto>> ListMyOffersAsync(CurrentUserContext user, CancellationToken ct = default);
+    Task<PagedResult<object>> ListOrganizationOffersAsync(CurrentUserContext user, int page, int pageSize, CancellationToken ct = default);
     Task<OfferDetailDto> GetOfferDetailAsync(CurrentUserContext user, int offerId, CancellationToken ct = default);
     Task<AcceptOfferResultDto> AcceptOfferAsync(CurrentUserContext user, int offerId, CancellationToken ct = default);
     Task<DeclineOfferResultDto> DeclineOfferAsync(CurrentUserContext user, int offerId, DeclineOfferRequest? request, CancellationToken ct = default);
@@ -103,6 +105,8 @@ public interface IAiService
     Task<AskChatbotResultDto> AskChatbotAsync(CurrentUserContext user, int sessionId, AskChatbotRequest request, CancellationToken ct = default);
     Task<PagedResult<ChatHistoryItemDto>> GetChatHistoryAsync(CurrentUserContext user, int sessionId, int page, int pageSize, CancellationToken ct = default);
     Task<RateChatbotResultDto> RateChatbotAnswerAsync(CurrentUserContext user, long messageId, RateChatbotAnswerRequest request, CancellationToken ct = default);
+    Task<object> GetKnowledgeDocumentAsync(int documentId, CancellationToken ct = default);
+    Task<(string FullPath, string ContentType, string FileName)> GetKnowledgeDocumentFileAsync(int documentId, CancellationToken ct = default);
     Task<InterviewQuestionsResultDto> GenerateInterviewQuestionsAsync(CurrentUserContext user, InterviewQuestionsRequest request, CancellationToken ct = default);
     Task<RubricEmailDraftResultDto> DraftRubricAndEmailAsync(CurrentUserContext user, RubricEmailDraftRequest request, CancellationToken ct = default);
     Task<JdReviewResultDto> ReviewJobDescriptionAsync(CurrentUserContext user, JdReviewRequest request, CancellationToken ct = default);
