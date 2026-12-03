@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using SmartOjt.BLL.Common;
 using SmartOjt.BLL.Contracts;
@@ -72,6 +74,7 @@ public sealed class PostingService : IPostingService
                 WorkMode = p.WorkMode.ToString(),
                 p.HasAllowance,
                 p.AllowanceAmount,
+                p.BenefitText,
                 p.QuotaCount,
                 HeldOffersCount = p.Applications.Count(a => a.Offers.Any(o => o.OfferStatus == OfferStatus.OFFERED || o.OfferStatus == OfferStatus.ACCEPTED)),
                 p.DeadlineAt
@@ -88,7 +91,8 @@ public sealed class PostingService : IPostingService
                 p.AllowanceAmount,
                 p.QuotaCount,
                 Br03PostingDeadlineAndQuotaRule.CalculateRemainingQuota(p.QuotaCount, p.HeldOffersCount),
-                p.DeadlineAt))
+                p.DeadlineAt,
+                FormatAllowanceDisplay(p.HasAllowance, p.AllowanceAmount, p.BenefitText)))
             .Where(p => onlyRemainingQuota != true || p.RemainingQuota > 0)
             .ToList();
 
@@ -111,6 +115,7 @@ public sealed class PostingService : IPostingService
             ?? throw new BusinessException(404, ErrorCodes.NotFound, "Không tìm thấy tin tuyển dụng.");
 
         var hasApplied = false;
+        int? activeApplicationId = null;
         if (string.Equals(user.Role, "STUDENT", StringComparison.OrdinalIgnoreCase))
         {
             if (posting.PostingStatus != PostingStatus.PUBLISHED || posting.Organization.ApprovalStatus != OrganizationApprovalStatus.APPROVED)
@@ -123,8 +128,12 @@ public sealed class PostingService : IPostingService
 
             if (profileId.HasValue)
             {
-                hasApplied = await _db.Applications.AsNoTracking()
-                    .AnyAsync(a => a.JobPostingId == postingId && a.TermEnrollment.StudentProfileId == profileId.Value, ct);
+                activeApplicationId = await _db.Applications.AsNoTracking()
+                    .Where(a => a.JobPostingId == postingId && a.TermEnrollment.StudentProfileId == profileId.Value)
+                    .OrderByDescending(a => a.ApplicationId)
+                    .Select(a => (int?)a.ApplicationId)
+                    .FirstOrDefaultAsync(ct);
+                hasApplied = activeApplicationId.HasValue;
             }
         }
         else if (string.Equals(user.Role, "RECRUITER", StringComparison.OrdinalIgnoreCase))
@@ -165,7 +174,9 @@ public sealed class PostingService : IPostingService
             posting.Organization.OrganizationName,
             posting.JobPostingSkills.Select(s => new PostingSkillDetailDto(s.SkillId, s.Skill.SkillName, s.IsRequired)).ToList(),
             posting.JobPostingMajors.Select(m => new MajorSummaryDto(m.MajorId, m.Major.MajorCode, m.Major.MajorName)).ToList(),
-            hasApplied);
+            hasApplied,
+            activeApplicationId,
+            FormatAllowanceDisplay(posting.HasAllowance, posting.AllowanceAmount, posting.BenefitText));
     }
 
     public async Task<PostingStatusResultDto> CreateDraftAsync(CurrentUserContext user, CreateJobPostingDraftRequest request, CancellationToken ct = default)
@@ -540,5 +551,86 @@ public sealed class PostingService : IPostingService
             if (activeSkills != distinctSkills.Count)
                 throw new BusinessException(400, ErrorCodes.Validation, "Danh sách kỹ năng chứa mục không tồn tại hoặc đã ngừng hoạt động.");
         }
+    }
+
+    private static readonly CultureInfo ViCulture = CultureInfo.GetCultureInfo("vi-VN");
+    private static readonly Regex RangeWithUnitRx = new(
+        @"(\d+(?:[.,]\d+)*)\s*(M|tr|triệu|k|nghìn)?\s*(?:VNĐ|VND|vnđ|đ)?\s*(?:đến|-|–|to)\s*(\d+(?:[.,]\d+)*)\s*(M|tr|triệu|k|nghìn)?\s*(?:VNĐ|VND|vnđ|đ)?\s*/\s*(giờ|h|ngày|tháng|tuần)",
+        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    private static readonly Regex SingleWithUnitRx = new(
+        @"(\d+(?:[.,]\d+)*)\s*(M|tr|triệu|k|nghìn)?\s*(?:VNĐ|VND|vnđ|đ)?\s*/\s*(giờ|h|ngày|tháng|tuần)",
+        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    private static readonly Regex RangeCurrencyRx = new(
+        @"(\d+(?:[.,]\d+)*)\s*(?:VNĐ|VND|vnđ|đ)\s*(?:đến|-|–|to)\s*(\d+(?:[.,]\d+)*)\s*(?:VNĐ|VND|vnđ|đ)",
+        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    private static decimal? ParseAmount(string raw, string? scale)
+    {
+        var s = raw.Trim();
+        if (Regex.IsMatch(s, @"^\d{1,3}([.,]\d{3})+$"))
+            s = s.Replace(".", "").Replace(",", "");
+        else
+            s = s.Replace(",", ".");
+        if (!decimal.TryParse(s, NumberStyles.Number, CultureInfo.InvariantCulture, out var val))
+            return null;
+        var sc = (scale ?? "").ToLowerInvariant();
+        if (sc is "m" or "tr" or "triệu") val *= 1_000_000m;
+        else if (sc is "k" or "nghìn") val *= 1_000m;
+        return val;
+    }
+
+    private static string NormalizeUnit(string raw) => raw.ToLowerInvariant() switch
+    {
+        "h" or "giờ" => "giờ",
+        "ngày" => "ngày",
+        "tuần" => "tuần",
+        _ => "tháng"
+    };
+
+    private static string FmtVnd(decimal v) => string.Format(ViCulture, "{0:N0}", v);
+
+    private static string? FormatAllowanceDisplay(bool hasAllowance, decimal? allowanceAmount, string? benefitText)
+    {
+        if (!hasAllowance) return null;
+        if (!string.IsNullOrWhiteSpace(benefitText))
+        {
+            var rm = RangeWithUnitRx.Match(benefitText);
+            if (rm.Success)
+            {
+                var unitScale = rm.Groups[2].Success ? rm.Groups[2].Value : rm.Groups[4].Value;
+                var min = ParseAmount(rm.Groups[1].Value, unitScale);
+                var max = ParseAmount(rm.Groups[3].Value, rm.Groups[4].Value);
+                var unit = NormalizeUnit(rm.Groups[5].Value);
+                if (min.HasValue && max.HasValue && max >= min)
+                    return min == max ? $"{FmtVnd(min.Value)} VNĐ/{unit}" : $"{FmtVnd(min.Value)} – {FmtVnd(max.Value)} VNĐ/{unit}";
+            }
+
+            var singles = SingleWithUnitRx.Matches(benefitText)
+                .Select(m => (Val: ParseAmount(m.Groups[1].Value, m.Groups[2].Value), Unit: NormalizeUnit(m.Groups[3].Value)))
+                .Where(x => x.Val.HasValue && x.Val.Value > 0)
+                .ToList();
+            if (singles.Count > 0)
+            {
+                var firstUnit = singles[0].Unit;
+                var sameUnit = singles.Where(x => x.Unit == firstUnit).Select(x => x.Val!.Value).Distinct().OrderBy(x => x).ToList();
+                if (sameUnit.Count >= 2)
+                    return $"{FmtVnd(sameUnit[0])} – {FmtVnd(sameUnit[^1])} VNĐ/{firstUnit}";
+                return $"{FmtVnd(sameUnit[0])} VNĐ/{firstUnit}";
+            }
+
+            var rc = RangeCurrencyRx.Match(benefitText);
+            if (rc.Success)
+            {
+                var min = ParseAmount(rc.Groups[1].Value, null);
+                var max = ParseAmount(rc.Groups[2].Value, null);
+                if (min.HasValue && max.HasValue && max > min)
+                    return $"{FmtVnd(min.Value)} – {FmtVnd(max.Value)} VNĐ";
+            }
+        }
+
+        if (!allowanceAmount.HasValue || allowanceAmount.Value <= 0) return null;
+        var amt = allowanceAmount.Value;
+        var fallbackUnit = amt < 100_000m ? "giờ" : amt < 500_000m ? "ngày" : "tháng";
+        return $"{FmtVnd(amt)} VNĐ/{fallbackUnit}";
     }
 }

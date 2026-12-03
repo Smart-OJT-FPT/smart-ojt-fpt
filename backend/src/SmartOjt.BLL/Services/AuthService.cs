@@ -55,9 +55,9 @@ public sealed class AuthService : IAuthService
 
         if (account.AccountRole == AccountRole.STUDENT)
         {
-            var allowedDomainsRaw = await _config.GetSystemStringAsync("ALLOWED_STUDENT_EMAIL_DOMAINS", "@fpt.edu.vn", ct);
+            var allowedDomainsRaw = await _config.GetSystemStringAsync("ALLOWED_STUDENT_EMAIL_DOMAINS", "*", ct);
             var allowedDomains = allowedDomainsRaw.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-            if (!allowedDomains.Any(d => emailLower.EndsWith(d.ToLowerInvariant(), StringComparison.Ordinal)))
+            if (!allowedDomains.Contains("*") && !allowedDomains.Any(d => emailLower.EndsWith(d.ToLowerInvariant(), StringComparison.Ordinal)))
                 throw new BusinessException(401, ErrorCodes.AuthInvalidGoogleToken, "Email sinh viên không thuộc miền được phép.");
         }
 
@@ -73,6 +73,35 @@ public sealed class AuthService : IAuthService
         account.LockoutEndsAt = null;
         account.LastLoginAt = DateTime.UtcNow;
         account.LastLoginIp = clientIp;
+        account.UpdatedAt = DateTime.UtcNow;
+        await _db.SaveChangesAsync(ct);
+
+        var (accessToken, refreshToken, expiresIn, orgId) = await IssueSessionTokensAsync(account, ct);
+        var userSummary = new AuthUserSummaryDto(
+            account.AccountId,
+            account.Email,
+            account.DisplayName,
+            account.AccountRole.ToString(),
+            account.AccountStatus.ToString(),
+            orgId,
+            account.IsPasswordChangeRequired);
+
+        return new GoogleLoginResultDto(accessToken, refreshToken, expiresIn, userSummary, false, null);
+    }
+
+    public async Task<GoogleLoginResultDto> DevLoginAsync(string email, CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(email))
+            throw new BusinessException(400, ErrorCodes.Validation, "Email là bắt buộc.");
+
+        var emailLower = email.Trim().ToLowerInvariant();
+        var account = await _db.Accounts.FirstOrDefaultAsync(a => a.Email.ToLower() == emailLower && a.DeletedAt == null, ct)
+            ?? throw new BusinessException(404, ErrorCodes.NotFound, "Không tìm thấy tài khoản.");
+
+        if (account.AccountStatus is AccountStatus.PENDING or AccountStatus.LOCKED)
+            throw new BusinessException(403, ErrorCodes.AuthAccountLockedOrPending, "Tài khoản đang chờ duyệt hoặc đã bị khóa.");
+
+        account.LastLoginAt = DateTime.UtcNow;
         account.UpdatedAt = DateTime.UtcNow;
         await _db.SaveChangesAsync(ct);
 

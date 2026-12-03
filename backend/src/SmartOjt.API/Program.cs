@@ -33,6 +33,16 @@ builder.Services.AddBusinessLogic(builder.Configuration, builder.Environment.IsD
 
 // 2. Controllers + JSON camelCase + Enum string (docs/07 §2.1, FN_SCHEMA.md)
 builder.Services.AddControllers()
+    .ConfigureApiBehaviorOptions(o => o.InvalidModelStateResponseFactory = ctx =>
+    {
+        var details = ctx.ModelState.Where(kv => kv.Value is { Errors.Count: > 0 } && !(kv.Key == "request" && ctx.ModelState.Count > 1))
+            .SelectMany(kv => kv.Value!.Errors.Select(e => new SmartOjt.BLL.Common.ErrorDetail(
+                string.IsNullOrEmpty(kv.Key) || kv.Key == "$" ? null : char.ToLowerInvariant(kv.Key.TrimStart('$', '.')[0]) + kv.Key.TrimStart('$', '.')[1..],
+                string.IsNullOrWhiteSpace(e.ErrorMessage) || e.ErrorMessage.StartsWith("The JSON value") || e.ErrorMessage.Contains("could not be converted") || e.ErrorMessage.StartsWith("A non-empty request body") || e.ErrorMessage.Contains("Path: $")
+                    ? "Giá trị không hợp lệ hoặc thiếu." : e.ErrorMessage)))
+            .ToList();
+        return new Microsoft.AspNetCore.Mvc.ObjectResult(new SmartOjt.BLL.Common.ErrorResponse(400, SmartOjt.BLL.Common.ErrorCodes.Validation, "Dữ liệu gửi lên không hợp lệ.", details, ctx.HttpContext.TraceIdentifier)) { StatusCode = 400 };
+    })
     .AddJsonOptions(opts =>
     {
         opts.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());

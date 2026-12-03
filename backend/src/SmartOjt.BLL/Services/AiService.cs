@@ -1,9 +1,12 @@
+using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Xml.Linq;
 using Microsoft.EntityFrameworkCore;
 using SmartOjt.BLL.Common;
 using SmartOjt.BLL.Contracts;
+using SmartOjt.BLL.Integrations;
 using SmartOjt.BLL.Interfaces;
 using SmartOjt.BLL.Rules;
 using SmartOjt.DAL.Caching;
@@ -136,15 +139,17 @@ public sealed class AiService : IAiService
         _db.AiAnalyses.Add(analysis);
         await _db.SaveChangesAsync(ct);
 
+        var itemOrder = 1;
         var evidenceDtos = new List<AiEvidenceItemDto>();
         for (int i = 0; i < validEvidences.Count; i++)
         {
             var ev = validEvidences[i];
+            var order = itemOrder++;
             _db.AiAnalysisItems.Add(new AiAnalysisItem
             {
                 AiAnalysisId = analysis.AiAnalysisId,
                 ItemType = AiAnalysisItemType.EVIDENCE_HIGHLIGHT,
-                ItemOrder = i + 1,
+                ItemOrder = order,
                 ContentText = ev.Quote,
                 SourcePageNumber = ev.Page,
                 SourceStartOffset = ev.StartOffset,
@@ -158,30 +163,33 @@ public sealed class AiService : IAiService
         var missingList = aiRes.MissingSkills ?? new();
         for (int i = 0; i < missingList.Count; i++)
         {
+            var skillName = missingList[i].SkillName;
             _db.AiAnalysisItems.Add(new AiAnalysisItem
             {
                 AiAnalysisId = analysis.AiAnalysisId,
                 ItemType = AiAnalysisItemType.MISSING_SKILL,
-                ItemOrder = i + 1,
-                ContentText = missingList[i],
+                ItemOrder = itemOrder++,
+                ContentText = skillName,
                 CreatedAt = now
             });
-            missingDtos.Add(new AiSkillGapItemDto(missingList[i]));
+            missingDtos.Add(new AiSkillGapItemDto(skillName));
         }
 
         var tipDtos = new List<AiTextTipDto>();
         var tipList = aiRes.RewriteTips ?? new();
         for (int i = 0; i < tipList.Count; i++)
         {
+            var tipText = tipList[i].Text;
+            var tipOrder = tipList[i].ItemOrder > 0 ? tipList[i].ItemOrder : i + 1;
             _db.AiAnalysisItems.Add(new AiAnalysisItem
             {
                 AiAnalysisId = analysis.AiAnalysisId,
                 ItemType = AiAnalysisItemType.REWRITE_TIP,
-                ItemOrder = i + 1,
-                ContentText = tipList[i],
+                ItemOrder = itemOrder++,
+                ContentText = tipText,
                 CreatedAt = now
             });
-            tipDtos.Add(new AiTextTipDto(i + 1, tipList[i]));
+            tipDtos.Add(new AiTextTipDto(tipOrder, tipText));
         }
 
         await _db.SaveChangesAsync(ct);
@@ -277,6 +285,7 @@ public sealed class AiService : IAiService
         _db.AiAnalyses.Add(analysis);
         await _db.SaveChangesAsync(ct);
 
+        var itemOrder = 1;
         var evidenceDtos = new List<AiEvidenceItemDto>();
         for (int i = 0; i < validEvidences.Count; i++)
         {
@@ -285,7 +294,7 @@ public sealed class AiService : IAiService
             {
                 AiAnalysisId = analysis.AiAnalysisId,
                 ItemType = AiAnalysisItemType.EVIDENCE_HIGHLIGHT,
-                ItemOrder = i + 1,
+                ItemOrder = itemOrder++,
                 ContentText = ev.Quote,
                 SourcePageNumber = ev.Page,
                 SourceStartOffset = ev.StartOffset,
@@ -299,15 +308,16 @@ public sealed class AiService : IAiService
         var missingList = aiRes.MissingSkills ?? new();
         for (int i = 0; i < missingList.Count; i++)
         {
+            var skillName = missingList[i].SkillName;
             _db.AiAnalysisItems.Add(new AiAnalysisItem
             {
                 AiAnalysisId = analysis.AiAnalysisId,
                 ItemType = AiAnalysisItemType.MISSING_SKILL,
-                ItemOrder = i + 1,
-                ContentText = missingList[i],
+                ItemOrder = itemOrder++,
+                ContentText = skillName,
                 CreatedAt = now
             });
-            missingDtos.Add(new AiSkillGapItemDto(missingList[i]));
+            missingDtos.Add(new AiSkillGapItemDto(skillName));
         }
 
         await _db.SaveChangesAsync(ct);
@@ -573,9 +583,9 @@ public sealed class AiService : IAiService
         {
             ChatSessionId = session.ChatSessionId,
             SenderRole = ChatSenderRole.BOT,
-            MessageText = shouldEscalate
-                ? "Câu hỏi của bạn cần Phòng QHDN xác nhận trực tiếp hoặc chưa tìm thấy tài liệu quy chế đủ độ tin cậy. Hệ thống đã chuyển câu hỏi tới Phòng QHDN."
-                : aiRes.Answer ?? string.Empty,
+            MessageText = !string.IsNullOrWhiteSpace(aiRes.Answer)
+                ? aiRes.Answer
+                : "Câu hỏi của bạn cần Phòng QHDN xác nhận trực tiếp hoặc chưa tìm thấy tài liệu quy chế đủ độ tin cậy. Hệ thống đã chuyển câu hỏi tới Phòng QHDN.",
             IsEscalated = false,
             SentAt = DateTime.UtcNow
         };
@@ -981,30 +991,32 @@ public sealed class AiService : IAiService
         _db.AiAnalyses.Add(analysis);
         await _db.SaveChangesAsync(ct);
 
+        var itemOrder = 1;
         var scarceDtos = (aiRes.ScarceSkills ?? new()).Select((s, idx) =>
         {
             _db.AiAnalysisItems.Add(new AiAnalysisItem
             {
                 AiAnalysisId = analysis.AiAnalysisId,
                 ItemType = AiAnalysisItemType.MISSING_SKILL,
-                ItemOrder = idx + 1,
-                ContentText = s,
+                ItemOrder = itemOrder++,
+                ContentText = s.SkillName,
                 CreatedAt = now
             });
-            return new AiSkillGapItemDto(s);
+            return new AiSkillGapItemDto(s.SkillName);
         }).ToList();
 
         var tipDtos = (aiRes.RewriteTips ?? new()).Select((t, idx) =>
         {
+            var tipOrder = t.ItemOrder > 0 ? t.ItemOrder : idx + 1;
             _db.AiAnalysisItems.Add(new AiAnalysisItem
             {
                 AiAnalysisId = analysis.AiAnalysisId,
                 ItemType = AiAnalysisItemType.REWRITE_TIP,
-                ItemOrder = idx + 1,
-                ContentText = t,
+                ItemOrder = itemOrder++,
+                ContentText = t.Text,
                 CreatedAt = now
             });
-            return new AiTextTipDto(idx + 1, t);
+            return new AiTextTipDto(tipOrder, t.Text);
         }).ToList();
 
         await _db.SaveChangesAsync(ct);
@@ -1081,7 +1093,9 @@ public sealed class AiService : IAiService
            ?? throw new BusinessException(403, ErrorCodes.Forbidden, "Tài khoản không thuộc đơn vị tiếp nhận nào.");
 
     private sealed record InternalEvidence(string Quote, int Page, int StartOffset, int EndOffset);
-    private sealed record InternalCvCoachResponse(decimal? Score, string? Summary, List<InternalEvidence>? Evidences, List<string>? MissingSkills, List<string>? RewriteTips, string? ModelVersion);
+    private sealed record InternalMissingSkill(string SkillName);
+    private sealed record InternalRewriteTip(int ItemOrder, string Text);
+    private sealed record InternalCvCoachResponse(decimal? Score, string? Summary, List<InternalEvidence>? Evidences, List<InternalMissingSkill>? MissingSkills, List<InternalRewriteTip>? RewriteTips, string? ModelVersion);
     private sealed record InternalNlSlot(DateTime StartsAt, DateTime EndsAt, string? Reason);
     private sealed record InternalNlRescheduleResponse(List<InternalNlSlot>? Suggestions, string? ModelVersion);
     private sealed record InternalCitation(int KnowledgeDocumentId, decimal RelevanceScore);
@@ -1090,5 +1104,186 @@ public sealed class AiService : IAiService
     private sealed record InternalInterviewQuestionsResponse(List<InternalQuestion>? Questions, string? ModelVersion);
     private sealed record InternalRubricItem(string Name, string Description, int MaxScore);
     private sealed record InternalRubricEmailResponse(List<InternalRubricItem>? RubricCriteria, string? EmailSubject, string? EmailBody, string? ModelVersion);
-    private sealed record InternalJdReviewResponse(decimal? Score, string? Summary, List<string>? ScarceSkills, List<string>? RewriteTips, string? ModelVersion);
+    private sealed record InternalJdReviewResponse(decimal? Score, string? Summary, List<InternalMissingSkill>? ScarceSkills, List<InternalRewriteTip>? RewriteTips, string? ModelVersion);
+    private sealed record InternalKnowledgeDetailResponse(int KnowledgeDocumentId, string? DocumentTitle, string? SourceName, string? ContentText, int ChunkCount);
+
+    public async Task<object> GetKnowledgeDocumentAsync(int documentId, CancellationToken ct = default)
+    {
+        var doc = await _db.KnowledgeDocuments.AsNoTracking()
+            .FirstOrDefaultAsync(d => d.KnowledgeDocumentId == documentId && d.DeletedAt == null && d.IsActive, ct)
+            ?? throw new BusinessException(404, ErrorCodes.NotFound, "Không tìm thấy tài liệu.");
+
+        var (fullPath, _, fileName, viewType) = ResolveSourceFile(doc);
+        List<List<string>>? tableRows = null;
+        var contentText = string.Empty;
+
+        if (viewType == "excel" && fullPath is not null)
+        {
+            tableRows = ParseXlsxTable(fullPath);
+        }
+        else if (viewType == "text")
+        {
+            try
+            {
+                var timeout = await _config.GetSystemIntAsync("AI_CALL_TIMEOUT_SECONDS", 15, ct);
+                var detail = await _aiClient.PostInternalAsync<object, InternalKnowledgeDetailResponse>(
+                    "/internal/knowledge/detail",
+                    new { knowledgeDocumentId = documentId },
+                    timeout,
+                    ct);
+                contentText = detail?.ContentText ?? string.Empty;
+            }
+            catch (BusinessException ex) when (ex.ErrorCode == ErrorCodes.AiServiceFallbackActive)
+            {
+                contentText = string.Empty;
+            }
+        }
+
+        return new
+        {
+            documentId = doc.KnowledgeDocumentId,
+            documentTitle = doc.DocumentTitle,
+            sourceName = doc.SourceName,
+            documentType = doc.DocumentType.ToString(),
+            applicableTermCode = doc.ApplicableTermCode,
+            viewType,
+            fileName,
+            hasFile = fullPath is not null,
+            tableRows,
+            contentText
+        };
+    }
+
+    public async Task<(string FullPath, string ContentType, string FileName)> GetKnowledgeDocumentFileAsync(int documentId, CancellationToken ct = default)
+    {
+        var doc = await _db.KnowledgeDocuments.AsNoTracking()
+            .FirstOrDefaultAsync(d => d.KnowledgeDocumentId == documentId && d.DeletedAt == null && d.IsActive, ct)
+            ?? throw new BusinessException(404, ErrorCodes.NotFound, "Không tìm thấy tài liệu.");
+
+        var (fullPath, contentType, fileName, _) = ResolveSourceFile(doc);
+        if (fullPath is null)
+            throw new BusinessException(404, ErrorCodes.NotFound, "Không tìm thấy tệp gốc của tài liệu.");
+        return (fullPath, contentType, fileName);
+    }
+
+    private static string? FindDriveRoot()
+    {
+        var dir = new DirectoryInfo(Directory.GetCurrentDirectory());
+        for (var i = 0; i < 8 && dir is not null; i++, dir = dir.Parent)
+        {
+            var candidate = Path.Combine(dir.FullName, "plan", "0. Current Bussiness", "2. Drive");
+            if (Directory.Exists(candidate)) return candidate;
+        }
+        return null;
+    }
+
+    private (string? FullPath, string ContentType, string FileName, string ViewType) ResolveSourceFile(KnowledgeDocument doc)
+    {
+        var drive = FindDriveRoot();
+        var vp = doc.VectorPointId ?? "";
+        var sp = doc.StoragePath ?? "";
+
+        string? path = null;
+        if (drive is not null)
+        {
+            if (sp.StartsWith("drive/dn_ojt/", StringComparison.OrdinalIgnoreCase))
+            {
+                var name = sp["drive/dn_ojt/".Length..];
+                path = Path.Combine(drive, "OJT UPDATE", "DN TIẾP NHẬN OJT ( DS NÀY CÒN CẬP NHẬT LIÊN TỤC )", name);
+            }
+            else if (vp == "vec-kdoc-reg-01")
+                path = Path.Combine(drive, "OJT UPDATE", "TÀI LIỆU VÀ FORM ĐÁNH GIÁ OJT", "TÀI LIỆU HƯỚNG DẪN SV OJT.pdf");
+            else if (vp.StartsWith("vec-kdoc-faq-", StringComparison.OrdinalIgnoreCase) || sp.EndsWith("faq_ojt.xlsx", StringComparison.OrdinalIgnoreCase))
+                path = Path.Combine(drive, "OJT UPDATE", "TÀI LIỆU VÀ FORM ĐÁNH GIÁ OJT", "FAQ_OJT.xlsx");
+            else if (vp == "vec-kdoc-reg-03")
+                path = Path.Combine(drive, "OJT UPDATE", "TÀI LIỆU VÀ FORM ĐÁNH GIÁ OJT", "ĐÁNH GIÁ CUỐI KỲ SV OJT.xlsx");
+            else if (vp == "vec-kdoc-ann-01")
+                path = Path.Combine(drive, "OJT UPDATE", "Timeline OJT.jpg");
+            else if (vp == "vec-kdoc-reg-02")
+                path = Path.Combine(drive, "OJT UPDATE", "FORM ĐƠN ĐỀ XUẤT DOANH NGHIỆP", "BIÊN BẢN THỎA THUẬN OJT- MOU.docx");
+        }
+
+        if (path is null && !string.IsNullOrWhiteSpace(sp) && _fileStorage is LocalFileStorage lfs)
+        {
+            var signed = lfs.GetSignedReadUrlAsync(sp, 60).GetAwaiter().GetResult();
+            var q = Uri.UnescapeDataString(signed.Split("path=")[1].Split('&')[0]);
+            var exp = long.Parse(signed.Split("exp=")[1].Split('&')[0]);
+            var sig = signed.Split("sig=")[1];
+            var resolved = lfs.ResolveSigned(q, exp, sig);
+            if (resolved is not null && File.Exists(resolved)) path = resolved;
+        }
+
+        if (path is null || !File.Exists(path))
+            return (null, "text/plain", "", "text");
+
+        var ext = Path.GetExtension(path).ToLowerInvariant();
+        var fileName = Path.GetFileName(path);
+        return ext switch
+        {
+            ".pdf" => (path, "application/pdf", fileName, "pdf"),
+            ".xlsx" => (path, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", fileName, "excel"),
+            ".jpg" or ".jpeg" => (path, "image/jpeg", fileName, "image"),
+            ".png" => (path, "image/png", fileName, "image"),
+            ".docx" => (path, "application/vnd.openxmlformats-officedocument.wordprocessingml.document", fileName, "text"),
+            _ => (path, "application/octet-stream", fileName, "text")
+        };
+    }
+
+    private static List<List<string>> ParseXlsxTable(string xlsxPath)
+    {
+        using var zip = ZipFile.OpenRead(xlsxPath);
+        var shared = new List<string>();
+        var sharedEntry = zip.GetEntry("xl/sharedStrings.xml");
+        if (sharedEntry is not null)
+        {
+            using var ss = sharedEntry.Open();
+            var sdoc = XDocument.Load(ss);
+            foreach (var si in sdoc.Root?.Elements().Where(e => e.Name.LocalName == "si") ?? Enumerable.Empty<XElement>())
+                shared.Add(string.Concat(si.Descendants().Where(t => t.Name.LocalName == "t").Select(t => t.Value)));
+        }
+
+        var sheetEntry = zip.GetEntry("xl/worksheets/sheet1.xml");
+        if (sheetEntry is null) return new();
+        using var ws = sheetEntry.Open();
+        var wdoc = XDocument.Load(ws);
+
+        var rows = new List<List<string>>();
+        foreach (var rowEl in wdoc.Descendants().Where(e => e.Name.LocalName == "row"))
+        {
+            var cells = new SortedDictionary<int, string>();
+            foreach (var c in rowEl.Elements().Where(e => e.Name.LocalName == "c"))
+            {
+                var rRef = c.Attribute("r")?.Value ?? "";
+                var colIdx = 0;
+                foreach (var ch in rRef.TakeWhile(char.IsLetter))
+                    colIdx = colIdx * 26 + (char.ToUpperInvariant(ch) - 'A' + 1);
+                if (colIdx <= 0) continue;
+
+                var cType = c.Attribute("t")?.Value ?? "";
+                string val = "";
+                if (cType == "s")
+                {
+                    var v = c.Elements().FirstOrDefault(e => e.Name.LocalName == "v")?.Value;
+                    if (int.TryParse(v, out var idx) && idx >= 0 && idx < shared.Count) val = shared[idx];
+                }
+                else if (cType == "inlineStr")
+                {
+                    val = string.Concat(c.Descendants().Where(t => t.Name.LocalName == "t").Select(t => t.Value));
+                }
+                else
+                {
+                    val = c.Elements().FirstOrDefault(e => e.Name.LocalName == "v")?.Value ?? "";
+                }
+                if (!string.IsNullOrWhiteSpace(val)) cells[colIdx] = val.Trim();
+            }
+            if (cells.Count == 0) continue;
+            var maxCol = Math.Min(cells.Keys.Max(), 10);
+            var rowList = new List<string>(maxCol);
+            for (var i = 1; i <= maxCol; i++)
+                rowList.Add(cells.TryGetValue(i, out var v) ? v : "");
+            if (rowList.Any(x => !string.IsNullOrWhiteSpace(x)))
+                rows.Add(rowList);
+        }
+        return rows;
+    }
 }

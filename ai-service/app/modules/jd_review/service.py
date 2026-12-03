@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field
 
 from app.clients.llm import GeminiClient
 from app.prompts import load_prompt
+from app.schemas.common import MissingSkillItem, RewriteTipItem
 from app.schemas.jd_skill import (
     JdReviewRequest,
     JdReviewResponse,
@@ -41,8 +42,11 @@ def review_jd(req: JdReviewRequest, *, llm: GeminiClient) -> JdReviewResponse:
         response_schema=_LlmJdReviewOutput,
     )
 
-    scarce = [s.strip() for s in llm_result.scarceSkills if s.strip()]
-    tips = [t.strip() for t in llm_result.rewriteTips if t.strip()]
+    scarce = [MissingSkillItem(skillName=s.strip()) for s in llm_result.scarceSkills if s.strip()]
+    tips = [
+        RewriteTipItem(itemOrder=i, text=t.strip())
+        for i, t in enumerate((t for t in llm_result.rewriteTips if t.strip()), start=1)
+    ]
 
     return JdReviewResponse(
         score=round(llm_result.score, 2),

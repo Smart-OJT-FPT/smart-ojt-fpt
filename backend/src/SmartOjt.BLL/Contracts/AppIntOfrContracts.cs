@@ -20,7 +20,8 @@ public sealed record StudentApplicationItemDto(
     string OrganizationName,
     string ApplicationStatus,
     DateTime SubmittedAt,
-    DateTime? UpdatedAt);
+    DateTime? UpdatedAt,
+    decimal? MatchingScore = null);
 
 public sealed record TimelineEventDto(
     string? FromStatus,
@@ -63,7 +64,8 @@ public sealed record PostingApplicantItemDto(
     decimal? GpaValue,
     string ApplicationStatus,
     DateTime SubmittedAt,
-    int CvId);
+    int CvId,
+    decimal? MatchingScore = null);
 
 public sealed record ApplicationDetailPostingDto(int PostingId, string PostingTitle);
 

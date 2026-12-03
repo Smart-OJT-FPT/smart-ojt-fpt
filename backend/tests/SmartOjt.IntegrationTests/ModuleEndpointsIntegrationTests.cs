@@ -349,8 +349,8 @@ public sealed class MockedExternalWebFactory : WebApplicationFactory<Program>
                     score = 80m,
                     summary = "Phu hop tot voi .NET.",
                     evidences = new[] { new { quote = "Xay dung ASP.NET Core API", page = 1, startOffset = 10, endOffset = 35 } },
-                    missingSkills = new[] { "Docker" },
-                    rewriteTips = new[] { "Bo sung chi so hieu nang." },
+                    missingSkills = new[] { new { skillName = "Docker" } },
+                    rewriteTips = new[] { new { itemOrder = 1, text = "Bo sung chi so hieu nang." } },
                     modelVersion = "gemini-2.0-flash"
                 },
                 "/internal/chat" => new { answer = "Can kiem tra them quy che.", citations = Array.Empty<object>(), isRisky = false, hasConflict = false },

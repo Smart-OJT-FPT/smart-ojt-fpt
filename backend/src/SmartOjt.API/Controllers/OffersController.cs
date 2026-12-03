@@ -35,6 +35,13 @@ public sealed class OffersController : BaseApiController
     public async Task<IActionResult> ListMyOffers(CancellationToken ct)
         => OkEnvelope(await _offerService.ListMyOffersAsync(GetCurrentUser(), ct), "Lấy danh sách lời mời thành công.");
 
+    /// <summary>Danh sách Offer đã gửi của đơn vị tiếp nhận.</summary>
+    [HttpGet("organizations/me/offers")]
+    [Authorize(Policy = RolePolicies.Recruiter)]
+    [ProducesResponseType(typeof(ApiResponse<PagedResult<object>>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> ListOrganizationOffers([FromQuery] int page = 1, [FromQuery] int pageSize = 20, CancellationToken ct = default)
+        => OkEnvelope(await _offerService.ListOrganizationOffersAsync(GetCurrentUser(), page, pageSize, ct), "Lấy danh sách Offer của đơn vị thành công.");
+
     /// <summary>FN-OFR-04: Xem chi tiết Offer kèm đếm ngược TTL (UC-09, BR-STU-OFR-001).</summary>
     [HttpGet("offers/{offerId:int}")]
     [Authorize(Policy = RolePolicies.StudentOrRecruiter)]

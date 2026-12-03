@@ -7,11 +7,17 @@ from app.clients.llm import GeminiClient
 from app.clients.vector_store import QdrantVectorStore
 from app.core.config import Settings, get_settings
 from app.core.security import verify_internal_key
-from app.modules.knowledge_base.service import ingest_knowledge, remove_knowledge
+from app.modules.knowledge_base.service import (
+    get_knowledge_detail,
+    ingest_knowledge,
+    remove_knowledge,
+)
 from app.modules.rag_chat.service import answer_rag_chat
 from app.schemas.chat import (
     ChatRequest,
     ChatResponse,
+    KnowledgeDetailRequest,
+    KnowledgeDetailResponse,
     KnowledgeIngestRequest,
     KnowledgeIngestResponse,
     KnowledgeRemoveRequest,
@@ -48,3 +54,11 @@ def post_knowledge_remove(
     vector_store: QdrantVectorStore = Depends(get_vector_store),
 ) -> KnowledgeRemoveResponse:
     return remove_knowledge(req, vector_store=vector_store)
+
+
+@router.post("/knowledge/detail", response_model=KnowledgeDetailResponse)
+def post_knowledge_detail(
+    req: KnowledgeDetailRequest,
+    vector_store: QdrantVectorStore = Depends(get_vector_store),
+) -> KnowledgeDetailResponse:
+    return get_knowledge_detail(req, vector_store=vector_store)

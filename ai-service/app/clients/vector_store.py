@@ -120,6 +120,50 @@ class QdrantVectorStore:
             ),
         )
 
+    def get_knowledge_document_chunks(
+        self, knowledge_document_id: int
+    ) -> list[tuple[int, str, str, str]]:
+        """Retrieve all stored chunks for a knowledgeDocumentId ordered by chunkIndex."""
+        collection = self._settings.qdrant_collection
+        existing = {c.name for c in self._client.get_collections().collections}
+        if collection not in existing:
+            return []
+
+        rows: list[tuple[int, str, str, str]] = []
+        offset = None
+        flt = models.Filter(
+            must=[
+                models.FieldCondition(
+                    key="knowledgeDocumentId",
+                    match=models.MatchValue(value=knowledge_document_id),
+                )
+            ]
+        )
+        while True:
+            pts, offset = self._client.scroll(
+                collection_name=collection,
+                scroll_filter=flt,
+                limit=256,
+                offset=offset,
+                with_payload=True,
+                with_vectors=False,
+            )
+            for p in pts:
+                payload: dict[str, Any] = p.payload or {}
+                rows.append(
+                    (
+                        int(payload.get("chunkIndex", 0)),
+                        str(payload.get("chunkText", "")),
+                        str(payload.get("documentTitle", "")),
+                        str(payload.get("sourceName", "")),
+                    )
+                )
+            if offset is None:
+                break
+
+        rows.sort(key=lambda r: r[0])
+        return rows
+
     def search_knowledge(
         self,
         *,
