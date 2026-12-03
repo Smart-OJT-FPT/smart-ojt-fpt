@@ -143,7 +143,7 @@ export function ApplicantDetailPage() {
               {tab === 'questions' && (
                 <div className="flex flex-col gap-gutter-sm">
                   <div className="flex justify-end"><Button size="sm" variant="secondary" icon="auto_awesome" loading={questions.isPending} onClick={() => questions.mutate()}>{qs ? tr('Tạo lại', 'Regenerate') : tr('Tạo câu hỏi gợi ý', 'Generate questions')}</Button></div>
-                  {qs ? (qs.length === 0 ? <p className="text-body-md text-on-surface-muted">{tr('Chưa có gợi ý.', 'No suggestions yet.')}</p> : <ol className="flex flex-col gap-gutter-sm list-decimal pl-5 text-body-md">{qs.map((x: any, i: number) => <li key={i}>{x.question}</li>)}</ol>)
+                  {qs ? (qs.length === 0 ? <p className="text-body-md text-on-surface-muted">{tr('Chưa có gợi ý.', 'No suggestions yet.')}</p> : <ol className="divide-y divide-border-hairline">{qs.map((x: any, i: number) => <li key={i} className="flex items-start gap-3 py-4 first:pt-2 last:pb-0"><span aria-hidden="true" className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary-tint text-label-sm font-label text-on-primary-tint tabular">{i + 1}</span><p className="min-w-0 whitespace-pre-line break-words text-body-md leading-relaxed text-on-surface">{x.question}</p></li>)}</ol>)
                     : <p className="text-body-md text-on-surface-muted">{tr('AI đề xuất câu hỏi phỏng vấn dựa trên CV và JD.', 'AI suggests interview questions based on CV and JD.')}</p>}
                 </div>
               )}

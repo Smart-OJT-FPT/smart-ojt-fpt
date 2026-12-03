@@ -2,18 +2,18 @@ import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Link, useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { AuthShell } from '../../components/layout/Shells'
-import { Button, Field, Input, Tabs, Banner, Textarea } from '../../components/ui'
+import { Button, Field, Input, Tabs, Banner } from '../../components/ui'
 import { useAuth } from '../../app/auth'
-import { apiError, homeOf, post, SessionUser } from '../../lib/api'
+import { apiError, homeOf, SessionUser } from '../../lib/api'
 import { toast } from '../../lib/toast'
 import { trStatic, useI18n } from '../../lib/i18n'
 
 declare global { interface Window { google?: any } }
 const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined
 const DEV_ACCOUNTS = [
-  { vi: 'Sinh viên SE203202', en: 'Student SE203202', email: 'nvmtamm@gmail.com' },
+  { vi: 'Sinh viên SE203202', en: 'Student SE203202', email: 'sv.se203202@fpt.edu.vn' },
   { vi: 'Sinh viên SE203060', en: 'Student SE203060', email: 'sv.se203060@fpt.edu.vn' },
   { vi: 'Doanh nghiệp: FPT Software', en: 'Recruiter: FPT Software', email: 'recruiter.org02@ojt-partner.vn' },
   { vi: 'Admin P. QHDN', en: 'Admin (Industry Relations)', email: 'qhdn.admin@fe.edu.vn' },
@@ -43,7 +43,7 @@ export function LoginPage() {
   const { loginGoogle, loginFeid, devLogin } = useAuth()
   const nav = useNavigate()
   const feidSchema = z.object({
-    username: z.string().min(1, tr('Nhập MSSV', 'Enter Student ID')).max(50),
+    username: z.string().trim().min(1, tr('Nhập email hoặc username', 'Enter email or username')).max(254),
     password: z.string().min(1, tr('Nhập mật khẩu', 'Enter password')),
   })
   const { register, handleSubmit, formState: { errors } } = useForm({ resolver: zodResolver(feidSchema) })
@@ -56,14 +56,14 @@ export function LoginPage() {
 
   return (
     <AuthShell title={tr('Đăng nhập SmartOJT', 'Sign in to SmartOJT')}>
-      <Tabs value={tab} onChange={(t) => { setTab(t); setErr(undefined) }} items={[{ id: 'google', label: 'Google' }, { id: 'feid', label: tr('FEID (Sinh viên)', 'FEID (Student)') }]} />
+      <Tabs value={tab} onChange={(t) => { setTab(t); setErr(undefined) }} items={[{ id: 'google', label: 'Google' }, { id: 'feid', label: 'FEID' }]} />
       {err && <div className="mt-gutter-md"><Banner tone="error">{err}</Banner></div>}
       {tab === 'google' ? (
         <div className="mt-gutter-lg flex flex-col gap-gutter-md">
           <button type="button" disabled={busy}
             onClick={() => wrap(async () => {
               const r = await loginGoogle(await googleIdToken())
-              if (r.registrationRequired) { toast.info(tr('Email chưa có tài khoản. Hãy đăng ký đơn vị.', 'Email is not registered yet. Please register your organization.')); nav('/register-organization') } else done(r.user!)
+              if (r.registrationRequired) { setErr(tr('Email chưa có tài khoản. Vui lòng liên hệ P. QHDN để được cấp quyền.', 'This email has no account. Please contact Industry Relations for access.')) } else done(r.user!)
             })}
             className="w-full inline-flex items-center justify-center gap-gutter-sm h-11 px-gutter-lg rounded bg-surface border border-border-steel text-on-surface-body font-label text-label-lg hover:bg-surface-subtle active:translate-y-[1px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors disabled:opacity-50">
             <svg className="w-5 h-5" viewBox="0 0 24 24" aria-hidden>
@@ -74,13 +74,11 @@ export function LoginPage() {
             </svg>
             {tr('Tiếp tục với Google', 'Continue with Google')}
           </button>
-          <p className="text-body-md text-on-surface-muted text-center">{tr('Dành cho Doanh nghiệp, P. QHDN và Sinh viên (@fpt.edu.vn)', 'For Recruiters, Industry Relations & Students (@fpt.edu.vn)')}</p>
-          <p className="text-body-md text-center"><Link to="/register-organization" className="text-primary font-label hover:underline">{tr('Đăng ký cho Doanh Nghiệp', 'Register as an Organization')}</Link></p>
         </div>
       ) : (
         <form className="mt-gutter-lg flex flex-col gap-gutter-md" onSubmit={handleSubmit((v) => wrap(async () => done(await loginFeid(v.username, v.password))))}>
-          <Field label={tr('Mã số sinh viên (MSSV)', 'Student ID (MSSV)')} required error={errors.username?.message as string}>
-            <Input placeholder={tr('VD: SE203202', 'e.g. SE203202')} autoComplete="username" {...register('username')} />
+          <Field label="Email / Username" required error={errors.username?.message as string}>
+            <Input placeholder={tr('Nhập email hoặc username', 'Enter email or username')} autoComplete="username" {...register('username')} />
           </Field>
           <Field label={tr('Mật khẩu', 'Password')} required error={errors.password?.message as string}>
             <div className="relative flex items-center">
@@ -91,7 +89,7 @@ export function LoginPage() {
             </div>
           </Field>
           <Button type="submit" loading={busy} full>{tr('Đăng nhập', 'Sign in')}</Button>
-          <p className="text-body-md text-on-surface-muted text-center">{tr('Tài khoản FEID do FPT University cấp qua email trường. Không hỗ trợ tự đăng ký.', 'FEID accounts are issued by FPT University via campus email. Self-registration is not supported.')}</p>
+          <p className="text-body-md text-on-surface-muted text-center">{tr('Tài khoản do FPT University cấp. Vui lòng liên hệ P. QHDN nếu cần hỗ trợ.', 'Accounts are issued by FPT University. Contact Industry Relations for help.')}</p>
         </form>
       )}
       {tab === 'google' && import.meta.env.DEV && (
@@ -122,8 +120,8 @@ export function ChangePasswordPage() {
   const { register, handleSubmit, formState: { errors } } = useForm({ resolver: zodResolver(pwSchema) })
   return (
     <AuthShell
-      title={tr('Đổi mật khẩu FEID', 'Change FEID Password')}
-      subtitle={user?.isPasswordChangeRequired ? tr('Lần đăng nhập đầu tiên — vui lòng cập nhật mật khẩu mới', 'First sign-in — please set a new password') : tr('Cập nhật mật khẩu tài khoản sinh viên FEID', 'Update your FEID student account password')}
+      title={tr('Đổi mật khẩu', 'Change password')}
+      subtitle={user?.isPasswordChangeRequired ? tr('Lần đăng nhập đầu tiên — vui lòng cập nhật mật khẩu mới', 'First sign-in — please set a new password') : tr('Cập nhật mật khẩu tài khoản của bạn', 'Update your account password')}
       right={<Button variant="secondary" size="sm" icon="logout" onClick={() => logout().then(() => nav('/login'))}>{tr('Đăng xuất', 'Sign out')}</Button>}
     >
       {user?.isPasswordChangeRequired && (
@@ -150,52 +148,3 @@ export function ChangePasswordPage() {
   )
 }
 
-/* ---------------- SCR-14 Đăng ký đơn vị ---------------- */
-const orgSchema = z.object({
-  organizationName: z.string().min(2, 'Nhập tên đơn vị').max(255),
-  industryField: z.string().min(1, 'Nhập lĩnh vực').max(255),
-  addressText: z.string().min(1, 'Nhập địa chỉ'),
-  websiteUrl: z.string().url('URL không hợp lệ').optional().or(z.literal('')),
-  introductionText: z.string().optional(),
-  contactName: z.string().min(1, 'Nhập người liên hệ'),
-  jobTitle: z.string().min(1, 'Nhập chức danh'),
-})
-export function OrgRegisterPage() {
-  const nav = useNavigate()
-  const [err, setErr] = useState<string>()
-  const [busy, setBusy] = useState(false)
-  const [done, setDone] = useState(false)
-  const { register, handleSubmit, formState: { errors } } = useForm({ resolver: zodResolver(orgSchema) })
-  if (done) return (
-    <AuthShell title="Đã gửi đăng ký" subtitle="P. QHDN sẽ duyệt trong thời gian sớm nhất" width={560}>
-      <Button full onClick={() => nav('/login')}>Về trang đăng nhập</Button>
-    </AuthShell>
-  )
-  return (
-    <AuthShell title="Đăng ký cho Doanh Nghiệp" subtitle="Dùng tài khoản Google công việc của doanh nghiệp" width={560}>
-      {err && <div className="mb-gutter-md"><Banner tone="error">{err}</Banner></div>}
-      <form className="flex flex-col gap-gutter-md" onSubmit={handleSubmit(async (v) => {
-        setErr(undefined); setBusy(true)
-        try {
-          const idToken = await googleIdToken()
-          await post('/organizations/registrations', { idToken, ...v, websiteUrl: v.websiteUrl || undefined })
-          setDone(true)
-        } catch (e) { setErr(e instanceof Error && !('response' in e) ? e.message : apiError(e).message) } finally { setBusy(false) }
-      })}>
-        <Field label="Tên đơn vị" required error={errors.organizationName?.message}><Input {...register('organizationName')} /></Field>
-        <div className="grid sm:grid-cols-2 gap-gutter-md">
-          <Field label="Lĩnh vực" required error={errors.industryField?.message}><Input {...register('industryField')} /></Field>
-          <Field label="Website" error={errors.websiteUrl?.message}><Input placeholder="https://" {...register('websiteUrl')} /></Field>
-        </div>
-        <Field label="Địa chỉ" required error={errors.addressText?.message}><Input {...register('addressText')} /></Field>
-        <div className="grid sm:grid-cols-2 gap-gutter-md">
-          <Field label="Người liên hệ" required error={errors.contactName?.message}><Input {...register('contactName')} /></Field>
-          <Field label="Chức danh" required error={errors.jobTitle?.message}><Input {...register('jobTitle')} /></Field>
-        </div>
-        <Field label="Giới thiệu ngắn"><Textarea {...register('introductionText')} /></Field>
-        <Button type="submit" loading={busy} full>Gửi đăng ký</Button>
-        <p className="text-center text-body-md"><Link to="/login" className="text-primary font-label hover:underline">Quay lại đăng nhập</Link></p>
-      </form>
-    </AuthShell>
-  )
-}

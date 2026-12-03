@@ -9,6 +9,7 @@ export type Role = 'STUDENT' | 'RECRUITER' | 'ADMIN'
 export interface SessionUser {
   accountId: number; email: string; displayName: string; role: Role; status?: string
   organizationId?: number | null; isPasswordChangeRequired: boolean
+  loginMethod?: 'password' | 'google'
 }
 export interface ApiError { statusCode: number; errorCode?: string; message: string; details?: { field?: string; message?: string }[]; correlationId?: string }
 

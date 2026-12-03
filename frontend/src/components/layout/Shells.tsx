@@ -183,6 +183,7 @@ export function AppShell({ role }: { role: Role }) {
                       {lang.toUpperCase()}
                     </span>
                   </button>
+                  {user?.loginMethod === 'password' && <button className="w-full text-left px-gutter-md py-2 rounded hover:bg-surface-subtle text-body-md flex items-center gap-2" onClick={() => { setMenu(false); nav('/change-password') }}><Icon name="lock" className="text-[18px] text-on-surface-muted" />{tr('Đổi mật khẩu', 'Change password')}</button>}
                   <div className="my-1 border-t border-border-hairline" />
                   <button className="w-full text-left px-gutter-md py-2 rounded hover:bg-surface-subtle text-body-md flex items-center gap-2" onClick={() => { setMenu(false); logout().then(() => nav('/login')) }}><Icon name="logout" className="text-[18px] text-on-surface-muted" />{tr('Đăng xuất', 'Sign out')}</button>
                 </div>
