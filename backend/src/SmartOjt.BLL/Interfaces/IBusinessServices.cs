@@ -187,4 +187,5 @@ public interface IAdminWorkflowService
     Task<IReadOnlyList<AdminInterviewItemDto>> ListAdminInterviewsAsync(CancellationToken ct = default);
     Task<AdminFapConflictCheckResultDto> CheckFapConflictAsync(AdminFapConflictCheckRequest request, CancellationToken ct = default);
     Task<AdminInterviewItemDto> CreateAdminInterviewAsync(CurrentUserContext admin, AdminCreateInterviewRequest request, CancellationToken ct = default);
+    Task<AdminProposalAiReviewDto> ReviewProposalWithAiAsync(int proposalId, CancellationToken ct = default);
 }

@@ -15,6 +15,7 @@ from app.api import (
     interview,
     jd_review,
     matching,
+    proposal_review,
     reschedule,
 )
 from app.api.deps import get_llm_client, get_vector_store
@@ -118,3 +119,4 @@ app.include_router(chat.router)
 app.include_router(interview.router)
 app.include_router(jd_review.router)
 app.include_router(github_verify.router)
+app.include_router(proposal_review.router)

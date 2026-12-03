@@ -429,3 +429,13 @@ public sealed record AdminFapConflictCheckRequest(string StudentCode, DateTime S
 public sealed record AdminFapConflictCheckResultDto(bool HasConflict, IReadOnlyList<FapConflictItemDto> Conflicts, IReadOnlyList<FapSuggestedSlotDto> SuggestedSlots);
 
 public sealed record AdminCreateInterviewRequest(string StudentCode, int? OrganizationId, DateTime StartsAt, DateTime EndsAt, string MeetingUrl, string? Note = null);
+
+public sealed record ProposalPolicyCheckDto(string Criterion, bool Passed, string Detail);
+public sealed record AdminProposalAiReviewDto(
+    int EnterpriseProposalId,
+    int Score,
+    string Verdict,
+    string MajorFitSummary,
+    string Summary,
+    bool UsedAiService,
+    IReadOnlyList<ProposalPolicyCheckDto> PolicyChecks);

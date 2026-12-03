@@ -314,4 +314,11 @@ public sealed class AdminController : BaseApiController
     [ProducesResponseType(typeof(ApiResponse<AdminInterviewItemDto>), StatusCodes.Status201Created)]
     public async Task<IActionResult> CreateAdminInterview([FromBody] AdminCreateInterviewRequest request, CancellationToken ct)
         => CreatedEnvelope(await _workflowService.CreateAdminInterviewAsync(GetCurrentUser(), request, ct), "Đã tạo cuộc họp Google Meet và gửi thông báo.");
+
+    /// <summary>AI thẩm định đề xuất doanh nghiệp theo quy chế OJT và chuyên ngành sinh viên.</summary>
+    [HttpPost("admin/proposals/{proposalId:int}/ai-review")]
+    [Authorize(Policy = RolePolicies.Admin)]
+    [ProducesResponseType(typeof(ApiResponse<AdminProposalAiReviewDto>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> ReviewProposalWithAi(int proposalId, CancellationToken ct)
+        => OkEnvelope(await _workflowService.ReviewProposalWithAiAsync(proposalId, ct), "AI thẩm định hồ sơ đề xuất thành công.");
 }

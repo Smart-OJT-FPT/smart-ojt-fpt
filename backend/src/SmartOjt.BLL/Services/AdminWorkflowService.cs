@@ -13,12 +13,14 @@ public sealed class AdminWorkflowService : IAdminWorkflowService
     private readonly AppDbContext _db;
     private readonly IDynamicConfigService _config;
     private readonly IFileStorage _fileStorage;
+    private readonly IAiClient _aiClient;
 
-    public AdminWorkflowService(AppDbContext db, IDynamicConfigService config, IFileStorage fileStorage)
+    public AdminWorkflowService(AppDbContext db, IDynamicConfigService config, IFileStorage fileStorage, IAiClient aiClient)
     {
         _db = db;
         _config = config;
         _fileStorage = fileStorage;
+        _aiClient = aiClient;
     }
 
     public async Task<AdminStudentDetailDto> GetStudentDetailAsync(int studentProfileId, CancellationToken ct = default)
@@ -566,5 +568,94 @@ public sealed class AdminWorkflowService : IAdminWorkflowService
             interview.MeetingUrl,
             true,
             interview.InterviewStatus.ToString());
+    }
+
+    private sealed record InternalProposalReviewRes(int MajorFitScore, string MajorFitSummary, string Verdict, string Summary);
+
+    public async Task<AdminProposalAiReviewDto> ReviewProposalWithAiAsync(int proposalId, CancellationToken ct = default)
+    {
+        var p = await _db.EnterpriseProposals.AsNoTracking()
+            .Include(x => x.TermEnrollment).ThenInclude(e => e.StudentProfile).ThenInclude(s => s.Major)
+            .Include(x => x.Documents)
+            .FirstOrDefaultAsync(x => x.EnterpriseProposalId == proposalId, ct);
+
+        if (p is null)
+            throw new BusinessException(404, ErrorCodes.NotFound, "Không tìm thấy hồ sơ đề xuất doanh nghiệp.");
+
+        var majorName = p.TermEnrollment.StudentProfile.Major.MajorName;
+        var majorCode = p.TermEnrollment.StudentProfile.Major.MajorCode;
+        var docCount = p.Documents.Count;
+
+        var checks = new List<ProposalPolicyCheckDto>
+        {
+            new("Thời lượng thực tập (≥ 40 giờ/tuần)", p.WeeklyHours >= 40, $"{p.WeeklyHours} giờ/tuần"),
+            new("Xác nhận thời gian OJT (12–14 tuần)", p.TimeConditionConfirmed, p.TimeConditionConfirmed ? "Đã xác nhận" : "Chưa xác nhận"),
+            new("Cam kết MOU / Nộp bản cứng", p.MouAgreementConfirmed || p.DeferMou, p.DeferMou ? "Xin nợ MOU (cần bổ sung sau)" : (p.MouAgreementConfirmed ? "Đã xác nhận MOU" : "Chưa xác nhận")),
+            new("Tiêu chí doanh nghiệp (Dự án thực tế / VNR500 / MNC)", p.ConditionType is ProposalConditionType.ACTIVE_PROJECT or ProposalConditionType.VNR500_OR_MNC, p.ConditionType.ToString()),
+            new("Hồ sơ minh chứng đính kèm", docCount > 0, docCount > 0 ? $"Có {docCount} tài liệu" : "Chưa đính kèm tài liệu minh chứng"),
+        };
+
+        // Kiểm tra khớp chuyên ngành cơ bản (làm fallback hoặc đối chiếu cùng AI)
+        var text = $"{p.PositionTitle} {p.JobDescription} {p.IndustryField}".ToLowerInvariant();
+        var isTechRole = text.Contains("backend") || text.Contains("frontend") || text.Contains("software") || text.Contains("embedded") || text.Contains("cloud") || text.Contains("lập trình") || text.Contains("ai ") || text.Contains("data");
+        var isBusinessMajor = majorCode.StartsWith("IB", StringComparison.OrdinalIgnoreCase) || majorCode.StartsWith("MKT", StringComparison.OrdinalIgnoreCase) || majorCode.StartsWith("FIN", StringComparison.OrdinalIgnoreCase) || majorCode.StartsWith("BA", StringComparison.OrdinalIgnoreCase);
+        var isTechMajor = majorCode.StartsWith("SE", StringComparison.OrdinalIgnoreCase) || majorCode.StartsWith("AI", StringComparison.OrdinalIgnoreCase) || majorCode.StartsWith("IA", StringComparison.OrdinalIgnoreCase) || majorCode.StartsWith("IS", StringComparison.OrdinalIgnoreCase);
+
+        bool majorFit = !(isBusinessMajor && isTechRole) && !(isTechMajor && !isTechRole && (text.Contains("kế toán") || text.Contains("xuất nhập khẩu") || text.Contains("marketing")));
+        checks.Add(new("Phù hợp chuyên ngành đào tạo", majorFit, $"{majorCode} ({majorName}) ↔ {p.PositionTitle}"));
+
+        bool usedAi = false;
+        int majorFitScore = majorFit ? 88 : 35;
+        string majorFitSummary = majorFit
+            ? $"Vị trí {p.PositionTitle} phù hợp với chuyên ngành {majorName} ({majorCode})."
+            : $"Cảnh báo lệch ngành: Sinh viên ngành {majorName} ({majorCode}) đề xuất vị trí kỹ thuật ({p.PositionTitle}).";
+
+        var passedPolicyCount = checks.Count(c => c.Passed);
+        string verdict = (!majorFit || passedPolicyCount <= 3)
+            ? "NOT_RECOMMENDED"
+            : (docCount == 0 || p.DeferMou ? "NEED_REVIEW" : "RECOMMEND_APPROVE");
+        string summary = verdict == "RECOMMEND_APPROVE"
+            ? "Hồ sơ đáp ứng đầy đủ quy chế OJT và phù hợp chuyên ngành. Khuyến nghị P. QHDN phê duyệt."
+            : (!majorFit
+                ? "Cảnh báo lệch chuyên ngành rõ rệt giữa ngành học của sinh viên và mô tả công việc. P. QHDN cần xem xét kỹ hoặc yêu cầu giải trình/từ chối."
+                : "Hồ sơ đạt điều kiện cơ bản nhưng cần bổ sung tài liệu minh chứng/MOU trước khi hoàn tất.");
+
+        try
+        {
+            var timeout = await _config.GetSystemIntAsync("AI_CALL_TIMEOUT_SECONDS", 15, ct);
+            var aiRes = await _aiClient.PostInternalAsync<object, InternalProposalReviewRes>(
+                "/internal/proposal-review",
+                new
+                {
+                    studentMajor = $"{majorCode} - {majorName}",
+                    companyName = p.CompanyName,
+                    positionTitle = p.PositionTitle,
+                    jobDescription = p.JobDescription,
+                    industryField = p.IndustryField,
+                    weeklyHours = p.WeeklyHours,
+                    conditionType = p.ConditionType.ToString(),
+                    timeConditionConfirmed = p.TimeConditionConfirmed,
+                    mouAgreementConfirmed = p.MouAgreementConfirmed,
+                    deferMou = p.DeferMou,
+                    documentCount = docCount
+                },
+                timeout,
+                ct);
+
+            usedAi = true;
+            majorFitScore = aiRes.MajorFitScore;
+            if (!string.IsNullOrWhiteSpace(aiRes.MajorFitSummary)) majorFitSummary = aiRes.MajorFitSummary;
+            if (!string.IsNullOrWhiteSpace(aiRes.Verdict)) verdict = aiRes.Verdict;
+            if (!string.IsNullOrWhiteSpace(aiRes.Summary)) summary = aiRes.Summary;
+        }
+        catch
+        {
+            // BR-AI-FLB-001: Fallback an toàn về bộ kiểm tra quy chế + khớp ngành xác định
+        }
+
+        var policyScore = (int)Math.Round(passedPolicyCount * 100.0 / checks.Count);
+        var finalScore = (int)Math.Clamp(Math.Round(majorFitScore * 0.55 + policyScore * 0.45), 10, 99);
+
+        return new AdminProposalAiReviewDto(p.EnterpriseProposalId, finalScore, verdict, majorFitSummary, summary, usedAi, checks);
     }
 }

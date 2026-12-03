@@ -179,3 +179,17 @@ export async function createAdminInterview(payload: {
 }) {
   return post<AdminInterviewItem>('/admin/interviews', payload)
 }
+
+export interface ProposalAiReviewResult {
+  enterpriseProposalId: number
+  score: number
+  verdict: 'RECOMMEND_APPROVE' | 'NEED_REVIEW' | 'NOT_RECOMMENDED' | string
+  majorFitSummary: string
+  summary: string
+  usedAiService: boolean
+  policyChecks: { criterion: string; passed: boolean; detail: string }[]
+}
+
+export async function reviewProposalWithAi(proposalId: number): Promise<ProposalAiReviewResult> {
+  return post<ProposalAiReviewResult>(`/admin/proposals/${proposalId}/ai-review`)
+}

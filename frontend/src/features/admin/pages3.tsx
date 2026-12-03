@@ -11,6 +11,8 @@ import {
   decideStudentEnrollment,
   enrichPostingQuotaStats,
   getAdminStudentDetail,
+  ProposalAiReviewResult,
+  reviewProposalWithAi,
   StudentDetailAdapter,
 } from './adminAdapter'
 
@@ -203,6 +205,20 @@ export function AdminProposalsPage() {
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [modal, setModal] = useState<{ item: any; decision: 'APPROVE' | 'REJECT' | 'NEED_SUPPLEMENT' | 'CONFIRM_HARDCOPY' } | null>(null)
   const [note, setNote] = useState('')
+  const [aiReview, setAiReview] = useState<ProposalAiReviewResult | null>(null)
+  const [aiLoading, setAiLoading] = useState(false)
+
+  const runAiReview = async (proposalId: number) => {
+    setAiLoading(true)
+    try {
+      const res = await reviewProposalWithAi(proposalId)
+      setAiReview(res)
+    } catch {
+      toast.error(tr('Không thể chạy AI thẩm định lúc này', 'Unable to run AI review right now'))
+    } finally {
+      setAiLoading(false)
+    }
+  }
 
   const q = useQuery({
     queryKey: ['adm-proposals', page, status, kw],
@@ -257,7 +273,7 @@ export function AdminProposalsPage() {
           <div className={`${selectedId ? 'lg:col-span-7' : 'lg:col-span-12'} flex flex-col gap-gutter-md`}>
             <Table head={[tr('Sinh viên', 'Student'), tr('Doanh nghiệp & Vị trí', 'Company & Role'), tr('Ngày nộp', 'Submitted'), tr('Trạng thái', 'Status'), tr('Thao tác', 'Actions')]}>
               {items.map((p: any) => (
-                <tr key={p.enterpriseProposalId} onClick={() => setSelectedId(p.enterpriseProposalId)}
+                <tr key={p.enterpriseProposalId} onClick={() => { setSelectedId(p.enterpriseProposalId); setAiReview(null) }}
                   className={`cursor-pointer transition-colors ${selectedId === p.enterpriseProposalId ? 'bg-primary-tint/30' : 'hover:bg-surface-canvas'}`}>
                   <Td>
                     <div className="font-label text-on-surface">{p.studentFullName}</div>
@@ -271,7 +287,7 @@ export function AdminProposalsPage() {
                   <Td><StatusBadge status={p.proposalStatus} /></Td>
                   <Td>
                     <div className="flex gap-gutter-xs justify-end" onClick={(e) => e.stopPropagation()}>
-                      <Button size="sm" variant="secondary" onClick={() => setSelectedId(p.enterpriseProposalId)}>{tr('Xem', 'View')}</Button>
+                      <Button size="sm" variant="secondary" onClick={() => { setSelectedId(p.enterpriseProposalId); setAiReview(null) }}>{tr('Xem', 'View')}</Button>
                       {['SUBMITTED', 'NEED_SUPPLEMENT'].includes(p.proposalStatus) && (
                         <>
                           <Button size="sm" onClick={() => { setModal({ item: p, decision: 'APPROVE' }); setNote('') }}>{tr('Duyệt', 'Approve')}</Button>
@@ -330,6 +346,43 @@ export function AdminProposalsPage() {
                       </div>
                     )}
                     {det.reviewNote && <Banner tone="info">{tr('Ghi chú P. QHDN:', 'Admin note:')} {det.reviewNote}</Banner>}
+                    <div className="border border-primary-border bg-primary-tint/25 rounded-md p-gutter-sm flex flex-col gap-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-label text-label-md text-primary flex items-center gap-1.5">
+                          <Icon name="auto_awesome" className="text-[18px]" />
+                          {tr('AI Kiểm tra quy chế & ngành học', 'AI Policy & Major Fit Check')}
+                        </span>
+                        <Button size="sm" variant="secondary" loading={aiLoading} onClick={() => runAiReview(det.enterpriseProposalId)}>
+                          {aiReview?.enterpriseProposalId === det.enterpriseProposalId ? tr('Chạy lại', 'Re-check') : tr('Thẩm định AI', 'Run AI Check')}
+                        </Button>
+                      </div>
+                      {aiReview && aiReview.enterpriseProposalId === det.enterpriseProposalId && (
+                        <div className="flex flex-col gap-2 pt-1 text-label-md">
+                          <div className="flex items-center justify-between gap-2">
+                            <Pill tone={aiReview.verdict === 'RECOMMEND_APPROVE' ? 'success' : aiReview.verdict === 'NOT_RECOMMENDED' ? 'error' : 'warning'}>
+                              {aiReview.verdict === 'RECOMMEND_APPROVE'
+                                ? tr('Khuyến nghị duyệt', 'Recommend Approve')
+                                : aiReview.verdict === 'NOT_RECOMMENDED'
+                                  ? tr('Cảnh báo không đạt', 'Not Recommended')
+                                  : tr('Cần xem xét / bổ sung', 'Needs Review')}
+                            </Pill>
+                            <span className="font-headline text-headline-sm text-primary tabular-nums">{aiReview.score}/100</span>
+                          </div>
+                          <p className="text-body-md text-on-surface-body">{aiReview.majorFitSummary}</p>
+                          <p className="text-label-sm text-on-surface-secondary">{aiReview.summary}</p>
+                          <div className="flex flex-col gap-1 pt-1 border-t border-border-hairline">
+                            {aiReview.policyChecks.map((c, idx) => (
+                              <div key={idx} className="flex items-start justify-between gap-2 text-label-sm">
+                                <span className={c.passed ? 'text-success' : 'text-error'}>
+                                  {c.passed ? '✓' : '✗'} {c.criterion}
+                                </span>
+                                <span className="text-on-surface-muted text-right">{c.detail}</span>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </div>
                     {['SUBMITTED', 'NEED_SUPPLEMENT'].includes(det.proposalStatus) && (
                       <div className="flex flex-wrap gap-gutter-xs pt-2 border-t border-border-hairline">
                         <Button size="sm" onClick={() => { setModal({ item: det, decision: 'APPROVE' }); setNote('') }}>{tr('Duyệt', 'Approve')}</Button>
