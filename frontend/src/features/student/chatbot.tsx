@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { z } from 'zod'
 import { Banner, Button, Icon, Modal, Pill, Skeleton } from '../../components/ui'
@@ -47,8 +48,12 @@ const PROMPTS = [
 export function ChatbotPage() {
   const { tr } = useI18n()
   const qc = useQueryClient()
+  const [searchParams, setSearchParams] = useSearchParams()
   const messageSchema = z.string().trim().min(1, tr('Nhập câu hỏi', 'Enter a question')).max(1000, tr('Tối đa 1000 ký tự', 'Maximum 1000 characters'))
-  const [sessionId, setSessionId] = useState<number | null>(() => Number(localStorage.getItem(SESSION_KEY)) || null)
+  const [sessionId, setSessionId] = useState<number | null>(() => {
+    const paramId = Number(searchParams.get('sessionId'))
+    return paramId > 0 ? paramId : (Number(localStorage.getItem(SESSION_KEY)) || null)
+  })
   const [text, setText] = useState('')
   const [fieldErr, setFieldErr] = useState('')
   const [pending, setPending] = useState<string | null>(null)
@@ -70,6 +75,9 @@ export function ChatbotPage() {
   const [fileBlobUrl, setFileBlobUrl] = useState<string | null>(null)
   const [fileLoading, setFileLoading] = useState(false)
   const [highlightMeta, setHighlightMeta] = useState<{ page?: number; count?: number } | null>(null)
+  const [qhdnOpen, setQhdnOpen] = useState(false)
+  const [qhdnText, setQhdnText] = useState('')
+  const [qhdnErr, setQhdnErr] = useState('')
 
   useEffect(() => {
     const doc = docDetail.data
@@ -124,6 +132,14 @@ export function ChatbotPage() {
     onSuccess: (d) => { localStorage.setItem(SESSION_KEY, String(d.sessionId)); setSessionId(d.sessionId) },
     onError: (e) => { if (apiError(e).statusCode >= 500) setBanner(true) },
   })
+  useEffect(() => {
+    const paramId = Number(searchParams.get('sessionId'))
+    if (paramId > 0) {
+      localStorage.setItem(SESSION_KEY, String(paramId))
+      setSessionId(paramId)
+      setSearchParams({}, { replace: true })
+    }
+  }, [searchParams, setSearchParams])
   useEffect(() => { if (!sessionId && !createSession.isPending && !createSession.isError) createSession.mutate() }, [sessionId]) // eslint-disable-line
 
   const hist = useQuery({
@@ -154,6 +170,27 @@ export function ChatbotPage() {
     },
     onSettled: () => setPending(null),
   })
+
+  const escalateDirect = useMutation({
+    mutationFn: (message: string) => post(`/chat/sessions/${sessionId}/escalate`, { message }),
+    onSuccess: () => {
+      setQhdnOpen(false)
+      setQhdnText('')
+      setQhdnErr('')
+      toast.success(tr('Đã gửi câu hỏi trực tiếp tới Phòng QHDN thành công.', 'Your question has been sent to Industry Relations.'))
+    },
+    onError: (e) => {
+      const er = apiError(e)
+      setQhdnErr(er.details?.[0]?.message ?? er.message)
+    },
+  })
+
+  const submitQhdn = () => {
+    const r = messageSchema.safeParse(qhdnText)
+    if (!r.success) { setQhdnErr(r.error.issues[0].message); return }
+    setQhdnErr('')
+    escalateDirect.mutate(r.data)
+  }
 
   const submit = (raw: string) => {
     const r = messageSchema.safeParse(raw)
@@ -267,13 +304,29 @@ export function ChatbotPage() {
                 <a href="tel:0934177713" className="inline-flex items-center gap-1.5 hover:text-primary transition-colors"><Icon name="call" className="text-[14px] text-on-surface-muted" /><span>Hotline: 0934 177 713</span></a>
                 <a href="mailto:qhdn.fuhcm@fe.edu.vn" className="inline-flex items-center gap-1.5 hover:text-primary transition-colors truncate"><Icon name="mail" className="text-[14px] text-on-surface-muted shrink-0" /><span className="truncate">qhdn.fuhcm@fe.edu.vn</span></a>
               </div>
+              <button
+                type="button"
+                disabled={!sessionId}
+                onClick={() => { setQhdnErr(''); setQhdnOpen(true) }}
+                className="w-full mt-1 h-8 px-2.5 rounded bg-success-bg border border-success-border text-fpt-green hover:bg-fpt-green hover:text-on-primary font-label text-label-sm flex items-center justify-center gap-1.5 disabled:opacity-50 transition-colors duration-state-change"
+              >
+                <Icon name="forward_to_inbox" className="text-[15px]" />
+                <span>{tr('Gửi câu hỏi tới P. QHDN', 'Ask P. QHDN directly')}</span>
+              </button>
             </div>
           </div>
         ) : (
           <div className="pt-gutter-md border-t border-border-hairline w-full flex justify-center">
-            <span title={tr('P. QHDN · Hotline: 0934 177 713 · Email: qhdn.fuhcm@fe.edu.vn', 'Industry Relations · Hotline: 0934 177 713 · Email: qhdn.fuhcm@fe.edu.vn')} className="inline-flex items-center justify-center w-9 h-9 rounded bg-surface border border-border-hairline text-fpt-green">
+            <button
+              type="button"
+              disabled={!sessionId}
+              onClick={() => { setQhdnErr(''); setQhdnOpen(true) }}
+              title={tr('Gửi câu hỏi trực tiếp tới P. QHDN · Hotline: 0934 177 713', 'Send question directly to P. QHDN · Hotline: 0934 177 713')}
+              aria-label={tr('Gửi câu hỏi tới P. QHDN', 'Ask P. QHDN directly')}
+              className="inline-flex items-center justify-center w-9 h-9 rounded bg-surface border border-border-hairline text-fpt-green hover:bg-fpt-green hover:text-on-primary transition-colors"
+            >
               <Icon name="support_agent" className="text-[18px]" />
-            </span>
+            </button>
           </div>
         )}
       </aside>
@@ -478,6 +531,35 @@ export function ChatbotPage() {
             }
             return <p className="text-body-md text-on-surface-muted">{tr('Không có nội dung hiển thị cho tài liệu này.', 'No preview available for this document.')}</p>
           })()}
+        </div>
+      </Modal>
+      <Modal
+        open={qhdnOpen}
+        title={tr('Gửi câu hỏi trực tiếp tới Phòng QHDN', 'Send question directly to Industry Relations')}
+        onClose={() => setQhdnOpen(false)}
+        maxWidth={560}
+        footer={
+          <div className="flex items-center gap-gutter-sm">
+            <Button variant="secondary" size="sm" onClick={() => setQhdnOpen(false)}>{tr('Hủy', 'Cancel')}</Button>
+            <Button size="sm" icon="send" disabled={escalateDirect.isPending || !sessionId} onClick={submitQhdn}>
+              {escalateDirect.isPending ? tr('Đang gửi…', 'Sending…') : tr('Gửi tới P. QHDN', 'Send to P. QHDN')}
+            </Button>
+          </div>
+        }
+      >
+        <div className="flex flex-col gap-gutter-sm">
+          <p className="font-body text-body-md text-on-surface-secondary">
+            {tr('Câu hỏi sẽ được chuyển thẳng lên tài khoản cán bộ Phòng QHDN để giải đáp. Phản hồi sẽ hiển thị ngay trong khung chat này.', 'Your question will be sent directly to Industry Relations staff. Their reply will appear right in this chat.')}
+          </p>
+          <textarea
+            rows={4}
+            maxLength={1000}
+            value={qhdnText}
+            onChange={(e) => { setQhdnText(e.target.value); setQhdnErr('') }}
+            placeholder={tr('Nhập nội dung cần Phòng QHDN hỗ trợ (vd: xin đổi doanh nghiệp, thắc mắc hợp đồng, trường hợp đặc thù)...', 'Enter your question for Industry Relations...')}
+            className="w-full rounded-md border border-border-steel bg-surface p-3 font-body text-body-md text-on-surface placeholder:text-on-surface-muted focus:border-fpt-green focus:outline-none"
+          />
+          {qhdnErr && <span role="alert" className="text-body-md text-error">{qhdnErr}</span>}
         </div>
       </Modal>
     </div>
