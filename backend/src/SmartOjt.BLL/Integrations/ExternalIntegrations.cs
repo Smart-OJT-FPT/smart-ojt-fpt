@@ -110,16 +110,25 @@ public class CloudinaryStorage : IFileStorage
         try
         {
             var client = CreateClient();
-            var url = client.Api.UrlImgUp
-                .ResourceType("raw")
-                .Type("authenticated")
-                .Signed(true)
-                .BuildUrl(storagePath);
+            var acc = client.Api.Account;
+            var ts = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+            var exp = ts + Math.Max(60, ttlSeconds);
 
-            // Gắn thời hạn gợi ý từ SIGNED_URL_TTL_SECONDS nếu SDK url chưa chứa exp
-            var sep = url.Contains('?') ? '&' : '?';
-            var exp = DateTimeOffset.UtcNow.AddSeconds(ttlSeconds).ToUnixTimeSeconds();
-            return Task.FromResult($"{url}{sep}exp={exp}");
+            // Cloudinary raw/authenticated CDN URL bị 401 ACL nếu gắn ?exp=... hoặc bị chặn delivery;
+            // endpoint chính thức /raw/download?expires_at=...&signature=... hoạt động ổn định và có hạn TTL thật.
+            var toSign = $"attachment=false&expires_at={exp}&public_id={storagePath}&timestamp={ts}&type=authenticated{acc.ApiSecret}";
+            var hashBytes = System.Security.Cryptography.SHA1.HashData(Encoding.UTF8.GetBytes(toSign));
+            var sig = Convert.ToHexString(hashBytes).ToLowerInvariant();
+
+            var url = $"https://api.cloudinary.com/v1_1/{Uri.EscapeDataString(acc.Cloud)}/raw/download"
+                + $"?api_key={Uri.EscapeDataString(acc.ApiKey)}"
+                + $"&attachment=false"
+                + $"&expires_at={exp}"
+                + $"&public_id={Uri.EscapeDataString(storagePath)}"
+                + $"&signature={sig}"
+                + $"&timestamp={ts}"
+                + $"&type=authenticated";
+            return Task.FromResult(url);
         }
         catch (BusinessException)
         {
