@@ -122,7 +122,7 @@ export function StudentDashboard() {
     <>
       <section
         aria-label={tr('Giới thiệu hệ thống SmartOJT', 'SmartOJT Overview')}
-        className="font-hero relative overflow-hidden rounded-3xl bg-[#FFF8F4] py-20 lg:py-24 px-5 sm:px-8"
+        className="font-hero relative left-1/2 -translate-x-1/2 w-screen -mt-gutter-xl overflow-hidden bg-[#FFF8F4] py-20 lg:py-24 px-5 sm:px-8"
         style={{ backgroundImage: 'radial-gradient(520px 420px at 100% 0%, rgba(255,107,26,0.09), transparent 70%), radial-gradient(420px 320px at 0% 100%, rgba(255,154,85,0.07), transparent 70%)' }}
       >
         <div className="max-w-[1200px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-center">
@@ -133,9 +133,9 @@ export function StudentDashboard() {
               {term ? `${term.termName} · ${tr('ĐH FPT TP.HCM', 'FPT University HCM')}` : tr('ĐH FPT TP.HCM', 'FPT University HCM')}
             </span>
 
-            <h1 className="mt-5 font-extrabold text-[clamp(44px,6vw,72px)] leading-[1.1] tracking-[-0.02em] text-[#14142B]">
+            <h1 className="mt-5 font-extrabold text-[clamp(38px,4.6vw,64px)] leading-[1.1] tracking-[-0.02em] text-[#14142B]">
               {tr('Xin chào,', 'Hello,')}
-              <span className="block">{user?.displayName ?? ''}</span>
+              <span className="block sm:whitespace-nowrap">{user?.displayName ?? ''}</span>
             </h1>
 
             <p className="mt-5 text-[18px] leading-[1.6] text-[#5B5B7A] max-w-[480px]">
