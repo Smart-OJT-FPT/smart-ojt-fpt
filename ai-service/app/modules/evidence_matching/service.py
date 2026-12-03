@@ -12,6 +12,7 @@ from app.pipelines.pdf_parser import fetch_and_parse_pdf
 from app.pipelines.pii_masking import mask_pii
 from app.pipelines.sanitizer import wrap_untrusted
 from app.prompts import load_prompt
+from app.schemas.common import MissingSkillItem
 from app.schemas.cv import MatchingRequest, MatchingResponse
 
 
@@ -48,7 +49,7 @@ async def match_cv_to_jd(
     )
 
     evidences = ground_evidences(parsed, llm_result.evidenceQuotes)
-    missing = [s.strip() for s in llm_result.missingSkills if s.strip()]
+    missing = [MissingSkillItem(skillName=s.strip()) for s in llm_result.missingSkills if s.strip()]
 
     return MatchingResponse(
         score=round(llm_result.score, 2),

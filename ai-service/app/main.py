@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import asyncio
+from contextlib import asynccontextmanager
 import uuid
 from fastapi import Depends, FastAPI, Request, status
 from fastapi.responses import JSONResponse, RedirectResponse
@@ -19,16 +21,29 @@ from app.api.deps import get_llm_client, get_vector_store
 from app.clients.llm import LlmClientError
 from app.core.config import get_settings
 from app.core.logging import configure_logging, correlation_id_var
+from app.modules.knowledge_base.bootstrap import bootstrap_knowledge_if_empty
 from app.pipelines.pdf_parser import PdfParseError
 
 settings = get_settings()
 configure_logging(settings.log_level)
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    task = asyncio.create_task(bootstrap_knowledge_if_empty(settings))
+    try:
+        yield
+    finally:
+        if not task.done():
+            task.cancel()
+
 
 app = FastAPI(
     title=settings.app_name,
     version=settings.app_version,
     docs_url="/docs",
     redoc_url=None,
+    lifespan=lifespan,
 )
 
 

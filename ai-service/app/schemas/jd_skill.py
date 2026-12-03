@@ -2,7 +2,7 @@
 
 from pydantic import BaseModel, Field
 
-from app.schemas.common import PostingContext
+from app.schemas.common import MissingSkillItem, PostingContext, RewriteTipItem
 
 
 class PoolSkillStat(BaseModel):
@@ -26,8 +26,8 @@ class JdReviewRequest(BaseModel):
 class JdReviewResponse(BaseModel):
     score: float = Field(..., ge=0.0, le=100.0)
     summary: str
-    scarceSkills: list[str] = Field(default_factory=list)
-    rewriteTips: list[str] = Field(default_factory=list)
+    scarceSkills: list[MissingSkillItem] = Field(default_factory=list)
+    rewriteTips: list[RewriteTipItem] = Field(default_factory=list)
     modelVersion: str
     promptVersion: str
 

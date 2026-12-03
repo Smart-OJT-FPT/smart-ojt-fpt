@@ -9,6 +9,8 @@ from app.pipelines.chunker import chunk_text
 from app.pipelines.embedding import embed_chunks
 from app.pipelines.pdf_parser import fetch_and_parse_pdf
 from app.schemas.chat import (
+    KnowledgeDetailRequest,
+    KnowledgeDetailResponse,
     KnowledgeIngestRequest,
     KnowledgeIngestResponse,
     KnowledgeRemoveRequest,
@@ -66,4 +68,25 @@ def remove_knowledge(
     return KnowledgeRemoveResponse(
         knowledgeDocumentId=req.knowledgeDocumentId,
         removed=True,
+    )
+
+
+def get_knowledge_detail(
+    req: KnowledgeDetailRequest,
+    *,
+    vector_store: QdrantVectorStore,
+) -> KnowledgeDetailResponse:
+    """Assemble stored Qdrant chunks for a knowledge document."""
+    rows = vector_store.get_knowledge_document_chunks(req.knowledgeDocumentId)
+    if not rows:
+        return KnowledgeDetailResponse(knowledgeDocumentId=req.knowledgeDocumentId)
+    title = rows[0][2]
+    source = rows[0][3]
+    content = "\n\n".join(r[1].strip() for r in rows if r[1].strip())
+    return KnowledgeDetailResponse(
+        knowledgeDocumentId=req.knowledgeDocumentId,
+        documentTitle=title,
+        sourceName=source,
+        contentText=content,
+        chunkCount=len(rows),
     )

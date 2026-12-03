@@ -2,12 +2,18 @@
 
 from pydantic import BaseModel, Field
 
-from app.schemas.common import EvidenceItem, PostingContext
+from app.schemas.common import (
+    EvidenceItem,
+    MissingSkillItem,
+    PostingContext,
+    RewriteTipItem,
+)
 
 
 class CvIndexRequest(BaseModel):
     cvId: int = Field(..., gt=0)
     cvSignedUrl: str = Field(..., min_length=1)
+    catalogSkills: list[str] = Field(default_factory=list)
 
 
 class CvIndexResponse(BaseModel):
@@ -15,6 +21,7 @@ class CvIndexResponse(BaseModel):
     vectorPointId: str | None = None
     vectorPointIds: list[str] = Field(default_factory=list)
     skills: list[str] = Field(default_factory=list)
+    extractedSkills: list[str] = Field(default_factory=list)
     chunkCount: int
     pageCount: int
 
@@ -30,8 +37,8 @@ class CvCoachResponse(BaseModel):
     score: float = Field(..., ge=0.0, le=100.0)
     summary: str
     evidences: list[EvidenceItem] = Field(default_factory=list)
-    missingSkills: list[str] = Field(default_factory=list)
-    rewriteTips: list[str] = Field(default_factory=list)
+    missingSkills: list[MissingSkillItem] = Field(default_factory=list)
+    rewriteTips: list[RewriteTipItem] = Field(default_factory=list)
     modelVersion: str
     promptVersion: str
 
@@ -47,6 +54,6 @@ class MatchingResponse(BaseModel):
     score: float = Field(..., ge=0.0, le=100.0)
     summary: str
     evidences: list[EvidenceItem] = Field(default_factory=list)
-    missingSkills: list[str] = Field(default_factory=list)
+    missingSkills: list[MissingSkillItem] = Field(default_factory=list)
     modelVersion: str
     promptVersion: str

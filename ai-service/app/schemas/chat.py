@@ -61,3 +61,15 @@ class KnowledgeRemoveRequest(BaseModel):
 class KnowledgeRemoveResponse(BaseModel):
     knowledgeDocumentId: int
     removed: bool
+
+
+class KnowledgeDetailRequest(BaseModel):
+    knowledgeDocumentId: int = Field(..., gt=0)
+
+
+class KnowledgeDetailResponse(BaseModel):
+    knowledgeDocumentId: int
+    documentTitle: str = ""
+    sourceName: str = ""
+    contentText: str = ""
+    chunkCount: int = 0
