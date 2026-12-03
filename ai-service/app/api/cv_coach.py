@@ -7,7 +7,7 @@ from app.clients.llm import GeminiClient
 from app.clients.vector_store import QdrantVectorStore
 from app.core.config import Settings, get_settings
 from app.core.security import verify_internal_key
-from app.modules.cv_coach.service import analyze_cv_coach, index_cv
+from app.harness_core.global_supervisor import GlobalSupervisor
 from app.schemas.cv import (
     CvCoachRequest,
     CvCoachResponse,
@@ -25,7 +25,8 @@ async def post_cv_index(
     vector_store: QdrantVectorStore = Depends(get_vector_store),
     settings: Settings = Depends(get_settings),
 ) -> CvIndexResponse:
-    return await index_cv(req, llm=llm, vector_store=vector_store, settings=settings)
+    sup = GlobalSupervisor(llm=llm, settings=settings, vector_store=vector_store)
+    return await sup.cv_profile.index_cv(req, vector_store=vector_store)
 
 
 @router.post("/cv-coach", response_model=CvCoachResponse)
@@ -34,4 +35,5 @@ async def post_cv_coach(
     llm: GeminiClient = Depends(get_llm_client),
     settings: Settings = Depends(get_settings),
 ) -> CvCoachResponse:
-    return await analyze_cv_coach(req, llm=llm, settings=settings)
+    sup = GlobalSupervisor(llm=llm, settings=settings)
+    return await sup.cv_profile.analyze_cv(req)
