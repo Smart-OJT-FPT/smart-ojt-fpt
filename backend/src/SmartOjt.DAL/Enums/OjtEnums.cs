@@ -66,3 +66,16 @@ public enum NotificationChannel { IN_APP, EMAIL, PUSH }
 public enum NotificationDeliveryStatus { PENDING, SENT, FAILED }
 public enum CvExtractionMethod { AI_EXTRACTED, MANUAL }
 public enum PanelRole { LEAD, MEMBER }
+
+public enum ProposalConditionType { ACTIVE_PROJECT, VNR500_OR_MNC }
+public enum EnterpriseProposalStatus
+{
+    DRAFT,
+    SUBMITTED,
+    NEED_SUPPLEMENT,
+    APPROVED_PENDING_HARDCOPY,
+    COMPLETED,
+    REJECTED,
+    WITHDRAWN
+}
+public enum ProposalDocumentType { PROPOSAL_FORM, MOU, EVIDENCE }

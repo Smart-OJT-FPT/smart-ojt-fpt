@@ -14,6 +14,7 @@ public class TermEnrollmentConfiguration : IEntityTypeConfiguration<TermEnrollme
         builder.Property(e => e.StudentProfileId).HasColumnName("Student_Profile_ID").IsRequired();
         builder.Property(e => e.OjtTermId).HasColumnName("Ojt_Term_ID").IsRequired();
         builder.Property(e => e.PlacedApplicationId).HasColumnName("Placed_Application_ID");
+        builder.Property(e => e.PlacedProposalId).HasColumnName("Placed_Proposal_ID");
         builder.Property(e => e.EnrollmentStatus).HasColumnName("Enrollment_Status").HasConversion<string>().IsRequired();
         builder.Property(e => e.HasAttendedOrientation).HasColumnName("Has_Attended_Orientation").IsRequired();
         builder.Property(e => e.EligibilityNote).HasColumnName("Eligibility_Note");
