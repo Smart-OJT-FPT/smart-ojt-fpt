@@ -20,6 +20,9 @@ export interface StudentDetailAdapter {
   cvSignedUrl?: string | null
   enrollmentStatus: string
   eligibilityNote?: string | null
+  tuitionPaid?: boolean
+  creditPercent?: number
+  hasAttendedOrientation?: boolean
 }
 
 export async function getAdminStudentDetail(row: any): Promise<StudentDetailAdapter> {

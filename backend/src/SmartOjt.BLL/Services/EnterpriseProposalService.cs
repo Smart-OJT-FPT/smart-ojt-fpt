@@ -296,7 +296,9 @@ public sealed class EnterpriseProposalService : IEnterpriseProposalService
             ?? throw new BusinessException(404, ErrorCodes.NotFound, "Không tìm thấy tài liệu đính kèm.");
 
         var ttl = await _config.GetSystemIntAsync("SIGNED_URL_TTL_SECONDS", 300, ct);
-        var url = await _fileStorage.GetSignedReadUrlAsync(doc.StorageUrl, ttl, ct);
+        var url = doc.StorageUrl.StartsWith("/", StringComparison.Ordinal)
+            ? doc.StorageUrl
+            : await _fileStorage.GetSignedReadUrlAsync(doc.StorageUrl, ttl, ct);
         return new ProposalDocumentSignedUrlDto(doc.ProposalDocumentId, url, ttl);
     }
 

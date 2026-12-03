@@ -22,6 +22,10 @@ public class TermEnrollment
     public EnrollmentStatus EnrollmentStatus { get; set; }
     /// <summary>Cờ đã dự Orientation, điều kiện ứng tuyển hiển thị cho sinh viên. (SQL: Has_Attended_Orientation BIT)</summary>
     public bool HasAttendedOrientation { get; set; }
+    /// <summary>Đã hoàn thành nghĩa vụ học phí kỳ OJT. (SQL: Tuition_Paid BIT)</summary>
+    public bool TuitionPaid { get; set; } = true;
+    /// <summary>Tỷ lệ phần trăm tín chỉ chuyên môn tích lũy (ngưỡng >= 90%). (SQL: Credit_Percent DECIMAL(5,2))</summary>
+    public decimal CreditPercent { get; set; } = 95m;
     /// <summary>Lý do chưa đủ điều kiện (tín chỉ, học phí) nhận từ hệ thống đào tạo. (SQL: Eligibility_Note NVARCHAR(300))</summary>
     public string? EligibilityNote { get; set; }
     /// <summary>Thời điểm đồng bộ điều kiện gần nhất từ hệ thống đào tạo giả lập. (SQL: Eligibility_Synced_At DATETIME2(7))</summary>

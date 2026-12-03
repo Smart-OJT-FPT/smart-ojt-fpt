@@ -294,7 +294,7 @@ export function AdminEligiblePage() {
   const q = useQuery({ queryKey: ['adm-enroll', termId, page, status, majorId, kw], queryFn: () => get<Paged<any>>(`/admin/terms/${termId}/enrollments`, { page, pageSize: 20, status: status || undefined, majorId: majorId || undefined, keyword: kw || undefined }) })
   const fileRef = useRef<HTMLInputElement>(null)
   const [source, setSource] = useState('FILE'); const [issue, setIssue] = useState(true); const [ferr, setFerr] = useState('')
-  const [result, setResult] = useState<any>(null); const [confirm, setConfirm] = useState<any>(null)
+  const [result, setResult] = useState<any>(null)
   const imp = useMutation({
     mutationFn: async () => {
       const fd = new FormData(); fd.append('source', source); fd.append('issueFeidAccounts', String(issue))
@@ -312,19 +312,6 @@ export function AdminEligiblePage() {
     }
     setFerr(''); imp.mutate()
   }
-  const reset = useMutation({
-    mutationFn: async (s: any) => {
-      let accId = s.accountId
-      if (!accId) {
-        const u = await get<Paged<any>>('/admin/users', { keyword: s.studentCode, role: 'STUDENT', pageSize: 5 })
-        accId = (itemsOf<any>(u).find((x) => x.feidUsername === s.studentCode || x.email === s.email) ?? itemsOf<any>(u)[0])?.accountId
-      }
-      if (!accId) throw new Error('NO_ACCOUNT')
-      return post<any>(`/admin/users/${accId}/reset-feid-password`)
-    },
-    onSuccess: (d) => { toast.success(tr(`Đã gửi mật khẩu mới tới ${d.sentToEmail}`, `New password sent to ${d.sentToEmail}`)); setConfirm(null) },
-    onError: (e) => { setConfirm(null); if ((e as Error).message === 'NO_ACCOUNT') toast.warning(tr('Sinh viên chưa có tài khoản FEID', 'Student does not have an FEID account yet')); else serverErrs(e, () => undefined) },
-  })
   return <>
     <PageHeader title={tr('Sinh viên đủ điều kiện & cấp FEID', 'Eligible Students & FEID Issuance')} subtitle={term ? `${tr('Kỳ', 'Term')} ${term.termCode} · ${term.termName}` : undefined} action={<Link to="/admin/terms"><Button variant="secondary" size="sm" icon="arrow_back">{tr('Kỳ OJT', 'OJT Terms')}</Button></Link>} />
     <Card className="flex flex-col gap-gutter-md">
@@ -345,15 +332,21 @@ export function AdminEligiblePage() {
       <div className="w-44"><Select value={majorId} onChange={(e) => { setMajorId(e.target.value); setPage(1) }}><option value="">{tr('Mọi ngành', 'All majors')}</option>{(majors.data?.items ?? []).map((m: any) => <option key={m.itemId ?? m.id} value={m.itemId ?? m.id}>{m.code} — {m.name}</option>)}</Select></div>
       <div className="w-52"><Select value={status} onChange={(e) => { setStatus(e.target.value); setPage(1) }}><option value="">{tr('Mọi trạng thái', 'All statuses')}</option>{ENROLL_STATUS.map((s) => <option key={s} value={s}>{s}</option>)}</Select></div></div>
     <Async q={q}>{(d) => d.items.length === 0 ? <Empty text={tr('Chưa có sinh viên trong kỳ', 'No students in this term')} icon="groups" /> : <>
-      <Table head={[tr('MSSV', 'Student ID'), tr('Họ tên & Email', 'Name & Email'), tr('Ngành', 'Major'), tr('Trạng thái', 'Status'), tr('Đơn vị & Vị trí', 'Partner & Role'), '']}>{d.items.map((s: any) => (
+      <Table head={[tr('MSSV', 'Student ID'), tr('Họ tên & Email', 'Name & Email'), tr('Ngành', 'Major'), tr('Tiêu chí ĐK', 'Eligibility Criteria'), tr('Trạng thái', 'Status'), tr('Đơn vị & Vị trí', 'Partner & Role')]}>{d.items.map((s: any) => (
         <tr key={s.termEnrollmentId}><Td className="font-mono text-mono-sm">{s.studentCode}</Td>
           <Td><div className="font-label">{s.fullName}</div>{s.email && <div className="text-label-sm text-on-surface-muted font-normal">{s.email}</div>}</Td>
-          <Td>{s.majorCode}</Td><Td><StatusBadge status={s.enrollmentStatus} /></Td>
+          <Td>{s.majorCode}</Td>
+          <Td>
+            <div className="flex flex-wrap gap-1">
+              <Pill tone={s.tuitionPaid !== false ? 'success' : 'error'}>{s.tuitionPaid !== false ? tr('Đã nộp HP', 'Tuition OK') : tr('Nợ HP', 'Unpaid')}</Pill>
+              <Pill tone={(s.creditPercent ?? 95) >= 90 ? 'success' : 'error'}>{tr('TC:', 'Cr:')} {s.creditPercent ?? 95}%</Pill>
+              <Pill tone={s.hasAttendedOrientation ? 'success' : 'warning'}>{s.hasAttendedOrientation ? 'Orientation ✓' : 'Orientation ✗'}</Pill>
+            </div>
+          </Td>
+          <Td><StatusBadge status={s.enrollmentStatus} /></Td>
           <Td>{s.placedOrganizationName ? <><div className="font-label text-label-md">{s.placedOrganizationName}</div>{s.placedPostingTitle && <div className="text-label-sm text-on-surface-muted">{s.placedPostingTitle}</div>}</> : '—'}</Td>
-          <Td><div className="flex justify-end"><Button size="sm" variant="secondary" onClick={() => setConfirm(s)}>{tr('Đặt lại FEID', 'Reset FEID')}</Button></div></Td></tr>))}</Table>
+        </tr>))}</Table>
       <Pagination page={d.page} totalPages={d.totalPages} onChange={setPage} /></>}</Async>
-    <Modal open={!!confirm} title={tr('Đặt lại mật khẩu FEID', 'Reset FEID Password')} onClose={() => setConfirm(null)} footer={<><Button variant="secondary" onClick={() => setConfirm(null)}>{tr('Hủy', 'Cancel')}</Button><Button loading={reset.isPending} onClick={() => reset.mutate(confirm)}>{tr('Xác nhận', 'Confirm')}</Button></>}>
-      {tr(`Mật khẩu mới sẽ được gửi thẳng tới email của ${confirm?.fullName} (${confirm?.studentCode}).`, `A new password will be sent directly to ${confirm?.fullName} (${confirm?.studentCode}).`)}</Modal>
   </>
 }
 

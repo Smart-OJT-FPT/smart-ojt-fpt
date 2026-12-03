@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Banner, Button, Card, Chip, Empty, Field, Icon, Input, Modal, PageHeader, Pagination, Pill, Select, StatusBadge, Table, Td, Textarea } from '../../components/ui'
+import { Banner, Button, Card, Chip, Empty, Field, Icon, Input, Modal, PageHeader, Pagination, PdfViewer, Pill, Select, StatusBadge, Table, Td, Textarea } from '../../components/ui'
 import { Async, useAct } from '../../lib/hooks'
-import { get, itemsOf, Paged, patch, post } from '../../lib/api'
+import { get, itemsOf, Paged, patch } from '../../lib/api'
 import { fmtDate, vi } from '../../lib/format'
-import { toast } from '../../lib/toast'
+import { getOrgJdPdfUrl } from '../../lib/orgJds'
 import { useI18n } from '../../lib/i18n'
 
 const ORG_TABS: [string, string, string][] = [['PENDING', 'Chờ duyệt', 'Pending'], ['APPROVED', 'Đã duyệt', 'Approved'], ['REJECTED', 'Từ chối', 'Rejected'], ['SUSPENDED', 'Tạm ngưng', 'Suspended'], ['', 'Tất cả', 'All']]
@@ -80,6 +80,7 @@ export function AdminPostingsPage() {
   const [kw, setKw] = useState(''); const [orgId, setOrgId] = useState(''); const [termId, setTermId] = useState('')
   const [selected, setSelected] = useState<any>(null)
   const [rej, setRej] = useState<any>(null); const [reason, setReason] = useState('')
+  const [jdPdf, setJdPdf] = useState<{ title: string; url: string } | null>(null)
   const orgs = useQuery({ queryKey: ['adm-orgs-filter'], queryFn: () => get<Paged<any>>('/admin/organizations', { page: 1, pageSize: 100, status: 'APPROVED' }) })
   const terms = useQuery({ queryKey: ['adm-terms-filter'], queryFn: () => get<Paged<any>>('/admin/terms', { page: 1, pageSize: 50 }) })
   const q = useQuery({
@@ -144,6 +145,12 @@ export function AdminPostingsPage() {
                 {!!active.skills?.length && <div><p className="font-label text-label-sm text-on-surface-muted mb-1">{tr('Kỹ năng yêu cầu', 'Required Skills')}</p><div className="flex flex-wrap gap-1">{active.skills.map((s: any, i: number) => { const txt = typeof s === 'string' ? s : (s.skillName ?? s.name ?? ''); return <Chip key={s.skillId ?? s.skillName ?? i}>{txt}</Chip> })}</div></div>}
                 <div><p className="font-label text-label-sm text-on-surface-muted mb-1">{tr('Mô tả công việc', 'Job Description')}</p><p className="text-body-md whitespace-pre-line max-h-48 overflow-y-auto">{active.jobDescriptionText}</p></div>
                 {active.requirementText && <div><p className="font-label text-label-sm text-on-surface-muted mb-1">{tr('Yêu cầu ứng viên', 'Candidate Requirements')}</p><p className="text-body-md whitespace-pre-line max-h-36 overflow-y-auto">{active.requirementText}</p></div>}
+                <div>
+                  <Button size="sm" variant="secondary" icon="picture_as_pdf" full
+                    onClick={() => setJdPdf({ title: `${active.postingTitle} — ${active.organizationName}`, url: getOrgJdPdfUrl(active.organizationName) ?? '/org-jds/org-01.pdf' })}>
+                    {tr('Xem file PDF JD đính kèm', 'View Attached JD PDF')}
+                  </Button>
+                </div>
                 {active.postingStatus === 'PENDING_APPROVAL' && (
                   <div className="flex gap-gutter-sm pt-2 border-t border-border-hairline">
                     <Button full loading={act.isPending && act.variables?.id === active.postingId} onClick={() => act.mutate({ id: active.postingId, decision: 'APPROVE' })}>{tr('Phê duyệt tin', 'Approve Posting')}</Button>
@@ -160,6 +167,10 @@ export function AdminPostingsPage() {
       footer={<><Button variant="secondary" onClick={() => setRej(null)}>{tr('Hủy', 'Cancel')}</Button><Button variant="danger" disabled={reason.trim().length < 5} loading={act.isPending} onClick={() => act.mutate({ id: rej.postingId, decision: 'REJECT', reason })}>{tr('Xác nhận từ chối', 'Confirm rejection')}</Button></>}>
       <Field label={tr('Lý do từ chối (tối thiểu 5 ký tự)', 'Rejection reason (min 5 characters)')} required><Textarea rows={3} value={reason} onChange={(e) => setReason(e.target.value)} /></Field>
     </Modal>
+    <Modal open={!!jdPdf} maxWidth={780} title={jdPdf?.title ?? tr('File PDF JD', 'JD PDF')} onClose={() => setJdPdf(null)}
+      footer={jdPdf ? <><a href={jdPdf.url} target="_blank" rel="noreferrer"><Button variant="secondary" icon="open_in_new">{tr('Mở tab mới', 'Open in new tab')}</Button></a><Button onClick={() => setJdPdf(null)}>{tr('Đóng', 'Close')}</Button></> : undefined}>
+      <PdfViewer url={jdPdf?.url} />
+    </Modal>
   </>
 }
 
@@ -173,12 +184,8 @@ export function AdminUsersPage() {
   })
   const [lock, setLock] = useState<any>(null); const [reason, setReason] = useState('')
   const [roleModal, setRoleModal] = useState<any>(null); const [newRole, setNewRole] = useState('STUDENT')
-  const [resetTarget, setResetTarget] = useState<any>(null)
   const act = useAct((p: { id: number; status?: string; role?: string; lockReason?: string }) => patch(`/admin/users/${p.id}`, { status: p.status, role: p.role, lockReason: p.lockReason ?? null }),
     { ok: tr('Đã cập nhật tài khoản', 'Account updated'), invalidate: [['adm-users']], onDone: () => { setLock(null); setReason(''); setRoleModal(null) } })
-  const resetPw = useAct((accountId: number) => post<any>(`/admin/users/${accountId}/reset-feid-password`), {
-    onDone: (d) => { toast.success(tr(`Đã gửi mật khẩu mới tới ${d.sentToEmail ?? 'email sinh viên'}`, `New password sent to ${d.sentToEmail ?? 'student email'}`)); setResetTarget(null) },
-  })
   return <>
     <PageHeader title={tr('Quản lý người dùng', 'User Management')} subtitle={tr('Quản lý tài khoản sinh viên FEID, đơn vị tiếp nhận và phân quyền P. QHDN.', 'Manage FEID student accounts, partners, and Industry Relations roles.')} />
     <div className="flex flex-wrap gap-gutter-sm">
@@ -196,7 +203,6 @@ export function AdminUsersPage() {
           <Td><span className="font-mono text-mono-sm">{u.loginProvider}</span></Td>
           <Td><StatusBadge status={u.status} /></Td>
           <Td><div className="flex flex-wrap gap-1.5 justify-end">
-            {u.loginProvider === 'FEID' && <Button size="sm" variant="secondary" onClick={() => setResetTarget(u)}>{tr('Đặt lại MK', 'Reset PW')}</Button>}
             <Button size="sm" variant="secondary" onClick={() => { setRoleModal(u); setNewRole(u.role) }}>{tr('Vai trò', 'Role')}</Button>
             {u.status === 'ACTIVE' && u.role !== 'ADMIN' && <Button size="sm" variant="danger" onClick={() => { setLock(u); setReason('') }}>{tr('Khóa', 'Lock')}</Button>}
             {u.status === 'LOCKED' && <Button size="sm" variant="secondary" onClick={() => act.mutate({ id: u.accountId, status: 'ACTIVE' })}>{tr('Mở khóa', 'Unlock')}</Button>}
@@ -213,13 +219,6 @@ export function AdminUsersPage() {
     <Modal open={!!roleModal} title={`${tr('Phân quyền:', 'Assign role:')} ${roleModal?.displayName ?? ''}`} onClose={() => setRoleModal(null)}
       footer={<><Button variant="secondary" onClick={() => setRoleModal(null)}>{tr('Hủy', 'Cancel')}</Button><Button loading={act.isPending} onClick={() => act.mutate({ id: roleModal.accountId, role: newRole })}>{tr('Lưu vai trò', 'Save role')}</Button></>}>
       <Field label={tr('Vai trò hệ thống', 'System role')}><Select value={newRole} onChange={(e) => setNewRole(e.target.value)}><option value="STUDENT">{tr('Sinh viên (STUDENT)', 'Student (STUDENT)')}</option><option value="RECRUITER">{tr('Đơn vị tiếp nhận (RECRUITER)', 'Recruiter (RECRUITER)')}</option><option value="ADMIN">{tr('Quản trị P. QHDN (ADMIN)', 'Industry Relations Admin (ADMIN)')}</option></Select></Field>
-    </Modal>
-    <Modal open={!!resetTarget} title={tr('Đặt lại mật khẩu FEID', 'Reset FEID Password')} onClose={() => setResetTarget(null)}
-      footer={<><Button variant="secondary" onClick={() => setResetTarget(null)}>{tr('Hủy', 'Cancel')}</Button><Button loading={resetPw.isPending} onClick={() => resetPw.mutate(resetTarget.accountId)}>{tr('Gửi mật khẩu mới', 'Send new password')}</Button></>}>
-      <div className="flex flex-col gap-gutter-sm">
-        <p>{tr('Hệ thống sẽ tạo mật khẩu tạm mới và gửi trực tiếp tới email', 'The system will generate a temporary password and send it to')} <span className="font-mono">{resetTarget?.email}</span>.</p>
-        <Banner tone="info">{tr('Theo chính sách bảo mật (BR-AUTH-010), mật khẩu tạm không hiển thị trên giao diện.', 'Per security policy (BR-AUTH-010), the temporary password is not displayed on screen.')}</Banner>
-      </div>
     </Modal>
   </>
 }

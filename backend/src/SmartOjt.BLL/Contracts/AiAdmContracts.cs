@@ -264,7 +264,9 @@ public sealed record TermEnrollmentItemDto(
     string? EligibilityNote,
     DateTime? EligibilitySyncedAt,
     string? PlacedOrganizationName,
-    DateTime? PlacedAt);
+    DateTime? PlacedAt,
+    bool TuitionPaid = true,
+    decimal CreditPercent = 95m);
 
 public sealed record DashboardEnrollmentStatsDto(
     int Total,
@@ -374,7 +376,10 @@ public sealed record AdminStudentDetailDto(
     string? CvFileName,
     string? CvSignedUrl,
     string EnrollmentStatus,
-    string? EligibilityNote);
+    string? EligibilityNote,
+    bool TuitionPaid = true,
+    decimal CreditPercent = 95m,
+    bool HasAttendedOrientation = true);
 
 public sealed record AdminUpdateEnrollmentStatusRequest(string Decision, string? Reason);
 public sealed record AdminUpdateEnrollmentStatusResultDto(int TermEnrollmentId, string EnrollmentStatus, string? EligibilityNote);

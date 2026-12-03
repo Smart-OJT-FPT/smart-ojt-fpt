@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Banner, Button, Card, Chip, Empty, Field, Icon, Input, Modal, PageHeader, Pagination, Pill, Select, StatusBadge, Table, Td, Textarea } from '../../components/ui'
+import { Banner, Button, Card, Chip, Empty, Field, Icon, Input, Modal, PageHeader, Pagination, PdfViewer, Pill, Select, StatusBadge, Table, Td, Textarea } from '../../components/ui'
 import { Async, useAct } from '../../lib/hooks'
 import { get, itemsOf, Paged, patch } from '../../lib/api'
 import { fmtDate, fmtDateTime } from '../../lib/format'
@@ -113,7 +113,7 @@ export function AdminStudentsPage() {
       <Async q={q}>{(d) => {
         const rows = (d.items ?? []).map(applyStudentStatusOverride)
         return rows.length === 0 ? <Empty text={tr('Không có sinh viên phù hợp', 'No matching students')} icon="groups" /> : <>
-          <Table head={[tr('MSSV', 'Student ID'), tr('Họ tên & Email', 'Name & Email'), tr('Ngành', 'Major'), tr('Trạng thái', 'Status'), tr('Ghi chú', 'Note'), tr('Thao tác', 'Actions')]}>
+          <Table head={[tr('MSSV', 'Student ID'), tr('Họ tên & Email', 'Name & Email'), tr('Ngành', 'Major'), tr('Tiêu chí ĐK', 'Criteria'), tr('Trạng thái', 'Status'), tr('Ghi chú', 'Note'), tr('Thao tác', 'Actions')]}>
             {rows.map((s: any) => (
               <tr key={s.termEnrollmentId} className="hover:bg-surface-canvas cursor-pointer" onClick={() => openDetail(s)}>
                 <Td className="font-mono text-mono-sm">{s.studentCode}</Td>
@@ -122,6 +122,12 @@ export function AdminStudentsPage() {
                   <div className="text-label-sm text-on-surface-muted font-normal">{s.email}</div>
                 </Td>
                 <Td><Pill>{s.majorCode}</Pill></Td>
+                <Td>
+                  <div className="flex flex-wrap gap-1">
+                    <Pill tone={s.tuitionPaid !== false ? 'success' : 'error'}>{s.tuitionPaid !== false ? tr('Học phí ✓', 'Tuition ✓') : tr('Nợ HP ✗', 'Unpaid ✗')}</Pill>
+                    <Pill tone={(s.creditPercent ?? 95) >= 90 ? 'success' : 'error'}>{tr('TC', 'Cr')} {s.creditPercent ?? 95}%</Pill>
+                  </div>
+                </Td>
                 <Td><StatusBadge status={s.enrollmentStatus} /></Td>
                 <Td className="text-label-sm text-on-surface-muted max-w-[200px] truncate">{s.eligibilityNote ?? '—'}</Td>
                 <Td>
@@ -157,6 +163,14 @@ export function AdminStudentsPage() {
             <div><span className="text-label-sm text-on-surface-muted">{tr('Ngành', 'Major')}</span><p className="font-label">{detail.majorCode}</p></div>
             <div><span className="text-label-sm text-on-surface-muted">GPA</span><p className="font-label tabular">{detail.gpaValue ?? '—'}</p></div>
             <div className="col-span-2"><span className="text-label-sm text-on-surface-muted">Email</span><p className="font-mono text-mono-sm">{detail.email}</p></div>
+          </div>
+          <div className="border border-border-hairline rounded-md p-gutter-sm flex flex-col gap-1.5">
+            <p className="font-label text-label-sm text-on-surface-muted">{tr('Tiêu chí đủ điều kiện OJT (BR-POL-ELG-001)', 'OJT Eligibility Criteria')}</p>
+            <div className="flex flex-wrap gap-2">
+              <Pill tone={detail.tuitionPaid !== false ? 'success' : 'error'}>{detail.tuitionPaid !== false ? tr('Đã nộp học phí ✓', 'Tuition Paid ✓') : tr('Chưa nộp học phí ✗', 'Tuition Unpaid ✗')}</Pill>
+              <Pill tone={(detail.creditPercent ?? 95) >= 90 ? 'success' : 'error'}>{tr('Tín chỉ:', 'Credits:')} {detail.creditPercent ?? 95}% {(detail.creditPercent ?? 95) >= 90 ? '(≥90% ✓)' : '(<90% ✗)'}</Pill>
+              <Pill tone={detail.hasAttendedOrientation !== false ? 'success' : 'warning'}>{detail.hasAttendedOrientation !== false ? 'Orientation ✓' : 'Orientation ✗'}</Pill>
+            </div>
           </div>
           {!!detail.skills.length && (
             <div>
@@ -207,6 +221,7 @@ export function AdminProposalsPage() {
   const [note, setNote] = useState('')
   const [aiReview, setAiReview] = useState<ProposalAiReviewResult | null>(null)
   const [aiLoading, setAiLoading] = useState(false)
+  const [pdfDoc, setPdfDoc] = useState<{ title: string; url: string } | null>(null)
 
   const runAiReview = async (proposalId: number) => {
     setAiLoading(true)
@@ -241,10 +256,10 @@ export function AdminProposalsPage() {
     },
   )
 
-  const openDoc = async (proposalId: number, documentId: number) => {
+  const openDoc = async (proposalId: number, documentId: number, fileName: string) => {
     try {
       const d = await get<{ signedUrl: string }>(`/proposals/${proposalId}/documents/${documentId}/signed-url`)
-      if (d?.signedUrl) window.open(d.signedUrl, '_blank', 'noopener,noreferrer')
+      if (d?.signedUrl) setPdfDoc({ title: fileName, url: d.signedUrl })
     } catch {
       toast.error(tr('Không mở được tài liệu', 'Unable to open document'))
     }
@@ -336,9 +351,9 @@ export function AdminProposalsPage() {
                         <p className="font-label text-label-sm text-on-surface-muted mb-1">{tr('Tài liệu đính kèm', 'Attached Documents')}</p>
                         <div className="flex flex-col gap-1.5">
                           {det.documents.map((doc: any) => (
-                            <button key={doc.proposalDocumentId} type="button" onClick={() => openDoc(det.enterpriseProposalId, doc.proposalDocumentId)}
+                            <button key={doc.proposalDocumentId} type="button" onClick={() => openDoc(det.enterpriseProposalId, doc.proposalDocumentId, doc.originalFileName)}
                               className="flex items-center justify-between px-3 py-2 rounded border border-border-hairline hover:bg-surface-subtle text-left">
-                              <span className="font-label text-label-md truncate">{doc.originalFileName}</span>
+                              <span className="font-label text-label-md truncate flex items-center gap-1.5"><Icon name="picture_as_pdf" className="text-[16px] text-primary" />{doc.originalFileName}</span>
                               <Pill>{doc.documentType}</Pill>
                             </button>
                           ))}
@@ -424,6 +439,10 @@ export function AdminProposalsPage() {
         </Field>
         <div className="text-label-sm text-on-surface-muted">{fmtDateTime(new Date().toISOString())}</div>
       </div>
+    </Modal>
+    <Modal open={!!pdfDoc} maxWidth={780} title={pdfDoc?.title ?? tr('Tài liệu đề xuất (PDF)', 'Proposal Document (PDF)')} onClose={() => setPdfDoc(null)}
+      footer={pdfDoc ? <><a href={pdfDoc.url} target="_blank" rel="noreferrer"><Button variant="secondary" icon="open_in_new">{tr('Mở tab mới', 'Open in new tab')}</Button></a><Button onClick={() => setPdfDoc(null)}>{tr('Đóng', 'Close')}</Button></> : undefined}>
+      <PdfViewer url={pdfDoc?.url} />
     </Modal>
   </>
 }

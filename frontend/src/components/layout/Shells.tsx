@@ -81,7 +81,6 @@ const NAV: Record<Role, NavItem[]> = {
   ADMIN: [
     { to: '/admin', vi: 'Tổng quan', en: 'Overview', end: true },
     { to: '/admin/students', vi: 'Sinh viên', en: 'Students' },
-    { to: '/admin/organizations', vi: 'Đơn vị', en: 'Partners' },
     { to: '/admin/proposals', vi: 'Đề xuất', en: 'Proposals' },
     { to: '/admin/postings', vi: 'Duyệt tin', en: 'Postings' },
     { to: '/admin/knowledge-base', vi: 'Tri thức', en: 'Knowledge' },

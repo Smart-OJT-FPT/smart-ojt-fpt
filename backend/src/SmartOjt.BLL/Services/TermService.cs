@@ -641,7 +641,9 @@ public sealed class TermService : ITermService
                 e.EligibilityNote,
                 e.EligibilitySyncedAt,
                 e.PlacedApplication != null ? e.PlacedApplication.JobPosting.Organization.OrganizationName : null,
-                e.PlacedAt))
+                e.PlacedAt,
+                e.TuitionPaid,
+                e.CreditPercent))
             .ToListAsync(ct);
 
         var totalPages = (int)Math.Ceiling(total / (double)pageSize);
