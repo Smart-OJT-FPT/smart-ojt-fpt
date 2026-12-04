@@ -103,13 +103,13 @@ public sealed class EnterpriseProposalService : IEnterpriseProposalService
 
         Br10StudentEligibilityRule.EnsureCanApply(enrollment?.EnrollmentStatus);
 
-        var hasActive = await _db.EnterpriseProposals.AsNoTracking().AnyAsync(
+        var hasCompleted = await _db.EnterpriseProposals.AsNoTracking().AnyAsync(
             p => p.TermEnrollmentId == enrollment!.TermEnrollmentId
-                 && (ActiveProposalStatuses.Contains(p.ProposalStatus) || p.ProposalStatus == EnterpriseProposalStatus.DRAFT),
+                 && p.ProposalStatus == EnterpriseProposalStatus.COMPLETED,
             ct);
-        if (hasActive)
+        if (hasCompleted)
             throw new BusinessException(409, ErrorCodes.Conflict,
-                "Bạn đã có hồ sơ đề xuất doanh nghiệp đang xử lý hoặc bản nháp trong kỳ hiện tại.");
+                "Bạn đã hoàn tất hồ sơ đề xuất doanh nghiệp trong kỳ hiện tại.");
 
         var condType = ParseConditionType(request.ConditionType);
         ValidateSaveRequest(request);

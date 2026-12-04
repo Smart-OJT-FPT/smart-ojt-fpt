@@ -82,8 +82,8 @@ export function ProposalsPage() {
   const [docPreview, setDocPreview] = useState<'guide' | 'proposal_docx' | 'mou_docx' | null>(null)
 
   const items = q.data ?? []
-  const hasActive = items.some((p) => ACTIVE_PROPOSAL_STATUSES.has(p.proposalStatus))
-  const canCreate = q.isSuccess && !hasActive && prof.data?.enrollment?.canApply !== false && prof.data?.enrollment?.enrollmentStatus !== 'PLACED'
+  const hasCompleted = items.some((p) => p.proposalStatus === 'COMPLETED')
+  const canCreate = q.isSuccess && !hasCompleted && prof.data?.enrollment?.canApply !== false && prof.data?.enrollment?.enrollmentStatus !== 'PLACED'
 
   return (
     <div className="w-full max-w-[1080px] mx-auto flex flex-col gap-gutter-lg">

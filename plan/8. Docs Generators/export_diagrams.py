@@ -3,8 +3,10 @@
 Chay: python3 "plan/8. Docs Generators/export_diagrams.py"
 """
 import os
+import re
 import subprocess
 import sys
+import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
@@ -32,11 +34,22 @@ def export_all(width_px=2400):
         if not os.path.exists(svg_path):
             print("[WARN] Missing SVG:", svg_path)
             continue
-        subprocess.run(
-            ["qlmanage", "-t", "-s", str(width_px), "-o", OUT_DIR, svg_path],
-            check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=120,
-        )
-        raw_png = os.path.join(OUT_DIR, os.path.basename(svg_path) + ".png")
+        with open(svg_path, "r", encoding="utf-8") as f:
+            svg_text = f.read()
+        svg_clean = re.sub(r"(<svg\b[^>]*?)\s+width=\"[^\"]*\"", r"\1", svg_text, count=1)
+        svg_clean = re.sub(r"(<svg\b[^>]*?)\s+height=\"[^\"]*\"", r"\1", svg_clean, count=1)
+        with tempfile.NamedTemporaryFile("w", suffix=".svg", delete=False, encoding="utf-8") as tmp:
+            tmp.write(svg_clean)
+            tmp_svg = tmp.name
+        try:
+            subprocess.run(
+                ["qlmanage", "-t", "-s", str(width_px), "-o", OUT_DIR, tmp_svg],
+                check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=120,
+            )
+        finally:
+            if os.path.exists(tmp_svg):
+                os.remove(tmp_svg)
+        raw_png = os.path.join(OUT_DIR, os.path.basename(tmp_svg) + ".png")
         dst_png = os.path.join(OUT_DIR, f"{key}.png")
         im = Image.open(raw_png).convert("RGB")
         bg = Image.new("RGB", im.size, (255, 255, 255))

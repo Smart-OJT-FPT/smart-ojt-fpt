@@ -9,7 +9,13 @@ from app.core.config import Settings, get_settings
 
 
 @lru_cache(maxsize=1)
-def _cached_llm(api_key: str, model: str, emb_model: str, dim: int) -> GeminiClient:
+def _cached_llm(
+    api_key: str,
+    api_keys: str,
+    model: str,
+    emb_model: str,
+    dim: int,
+) -> GeminiClient:
     settings = get_settings()
     return GeminiClient(settings)
 
@@ -23,6 +29,7 @@ def _cached_vector_store(url: str, api_key: str, col: str, cv_col: str) -> Qdran
 def get_llm_client(settings: Settings = Depends(get_settings)) -> GeminiClient:
     return _cached_llm(
         settings.gemini_api_key,
+        settings.gemini_api_keys,
         settings.gemini_model,
         settings.gemini_embedding_model,
         settings.embedding_dimension,

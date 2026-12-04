@@ -23,8 +23,8 @@ async def bootstrap_knowledge_if_empty(settings: Settings) -> None:
     """Populate Qdrant smartojt_knowledge from data/knowledge_bundle.json when empty."""
     if os.environ.get("PYTEST_CURRENT_TEST"):
         return
-    if not settings.gemini_api_key.strip():
-        logger.warning("GEMINI_API_KEY is not configured; skipping Qdrant knowledge auto-bootstrap.")
+    if not settings.get_gemini_api_keys():
+        logger.warning("GEMINI_API_KEY(S) is not configured; skipping Qdrant knowledge auto-bootstrap.")
         return
     if not _BUNDLE_PATH.exists():
         logger.warning("Knowledge bundle not found at %s; skipping auto-bootstrap.", _BUNDLE_PATH)

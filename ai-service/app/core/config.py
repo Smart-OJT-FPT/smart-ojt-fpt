@@ -20,6 +20,7 @@ class Settings(BaseSettings):
     internal_api_key: str = "dev-internal-key"
 
     gemini_api_key: str = ""
+    gemini_api_keys: str = ""
     gemini_model: str = "gemini-3.8-flash"
     gemini_embedding_model: str = "gemini-embedding-001"
     embedding_dimension: int = 768
@@ -45,6 +46,14 @@ class Settings(BaseSettings):
     max_audio_size_bytes: int = 10 * 1024 * 1024  # 10 MB
     mock_interview_max_turns: int = 5
     mock_interview_max_followups: int = 0
+
+    def get_gemini_api_keys(self) -> list[str]:
+        """Return deduplicated ordered list of configured Gemini API keys."""
+        raw_parts: list[str] = []
+        for raw in (self.gemini_api_key, self.gemini_api_keys):
+            if raw:
+                raw_parts.extend(part.strip() for part in raw.split(","))
+        return list(dict.fromkeys(k for k in raw_parts if k))
 
 
 @lru_cache(maxsize=1)

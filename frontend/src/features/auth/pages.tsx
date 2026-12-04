@@ -91,7 +91,7 @@ export function LoginPage() {
           <p className="text-body-md text-on-surface-muted text-center">{tr('Tài khoản do FPT University cấp. Vui lòng liên hệ P. QHDN nếu cần hỗ trợ.', 'Accounts are issued by FPT University. Contact Industry Relations for help.')}</p>
         </form>
       )}
-      {tab === 'google' && import.meta.env.DEV && (
+      {tab === 'google' && (import.meta.env.DEV || import.meta.env.VITE_ENABLE_DEV_LOGIN === 'true') && (
         <div className="mt-gutter-lg pt-gutter-md border-t border-dashed border-border-steel flex flex-col gap-gutter-sm">
           <span className="font-label text-label-sm text-on-surface-muted uppercase tracking-[0.04em]">Dev-login</span>
           {DEV_ACCOUNTS.map((a) => (
